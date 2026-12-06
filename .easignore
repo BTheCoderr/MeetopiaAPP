@@ -41,6 +41,10 @@ next-env.d.ts
 *.mobileprovision
 *.orig.*
 
+# Local EAS signing credentials. EAS uses its remote credentials.
+/apps/mobile/credentials.json
+/apps/mobile/credentials/
+
 # EAS-managed Continuous Native Generation.
 # Exclude committed/stale native projects from the cloud build archive.
 # EAS Build generates the current iOS/Android projects using app.config.ts
