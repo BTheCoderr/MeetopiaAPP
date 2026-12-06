@@ -5,7 +5,7 @@ import { accountAuth, isAuthFailure } from '@/lib/auth'
 import { PUBLIC_LINKS } from '@/config/links'
 import Screen from '@/components/ui/Screen'
 import Brandmark from '@/components/ui/Brandmark'
-import { colors, spacing } from '@/theme/theme'
+import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
 export default function AgeGateScreen() {
   const router = useRouter()
@@ -33,7 +33,7 @@ export default function AgeGateScreen() {
 
   return <Screen center scroll>
     <View style={styles.hero}><Brandmark size={72} /></View>
-    <Text style={styles.title}>Meetopia is for adults 18+</Text>
+    <Text style={styles.title}>Talk first.</Text>
     <Text style={styles.subtitle}>Meetopia introduces adults through shared interests and live video Vibe Rooms. Please confirm you are 18 or older before meeting anyone.</Text>
     <View style={styles.card}>
       <Pressable style={styles.row} onPress={() => setConfirmed(v => !v)}>
@@ -57,13 +57,13 @@ export default function AgeGateScreen() {
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', marginBottom: spacing.xl },
-  title: { fontSize: 26, fontWeight: '800', color: colors.textPrimary, textAlign: 'center' },
+  title: { fontFamily: displayFamily, fontSize: 40, fontWeight: '600', color: colors.textPrimary, textAlign: 'center', letterSpacing: -0.5 },
   subtitle: { color: colors.textSecondary, fontSize: 16, textAlign: 'center', marginTop: spacing.md, marginBottom: spacing.xl, lineHeight: 23 },
-  card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 18 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 18 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   rowLabel: { color: colors.textPrimary, flex: 1, fontSize: 14, lineHeight: 20 },
-  cta: { marginTop: spacing.xl, backgroundColor: colors.brandPurple, padding: 16, borderRadius: 14, alignItems: 'center' },
-  ctaText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  cta: { marginTop: spacing.xl, backgroundColor: colors.brandPurple, minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   disabled: { opacity: 0.55 },
   error: { color: colors.danger, marginTop: spacing.md },
   legal: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: spacing.xl },

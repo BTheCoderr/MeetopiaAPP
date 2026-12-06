@@ -66,7 +66,7 @@ export default function BlockedUsersScreen() {
 }
 
 const styles = StyleSheet.create({
-  kicker: { color: colors.danger, fontSize: 12, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase' },
+  kicker: { color: colors.danger, fontSize: 14, fontWeight: '600' },
   title: { color: colors.textPrimary, fontSize: 28, fontWeight: '800', marginTop: spacing.sm },
   copy: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, marginTop: spacing.md },
   error: { color: colors.danger, marginTop: spacing.md },

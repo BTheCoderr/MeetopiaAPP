@@ -5,7 +5,7 @@ import Screen from '@/components/ui/Screen'
 import { currentProduct } from '@/lib/currentProduct'
 import { disconnectSocket } from '@/lib/socket'
 import { INTENT_OPTIONS, INTEREST_OPTIONS, STYLE_OPTIONS, type ChemistryPassport } from '@/types/chemistryPassport'
-import { colors, radius, spacing } from '@/theme/theme'
+import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
 export default function ChemistryPassportScreen() {
   const router = useRouter()
@@ -59,23 +59,23 @@ export default function ChemistryPassportScreen() {
   }
 
   return <Screen scroll>
-    <Text style={styles.eyebrow}>MEETOPIA / YOUR CHEMISTRY</Text>
+    <Text style={styles.eyebrow}>Shown only after you both accept.</Text>
     <Text style={styles.heading}>Your Chemistry Passport</Text>
     <Text style={styles.caption}>Real introductions start with common ground. Pick what feels like you. Only your shared interests and conversation style are shown before you both accept a call.</Text>
     {loading ? <ActivityIndicator color={colors.brandPurple} style={{ marginTop: 30 }} /> : <>
-      <Text style={styles.step}>01  WHAT ARE YOU HERE FOR?</Text>
+      <Text style={styles.step}>Intention</Text>
       <View style={styles.options}>
         {INTENT_OPTIONS.map(option => <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: intent === option.value }} style={[styles.choice, intent === option.value && styles.selected]} onPress={() => setIntent(option.value)}>
           <Text style={styles.choiceText}>{option.label}</Text><Text style={styles.check}>{intent === option.value ? '✓' : '○'}</Text>
         </Pressable>)}
       </View>
-      <Text style={styles.step}>02  YOUR CONVERSATION ENERGY</Text>
+      <Text style={styles.step}>Conversation style</Text>
       <View style={styles.options}>
         {STYLE_OPTIONS.map(option => <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: style === option.value }} style={[styles.choice, style === option.value && styles.selected]} onPress={() => setStyle(option.value)}>
           <Text style={styles.choiceText}>{option.label}</Text><Text style={styles.check}>{style === option.value ? '✓' : '○'}</Text>
         </Pressable>)}
       </View>
-      <Text style={styles.step}>03  PICK 2–5 INTERESTS</Text>
+      <Text style={styles.step}>Pick 2–5 interests</Text>
       <View style={styles.chips}>{INTEREST_OPTIONS.map(option => {
         const chosen = interests.includes(option.value)
         return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: chosen }} style={[styles.chip, chosen && styles.selected]} onPress={() => toggleInterest(option.value)}>
@@ -92,13 +92,13 @@ export default function ChemistryPassportScreen() {
 }
 
 const styles = StyleSheet.create({
-  eyebrow: { color: colors.brandBlueLight, fontSize: 12, fontWeight: '800', letterSpacing: 2, marginTop: spacing.md },
-  heading: { color: colors.textPrimary, fontSize: 31, fontWeight: '900', marginTop: spacing.md },
+  eyebrow: { color: colors.textMuted, fontSize: 14, marginTop: spacing.md },
+  heading: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 34, fontWeight: '600', marginTop: spacing.sm, letterSpacing: -0.4 },
   caption: { color: colors.textSecondary, fontSize: 15, lineHeight: 23, marginTop: spacing.md, marginBottom: spacing.lg },
-  step: { color: colors.brandBlueLight, fontSize: 12, fontWeight: '800', letterSpacing: 1.4, marginTop: spacing.xl, marginBottom: spacing.sm },
+  step: { color: colors.textSecondary, fontSize: 14, fontWeight: '600', marginTop: spacing.xl, marginBottom: spacing.sm },
   options: { gap: 9 },
   choice: { borderRadius: radius.lg, borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', padding: 16 },
-  selected: { borderColor: colors.brandPurple, backgroundColor: '#261d44' },
+  selected: { borderColor: colors.brandPurple, backgroundColor: colors.bgElevated },
   choiceText: { color: colors.textPrimary, fontSize: 15, fontWeight: '600', flex: 1 },
   check: { color: '#c4a9ff', fontSize: 21, marginLeft: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },

@@ -103,9 +103,9 @@ export default function NotificationsPage() {
       <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.22em] text-blue-600">Activity</p>
-            <h1 className="mt-1 text-3xl font-black text-gray-950">Notifications</h1>
-            <p className="mt-2 text-sm leading-6 text-gray-600">
+            <p className="text-sm text-ink-soft">Activity</p>
+            <h1 className="font-display mt-1 text-4xl tracking-[-0.03em] text-ink">Notifications</h1>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">
               Messages and call attempts from people you already connected with.
             </p>
           </div>
@@ -113,26 +113,26 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={() => void markAllRead()}
-              className="shrink-0 rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50"
+              className="btn-quiet shrink-0"
             >
               Mark all read
             </button>
           )}
         </div>
 
-        {error && <div className="mt-6 rounded-xl bg-red-50 p-4 text-red-700">{error}</div>}
+        {error && <div className="mt-6 rounded-md border border-danger/30 bg-white p-4 text-danger">{error}</div>}
 
-        <section className="mt-8 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
+        <section className="mt-8 overflow-hidden rounded-lg bg-paper-raised ring-1 ring-line">
           {isLoading ? (
-            <div className="p-8 text-gray-500">Loading notifications…</div>
+            <div className="p-8 text-ink-soft">Loading notifications…</div>
           ) : items.length === 0 ? (
             <div className="p-10 text-center">
-              <div className="text-3xl">✓</div>
-              <h2 className="mt-3 text-lg font-black text-gray-950">You are caught up</h2>
-              <p className="mt-2 text-sm text-gray-500">
+              <div className="font-display text-3xl text-brand">✓</div>
+              <h2 className="font-display mt-3 text-3xl text-ink">You are caught up</h2>
+              <p className="mt-2 text-sm text-ink-soft">
                 New Connection messages and call attempts will show here.
               </p>
-              <Link href="/connections" className="mt-5 inline-flex font-bold text-blue-600">
+              <Link href="/connections" className="btn mt-5">
                 Open Connections
               </Link>
             </div>
@@ -142,21 +142,21 @@ export default function NotificationsPage() {
                 key={item.id}
                 type="button"
                 onClick={() => void openNotification(item)}
-                className={`flex w-full gap-3 p-4 text-left transition hover:bg-gray-50 sm:p-5 ${
-                  index > 0 ? 'border-t border-gray-100' : ''
-                } ${!item.readAt ? 'bg-blue-50/50' : ''}`}
+                className={`flex min-h-16 w-full gap-3 p-4 text-left transition hover:bg-paper sm:p-5 ${
+                  index > 0 ? 'border-t border-line' : ''
+                } ${!item.readAt ? 'bg-brand/5' : ''}`}
               >
                 <span
                   className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${
-                    item.readAt ? 'bg-gray-200' : 'bg-blue-600'
+                    item.readAt ? 'bg-line' : 'bg-brand'
                   }`}
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start justify-between gap-3">
-                    <span className="truncate font-black text-gray-950">{item.title}</span>
-                    <span className="shrink-0 text-xs text-gray-400">{formatTime(item.createdAt)}</span>
+                    <span className="truncate font-semibold text-ink">{item.title}</span>
+                    <span className="shrink-0 text-xs text-mist">{formatTime(item.createdAt)}</span>
                   </span>
-                  <span className="mt-1 block text-sm leading-5 text-gray-600">{item.body}</span>
+                  <span className="mt-1 block text-sm leading-5 text-ink-soft">{item.body}</span>
                 </span>
               </button>
             ))

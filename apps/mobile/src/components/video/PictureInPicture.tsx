@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native'
-import { RTCView, MediaStream } from 'react-native-webrtc'
+import { RTCView, MediaStream } from '@/lib/webrtc'
 import { layout } from './mobileLayout'
 
 interface Props {

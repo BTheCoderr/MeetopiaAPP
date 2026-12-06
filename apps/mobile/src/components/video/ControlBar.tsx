@@ -1,5 +1,6 @@
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native'
 import { layout } from './mobileLayout'
+import { colors } from '@/theme/theme'
 
 interface Props {
   hasPeer: boolean
@@ -97,8 +98,8 @@ export default function ControlBar({
 
 const styles = StyleSheet.create({
   active: { backgroundColor: 'rgba(255,255,255,0.35)' },
-  vibeActive: { backgroundColor: 'rgba(139,92,246,0.5)' },
+  vibeActive: { backgroundColor: colors.brandPurple },
   disabled: { opacity: 0.45 },
-  vibeBanner: { color: '#30D158', fontSize: 14, fontWeight: '600', marginBottom: 8, textAlign: 'center' },
+  vibeBanner: { color: colors.success, fontSize: 14, fontWeight: '600', marginBottom: 8, textAlign: 'center' },
   icon: { fontSize: 18 },
 })

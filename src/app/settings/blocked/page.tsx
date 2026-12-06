@@ -72,28 +72,28 @@ export default function BlockedUsersPage() {
   return (
     <MainLayout>
       <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <Link href="/profile" className="text-sm font-bold text-gray-500 hover:text-gray-950">
+        <Link href="/profile" className="inline-flex min-h-11 items-center text-sm font-semibold text-ink-soft hover:text-ink">
           ← Profile
         </Link>
 
         <div className="mt-5">
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-red-600">Safety</p>
-          <h1 className="mt-1 text-3xl font-black text-gray-950">Blocked users</h1>
-          <p className="mt-3 text-sm leading-6 text-gray-600">
+          <p className="text-sm text-danger">Safety</p>
+          <h1 className="font-display mt-1 text-4xl tracking-[-0.03em] text-ink">Blocked users</h1>
+          <p className="mt-3 text-sm leading-6 text-ink-soft">
             Blocked people will never be introduced to you again, and their saved Connection is removed.
           </p>
         </div>
 
-        {error && <div className="mt-6 rounded-xl bg-red-50 p-4 text-red-700">{error}</div>}
+        {error && <div className="mt-6 rounded-md border border-danger/30 bg-white p-4 text-danger">{error}</div>}
 
-        <section className="mt-8 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
+        <section className="mt-8 overflow-hidden rounded-lg bg-paper-raised ring-1 ring-line">
           {isLoading ? (
-            <div className="p-8 text-gray-500">Loading blocked users…</div>
+            <div className="p-8 text-ink-soft">Loading blocked users…</div>
           ) : blocks.length === 0 ? (
             <div className="p-10 text-center">
-              <div className="text-3xl">✓</div>
-              <h2 className="mt-3 text-lg font-black text-gray-950">Nobody blocked</h2>
-              <p className="mt-2 text-sm text-gray-500">People you block will appear here so you can manage them later.</p>
+              <div className="font-display text-3xl text-brand">✓</div>
+              <h2 className="font-display mt-3 text-3xl text-ink">Nobody blocked</h2>
+              <p className="mt-2 text-sm text-ink-soft">People you block will appear here so you can manage them later.</p>
             </div>
           ) : (
             blocks.map((record, index) => {
@@ -101,19 +101,19 @@ export default function BlockedUsersPage() {
               return (
                 <div
                   key={record.id}
-                  className={`flex items-center gap-4 p-4 sm:p-5 ${index > 0 ? 'border-t border-gray-100' : ''}`}
+                  className={`flex items-center gap-4 p-4 sm:p-5 ${index > 0 ? 'border-t border-line' : ''}`}
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-950 font-black text-white">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand font-semibold text-white">
                     {name.slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate font-black text-gray-950">{name}</h2>
-                    <p className="truncate text-xs text-gray-400">@{record.blocked.username}</p>
+                    <h2 className="truncate font-semibold text-ink">{name}</h2>
+                    <p className="truncate text-xs text-mist">@{record.blocked.username}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void unblock(record)}
-                    className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-gray-50"
+                    className="btn-quiet"
                   >
                     Unblock
                   </button>

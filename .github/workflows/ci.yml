@@ -31,7 +31,7 @@ jobs:
       - name: Build web app
         run: npm run build
       - name: Verify Connection revocation and realtime authorization
-        run: node --test scripts/signaling-access.test.cjs
+        run: node --test scripts/signaling-access.test.cjs scripts/dev-preview-proxy.test.cjs
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high
 
