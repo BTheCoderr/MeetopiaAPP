@@ -19,12 +19,14 @@ export async function DELETE(request: NextRequest) {
     }
 
     const userId = session.userId
-    // Delete rows with required user foreign keys, then cascade related
-    // connections, vibes, blocks, notifications and sessions via User deletion.
+    // Delete rows whose user foreign keys are ON DELETE RESTRICT in the applied
+    // migrations (Session included, despite the schema's Cascade annotation),
+    // then cascade connections, vibes, blocks and notifications via User deletion.
     await prisma.$transaction([
       prisma.message.deleteMany({ where: { OR: [{ senderId: userId }, { receiverId: userId }] } }),
       prisma.report.deleteMany({ where: { OR: [{ reporterId: userId }, { reportedUserId: userId }] } }),
       prisma.feedback.deleteMany({ where: { userId } }),
+      prisma.session.deleteMany({ where: { userId } }),
       prisma.user.delete({ where: { id: userId } }),
     ])
     const response = NextResponse.json({ success: true })
