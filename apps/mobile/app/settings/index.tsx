@@ -5,7 +5,7 @@ import { accountAuth } from '@/lib/auth'
 import { disconnectSocket } from '@/lib/socket'
 import Screen from '@/components/ui/Screen'
 import BackLink from '@/components/ui/BackLink'
-import { colors, radius, spacing } from '@/theme/theme'
+import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
 export default function SettingsScreen() {
   const router = useRouter()
@@ -56,8 +56,8 @@ function Row({ label, onPress, first }: { label: string; onPress: () => void; fi
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, marginBottom: spacing.lg },
-  sectionLabel: { color: colors.textSecondary, fontSize: 14, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
+  title: { fontFamily: displayFamily, fontSize: 36, fontWeight: '600', color: colors.textPrimary, marginBottom: spacing.lg, letterSpacing: -0.4 },
+  sectionLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginTop: spacing.lg, marginBottom: spacing.sm },
   group: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.lg },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16 },
   rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

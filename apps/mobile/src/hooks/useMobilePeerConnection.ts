@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MediaStream, RTCPeerConnection } from 'react-native-webrtc'
+import { MediaStream, RTCPeerConnection } from '@/lib/webrtc'
 import { fallbackConfigurations } from '@/lib/iceServers'
 
 const LOG = '[Mobile:PeerConnection]'

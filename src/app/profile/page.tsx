@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import MainLayout from '@/components/Layout/MainLayout'
 
 interface Profile {
   id: string
@@ -84,36 +85,39 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-gray-600">Loading...</div>
-      </div>
+      <MainLayout>
+        <div className="flex flex-1 items-center justify-center py-24 text-ink-soft">
+          Loading…
+        </div>
+      </MainLayout>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 py-12">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white shadow-sm rounded-lg">
+    <MainLayout>
+    <div className="bg-paper py-12 text-ink">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-lg border border-line bg-paper-raised">
           <div className="px-4 py-5 sm:p-6">
             <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h1 className="text-2xl font-bold text-gray-900">Profile Settings</h1>
+              <h1 className="font-display text-4xl tracking-[-0.03em]">Profile</h1>
               <Link
                 href="/settings/blocked"
-                className="rounded-xl border border-gray-200 px-4 py-2 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                className="btn-quiet"
               >
                 Blocked users
               </Link>
             </div>
 
             {error && (
-              <div className="mb-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-lg">
+              <div className="mb-4 rounded-md border border-danger/30 bg-white p-3 text-danger">
                 {error}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="email" className="block text-sm font-medium text-ink-soft">
                   Email
                 </label>
                 <input
@@ -121,25 +125,25 @@ export default function ProfilePage() {
                   id="email"
                   value={profile?.email || ''}
                   disabled
-                  className="mt-1 block w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-gray-500"
+                  className="field mt-1 w-full text-mist"
                 />
               </div>
 
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-                  Display Name
+                <label htmlFor="name" className="block text-sm font-medium text-ink-soft">
+                  Display name
                 </label>
                 <input
                   type="text"
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                  className="field mt-1 w-full"
                 />
               </div>
 
               <div>
-                <label htmlFor="bio" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="bio" className="block text-sm font-medium text-ink-soft">
                   Bio
                 </label>
                 <textarea
@@ -147,25 +151,25 @@ export default function ProfilePage() {
                   rows={3}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                  className="field mt-1 w-full"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">
+                <label className="block text-sm font-medium text-ink-soft">
                   Interests
                 </label>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {interests.map(interest => (
                     <span
                       key={interest}
-                      className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800"
+                      className="inline-flex min-h-9 items-center rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand-deep"
                     >
                       {interest}
                       <button
                         type="button"
                         onClick={() => removeInterest(interest)}
-                        className="ml-2 text-blue-600 hover:text-blue-800"
+                        className="ml-2 text-brand-deep"
                       >
                         ×
                       </button>
@@ -178,12 +182,12 @@ export default function ProfilePage() {
                     value={newInterest}
                     onChange={(e) => setNewInterest(e.target.value)}
                     placeholder="Add an interest"
-                    className="flex-1 rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                    className="field min-w-0 flex-1"
                   />
                   <button
                     type="button"
                     onClick={addInterest}
-                    className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    className="btn"
                   >
                     Add
                   </button>
@@ -193,7 +197,7 @@ export default function ProfilePage() {
               <div className="pt-4">
                 <button
                   type="submit"
-                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  className="btn w-full"
                 >
                   Save Changes
                 </button>
@@ -203,5 +207,6 @@ export default function ProfilePage() {
         </div>
       </div>
     </div>
+    </MainLayout>
   )
 } 

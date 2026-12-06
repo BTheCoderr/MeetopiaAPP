@@ -27,7 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: '1.0',
   orientation: 'portrait',
   scheme: IS_STAGING ? 'meetopia-staging' : 'meetopia',
-  platforms: ['ios', 'android'],
+  platforms: ['ios', 'android', 'web'],
   userInterfaceStyle: 'dark',
   icon: './assets/icon.png',
   ios: {

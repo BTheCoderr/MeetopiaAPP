@@ -28,14 +28,14 @@ export default function CoCreationCard({ connectionId }: { connectionId: string 
     finally { setBusy(false) }
   }
   if (!data?.labels && !error) return null
-  return <section className="border-b border-violet-200/20 bg-gradient-to-br from-[#2b1d46] to-[#19112c] px-6 py-7 text-white">
+  return <section className="border-b border-white/10 bg-night px-6 py-8 text-white">
     {data?.labels && <>
-      <p className="text-xs font-black tracking-[0.2em] text-violet-300">✦ OUR FIRST SHARED ADVENTURE</p>
-      <p className="mt-3 text-sm font-bold text-violet-200">{data.labels.theme}</p>
-      <h2 className="mt-2 text-2xl font-black">{data.labels.activity}</h2>
+      <p className="text-sm font-medium text-white/70">What you made together</p>
+      <p className="mt-3 text-sm font-semibold text-[#9AA8F2]">{data.labels.theme}</p>
+      <h2 className="font-display mt-1 text-3xl">{data.labels.activity}</h2>
       <p className="mt-2 text-base">{data.labels.setting}</p>
-      <p className="mt-5 text-xs text-violet-200/75">Built together in The Bridge · jointly approved and saved after mutual Vibe</p>
-      <button type="button" disabled={busy} onClick={() => void remove()} className="mt-5 rounded-xl border border-violet-300/50 px-4 py-2 text-sm font-bold disabled:opacity-50">{busy ? 'Removing…' : 'Remove shared adventure'}</button>
+      <p className="mt-5 text-sm text-white/65">Built together in the Vibe Room, then saved after you both chose Vibe.</p>
+      <button type="button" disabled={busy} onClick={() => void remove()} className="btn-quiet mt-5 border-white/25 bg-transparent text-white disabled:opacity-50">{busy ? 'Removing…' : 'Remove shared adventure'}</button>
     </>}
     {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
   </section>

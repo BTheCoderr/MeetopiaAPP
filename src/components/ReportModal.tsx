@@ -82,8 +82,8 @@ export default function ReportModal({
                   onClick={() => setType('improvement')}
                   className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium ${
                     type === 'improvement'
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-brand text-white'
+                      : 'bg-paper text-ink-soft hover:bg-paper'
                   }`}
                 >
                   Suggest Improvement
@@ -127,17 +127,13 @@ export default function ReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg"
+              className="btn-quiet"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className={`px-4 py-2 text-sm font-medium text-white rounded-lg ${
-                type === 'report'
-                  ? 'bg-red-500 hover:bg-red-600'
-                  : 'bg-blue-500 hover:bg-blue-600'
-              }`}
+              className={type === 'report' ? 'btn bg-danger hover:bg-danger' : 'btn'}
             >
               Submit
             </button>

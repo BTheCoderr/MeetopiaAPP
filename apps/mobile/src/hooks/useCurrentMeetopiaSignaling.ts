@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MediaStream, RTCIceCandidate, RTCPeerConnection, RTCSessionDescription } from 'react-native-webrtc'
+import { MediaStream, RTCIceCandidate, RTCPeerConnection, RTCSessionDescription } from '@/lib/webrtc'
 import type { Socket } from 'socket.io-client'
 import { getAuthenticatedSocket } from '../lib/socket'
 import { confirmVibeRoomServer } from '../lib/vibeRoomProtocol'

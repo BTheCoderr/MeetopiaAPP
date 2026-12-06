@@ -84,13 +84,13 @@ const CommunityGuidelines: React.FC<CommunityGuidelinesProps> = ({
           <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              className="btn-quiet"
             >
               Cancel
             </button>
             <button
               onClick={handleAccept}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              className="btn"
             >
               I Accept
             </button>

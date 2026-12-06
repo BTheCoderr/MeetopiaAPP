@@ -9,7 +9,7 @@ import ChemistryTimer from '@/components/video/ChemistryTimer'
 import VibeRounds from '@/components/video/VibeRounds'
 import ReportModal, { type ReportCategory } from '@/components/safety/ReportModal'
 import { layout } from '@/components/video/mobileLayout'
-import { colors } from '@/theme/theme'
+import { colors, displayFamily, radius } from '@/theme/theme'
 import { useMobileMedia } from '@/hooks/useMobileMedia'
 import { useMobilePeerConnection } from '@/hooks/useMobilePeerConnection'
 import { useCurrentMeetopiaSignaling } from '@/hooks/useCurrentMeetopiaSignaling'
@@ -125,7 +125,7 @@ function LiveVideoScreen() {
     <VibeRounds room={chat.room} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} />
     {chat.introduction && <View style={styles.introOverlay}>
       <View style={styles.introCard}>
-        <Text style={styles.introEyebrow}>MEETOPIA / THE INTRODUCTION</Text>
+        <Text style={styles.introEyebrow}>Introduction</Text>
         <Text style={styles.introHeading}>Common ground. Real chemistry.</Text>
         <Text style={styles.introName}>{chat.introduction.themeTitle}: Meet {chat.introduction.person.displayName}</Text>
         <Text style={styles.introDescription}>You both chose to explore these interests:</Text>
@@ -148,22 +148,22 @@ function LiveVideoScreen() {
 
 const styles = StyleSheet.create({
   introOverlay: { ...StyleSheet.absoluteFill, zIndex: 42, backgroundColor: 'rgba(3, 4, 16, 0.96)', justifyContent: 'center', padding: 22 },
-  introCard: { backgroundColor: '#111028', borderColor: '#6e50af', borderWidth: 1, borderRadius: 28, padding: 24 },
-  introEyebrow: { color: '#a995ef', fontSize: 11, fontWeight: '800', letterSpacing: 2 },
-  introHeading: { color: '#ffffff', fontSize: 29, fontWeight: '900', marginTop: 10, lineHeight: 34 },
-  introName: { color: '#ded5ff', fontSize: 18, fontWeight: '700', marginTop: 20 },
-  introDescription: { color: '#cbc9d7', fontSize: 14, marginTop: 13, lineHeight: 21 },
+  introCard: { backgroundColor: colors.bgElevated, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, padding: 24 },
+  introEyebrow: { color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+  introHeading: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 32, fontWeight: '600', marginTop: 8, lineHeight: 36 },
+  introName: { color: colors.brandBlueLight, fontSize: 18, fontWeight: '600', marginTop: 20 },
+  introDescription: { color: colors.textSecondary, fontSize: 15, marginTop: 12, lineHeight: 22 },
   sharedChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  sharedChip: { borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#32245c', borderColor: '#7651c7', borderWidth: 1 },
-  sharedText: { color: '#f4eaff', fontWeight: '700', textTransform: 'capitalize' },
-  introNote: { color: '#9c99af', fontSize: 13, lineHeight: 18, marginTop: 22 },
-  acceptButton: { backgroundColor: '#7c5cff', padding: 17, borderRadius: 16, marginTop: 22, alignItems: 'center' },
+  sharedChip: { borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface, borderColor: colors.borderStrong, borderWidth: 1 },
+  sharedText: { color: colors.textPrimary, fontWeight: '600', textTransform: 'capitalize' },
+  introNote: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginTop: 22 },
+  acceptButton: { backgroundColor: colors.brandPurple, minHeight: 48, padding: 14, borderRadius: radius.md, marginTop: 22, alignItems: 'center', justifyContent: 'center' },
   acceptWaiting: { opacity: 0.65 },
-  acceptText: { color: 'white', fontWeight: '800', fontSize: 15 },
-  declineButton: { padding: 16, alignItems: 'center' },
-  declineText: { color: '#cec6df', fontWeight: '700' },
+  acceptText: { color: colors.textPrimary, fontWeight: '600', fontSize: 16 },
+  declineButton: { minHeight: 48, padding: 14, alignItems: 'center', justifyContent: 'center' },
+  declineText: { color: colors.textSecondary, fontWeight: '600' },
   accessGate: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   accessText: { color: '#fff', fontSize: 16, textAlign: 'center' },
   accessRetry: { color: colors.brandBlueLight, fontSize: 16, fontWeight: '700', marginTop: 20 },
-  header: { ...layout.header }, headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }, backBtn: { width: 40, height: 40, alignItems: 'flex-start', justifyContent: 'center' }, back: { color: '#fff', fontSize: 34, fontWeight: '300', lineHeight: 34 }, headerCenter: { flex: 1, alignItems: 'center' }, title: { color: '#fff', fontSize: 17, fontWeight: '700' }, callStatus: { color: colors.brandBlueLight, fontSize: 12, marginTop: 3 }, statusWrap: { width: 40, alignItems: 'flex-end', paddingTop: 6 }, status: { fontSize: 12 }, online: { color: colors.success }, offline: { color: colors.danger }, preparing: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', zIndex: 20 }, preparingText: { color: 'rgba(255,255,255,0.85)', fontSize: 15 }, errorBanner: { position: 'absolute', top: 150, left: 16, right: 16, backgroundColor: 'rgba(127,29,29,0.92)', padding: 12, borderRadius: 10, zIndex: 50 }, errorText: { color: '#fff', fontSize: 13 }, vibeOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: 24 }, vibeCard: { width: '100%', maxWidth: 360, backgroundColor: colors.bgElevated, borderRadius: 24, borderWidth: 1, borderColor: colors.borderStrong, padding: 28, alignItems: 'center' }, vibeEmoji: { fontSize: 44 }, vibeTitle: { color: '#fff', fontSize: 28, fontWeight: '800', marginTop: 8 }, vibeSub: { color: colors.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 20 }, vibePrimary: { width: '100%', backgroundColor: colors.brandBlue, borderRadius: 16, padding: 14, alignItems: 'center', marginTop: 22 }, vibePrimaryText: { color: '#fff', fontWeight: '800' }, vibeSecondary: { width: '100%', padding: 14, alignItems: 'center', marginTop: 5 }, vibeSecondaryText: { color: colors.brandBlueLight, fontWeight: '700' },
+  header: { ...layout.header }, headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }, backBtn: { width: 40, height: 40, alignItems: 'flex-start', justifyContent: 'center' }, back: { color: '#fff', fontSize: 34, fontWeight: '300', lineHeight: 34 }, headerCenter: { flex: 1, alignItems: 'center' }, title: { color: '#fff', fontSize: 17, fontWeight: '700' }, callStatus: { color: colors.brandBlueLight, fontSize: 12, marginTop: 3 }, statusWrap: { width: 40, alignItems: 'flex-end', paddingTop: 6 }, status: { fontSize: 12 }, online: { color: colors.success }, offline: { color: colors.danger }, preparing: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', zIndex: 20 }, preparingText: { color: 'rgba(255,255,255,0.85)', fontSize: 15 }, errorBanner: { position: 'absolute', top: 150, left: 16, right: 16, backgroundColor: 'rgba(127,29,29,0.92)', padding: 12, borderRadius: 10, zIndex: 50 }, errorText: { color: '#fff', fontSize: 13 }, vibeOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: 24 }, vibeCard: { width: '100%', maxWidth: 360, backgroundColor: colors.bgElevated, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderStrong, padding: 28, alignItems: 'center' }, vibeEmoji: { fontSize: 36 }, vibeTitle: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 32, fontWeight: '600', marginTop: 8 }, vibeSub: { color: colors.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 22 }, vibePrimary: { width: '100%', backgroundColor: colors.brandPurple, borderRadius: radius.md, minHeight: 48, padding: 14, alignItems: 'center', justifyContent: 'center', marginTop: 22 }, vibePrimaryText: { color: colors.textPrimary, fontWeight: '600', fontSize: 16 }, vibeSecondary: { width: '100%', minHeight: 48, padding: 14, alignItems: 'center', justifyContent: 'center', marginTop: 4 }, vibeSecondaryText: { color: colors.brandBlueLight, fontWeight: '600' },
 })

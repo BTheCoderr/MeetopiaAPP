@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput } from 'react
 import { useRouter } from 'expo-router'
 import Screen from '@/components/ui/Screen'
 import { accountAuth, accountStatus } from '@/lib/auth'
-import { colors, spacing } from '@/theme/theme'
+import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
 export default function SignUpScreen() {
   const router = useRouter()
@@ -29,7 +29,7 @@ export default function SignUpScreen() {
   }
 
   return <Screen center scroll>
-    <Text style={styles.title}>Create your Meetopia account</Text>
+    <Text style={styles.title}>Create your account</Text>
     <Text style={styles.subtitle}>Talk first. Vibe after. Meetopia is for adults 18 and older.</Text>
     <TextInput style={styles.input} value={username} onChangeText={setUsername} placeholder="Username" placeholderTextColor={colors.textMuted} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" accessibilityLabel="Username" />
     <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={colors.textMuted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" accessibilityLabel="Email" />
@@ -43,11 +43,11 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.textPrimary, fontSize: 28, fontWeight: '800', textAlign: 'center' },
+  title: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 36, fontWeight: '600', textAlign: 'center', letterSpacing: -0.4 },
   subtitle: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: spacing.sm, marginBottom: spacing.xl },
-  input: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 15, color: colors.textPrimary, fontSize: 16, marginBottom: spacing.md },
-  button: { backgroundColor: colors.brandPurple, padding: 16, borderRadius: 14, alignItems: 'center', marginTop: spacing.md },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  input: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, minHeight: 48, paddingHorizontal: 14, color: colors.textPrimary, fontSize: 16, marginBottom: spacing.md },
+  button: { backgroundColor: colors.brandPurple, minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginTop: spacing.md },
+  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
   error: { color: colors.danger, fontSize: 14, marginTop: spacing.sm },
   link: { padding: 16, marginTop: spacing.md, alignItems: 'center' },
   linkText: { color: colors.brandBlueLight, fontWeight: '700', fontSize: 15 },

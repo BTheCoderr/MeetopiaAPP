@@ -91,10 +91,10 @@ const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
       aria-modal="true"
       aria-labelledby="meetopia-tutorial-title"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[#14141F] text-white shadow-2xl">
+      <div className="w-full max-w-md overflow-hidden rounded-lg border border-white/10 bg-night-raised text-white shadow-2xl">
         <div className="p-6 sm:p-7">
           <div className="mb-5 flex items-center justify-between">
-            <p className="text-xs font-black uppercase tracking-[0.22em] text-violet-300">
+            <p className="text-sm font-medium text-[#9AA8F2]">
               {step.eyebrow}
             </p>
             <button
@@ -110,7 +110,7 @@ const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
             {currentStep + 1}
           </div>
 
-          <h2 id="meetopia-tutorial-title" className="text-2xl font-black leading-tight">
+          <h2 id="meetopia-tutorial-title" className="font-display text-3xl leading-tight">
             {step.title}
           </h2>
           <p className="mt-3 text-sm leading-6 text-white/70 sm:text-base">

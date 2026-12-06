@@ -1,65 +1,68 @@
-/**
- * Meetopia mobile design tokens.
- * Dark, premium dating-app aesthetic with purple→blue brand gradient accents.
- */
+import { Platform } from 'react-native'
+import tokens from '../../../../design/tokens.json'
 
+/**
+ * Meetopia mobile tokens. Values come from design/tokens.json, the same
+ * source the website uses.
+ */
 export const colors = {
-  // Backgrounds
-  bg: '#0B0B12',
-  bgElevated: '#14141F',
+  bg: tokens.color.night,
+  bgElevated: tokens.color.nightRaised,
   surface: 'rgba(255,255,255,0.06)',
   surfaceStrong: 'rgba(255,255,255,0.10)',
   surfacePressed: 'rgba(255,255,255,0.14)',
-  border: 'rgba(255,255,255,0.10)',
-  borderStrong: 'rgba(255,255,255,0.18)',
+  border: 'rgba(255,255,255,0.12)',
+  borderStrong: 'rgba(255,255,255,0.22)',
 
-  // Text
-  textPrimary: '#FFFFFF',
-  textSecondary: 'rgba(255,255,255,0.66)',
-  textMuted: 'rgba(255,255,255,0.42)',
+  textPrimary: tokens.color.white,
+  textSecondary: 'rgba(255,255,255,0.72)',
+  textMuted: 'rgba(255,255,255,0.48)',
 
-  // Brand + accents
-  brandPurple: '#8B5CF6',
-  brandBlue: '#3B82F6',
-  brandBlueLight: '#60A5FA',
-  accent: '#8B5CF6',
+  brandPurple: tokens.color.violet,
+  brandBlue: tokens.color.blue,
+  brandBlueLight: '#9AA8F2',
+  accent: tokens.color.violet,
 
-  // Status
-  success: '#30D158',
-  successSoft: 'rgba(48,209,88,0.18)',
-  danger: '#FF453A',
-  dangerSoft: 'rgba(255,69,58,0.16)',
-  warning: '#FFD60A',
-  warningSoft: 'rgba(255,214,10,0.16)',
+  success: '#3DDC84',
+  successSoft: 'rgba(61,220,132,0.16)',
+  danger: '#FF6B61',
+  dangerSoft: 'rgba(255,107,97,0.16)',
+  warning: '#E6C15A',
+  warningSoft: 'rgba(230,193,90,0.16)',
+
+  paper: tokens.color.paper,
+  ink: tokens.color.ink,
 } as const
 
-/** Purple → blue brand gradient (use with expo-linear-gradient). */
-export const brandGradient = ['#8B5CF6', '#3B82F6'] as const
-export const brandGradientSoft = ['rgba(139,92,246,0.22)', 'rgba(59,130,246,0.22)'] as const
+export const brandGradient = [tokens.color.violet, tokens.color.violetDeep] as const
+export const brandGradientSoft = ['rgba(91,52,214,0.22)', 'rgba(44,75,214,0.18)'] as const
 
 export const radius = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 28,
+  sm: tokens.radius.sm,
+  md: tokens.radius.md,
+  lg: tokens.radius.lg,
+  xl: 24,
   pill: 999,
 } as const
 
 export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
+  xs: tokens.space.xs,
+  sm: tokens.space.sm,
+  md: tokens.space.md,
+  lg: tokens.space.lg,
+  xl: tokens.space.xl,
+  xxl: tokens.space.xxl,
 } as const
 
-/** Max content width so layouts stay centered/usable on iPad. */
 export const MAX_CONTENT_WIDTH = 520
 
+/** Editorial display face. iOS uses Georgia, the system serif, so the app
+ * does not ship a second copy of the webfont. */
+export const displayFamily = Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' })
+
 export const font = {
-  title: { fontSize: 30, fontWeight: '800' as const, color: colors.textPrimary, letterSpacing: -0.5 },
-  heading: { fontSize: 22, fontWeight: '700' as const, color: colors.textPrimary },
+  title: { fontFamily: displayFamily, fontSize: 34, fontWeight: '600' as const, color: colors.textPrimary, letterSpacing: -0.4 },
+  heading: { fontFamily: displayFamily, fontSize: 26, fontWeight: '600' as const, color: colors.textPrimary, letterSpacing: -0.3 },
   body: { fontSize: 16, fontWeight: '400' as const, color: colors.textSecondary, lineHeight: 23 },
   label: { fontSize: 13, fontWeight: '600' as const, color: colors.textMuted },
 }

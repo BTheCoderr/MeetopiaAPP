@@ -5,7 +5,7 @@ import {
   RTCIceCandidate,
   RTCPeerConnection,
   RTCSessionDescription,
-} from 'react-native-webrtc'
+} from '@/lib/webrtc'
 import { Socket } from 'socket.io-client'
 import {
   getBlockedEntries,
