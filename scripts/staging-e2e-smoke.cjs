@@ -205,14 +205,112 @@ async function test() {
   console.log('PASS: live HTTP + real Socket.IO + disposable Prisma Co-Create E2E.')
 }
 
+// App Store guideline 5.1.1(v): a signed-in member must be able to delete
+// their account in-app. Exercise the real route against the real migrations,
+// with a row in every table that references User, so a restricting foreign
+// key (as Session_userId_fkey once was) fails here instead of in production.
+async function accountDeletionTest() {
+  const rawDelete = (cookie, body) => fetch(API + '/api/auth/account', {
+    method: 'DELETE',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(cookie ? { Cookie: `meetopia_session=${cookie}` } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+
+  const peer = await makeUser('deletion-peer')
+  const username = `ci-delete-${randomUUID().slice(0, 8)}`
+  const password = `Ci-${randomUUID()}`
+  const signup = await fetch(API + '/api/auth/signup', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, email: `${username}@example.invalid`, password }),
+  })
+  assert.equal(signup.status, 201, `signup returned ${signup.status}`)
+  const userId = (await signup.json()).user.id
+  createdUsers.push(userId)
+  const cookie = (signup.headers.getSetCookie().find(value => value.startsWith('meetopia_session=')) || '')
+    .split(';')[0].split('=')[1]
+  assert.ok(cookie, 'signup must issue a session cookie')
+
+  // A second device session plus one row in every table that references User.
+  await prisma.session.create({
+    data: { userId, token: randomUUID(), expiresAt: new Date(Date.now() + 3600000) },
+  })
+  await prisma.message.createMany({
+    data: [
+      { content: 'ci sent', senderId: userId, receiverId: peer.id },
+      { content: 'ci received', senderId: peer.id, receiverId: userId },
+    ],
+  })
+  await prisma.report.createMany({
+    data: [
+      { reporterId: userId, reportedUserId: peer.id, reason: 'ci' },
+      { reporterId: peer.id, reportedUserId: userId, reason: 'ci' },
+    ],
+  })
+  await prisma.feedback.create({ data: { userId, type: 'ci' } })
+  await prisma.notification.create({ data: { userId, type: 'ci', title: 'ci', body: 'ci' } })
+  await prisma.block.createMany({
+    data: [
+      { blockerId: userId, blockedId: peer.id },
+      { blockerId: peer.id, blockedId: userId },
+    ],
+  })
+  await prisma.vibe.create({ data: { senderId: userId, receiverId: peer.id } })
+  const connection = await prisma.connection.create({ data: { userAId: userId, userBId: peer.id } })
+  await prisma.encore.create({ data: { connectionId: connection.id, userAChoice: 'coffee-chat', userAShared: true } })
+  await prisma.sharedCreation.create({
+    data: { connectionId: connection.id, themeId: 'music-memories', activity: 'live-music', setting: 'cafe' },
+  })
+
+  // Deletion is refused without a session or with the wrong password.
+  assert.equal((await rawDelete(null, { password })).status, 401)
+  assert.equal((await rawDelete(cookie, {})).status, 400)
+  assert.equal((await rawDelete(cookie, { password: `${password}-wrong` })).status, 403)
+  assert.ok(await prisma.user.findUnique({ where: { id: userId } }), 'a refused deletion must not remove the account')
+
+  const deleted = await rawDelete(cookie, { password })
+  assert.equal(deleted.status, 200, `account deletion returned ${deleted.status}: ${await deleted.clone().text()}`)
+  assert.deepEqual(await deleted.json(), { success: true })
+
+  const involving = (first, second) => ({ OR: [{ [first]: userId }, { [second]: userId }] })
+  assert.equal(await prisma.user.findUnique({ where: { id: userId } }), null)
+  assert.equal(await prisma.session.count({ where: { userId } }), 0)
+  assert.equal(await prisma.message.count({ where: involving('senderId', 'receiverId') }), 0)
+  assert.equal(await prisma.report.count({ where: involving('reporterId', 'reportedUserId') }), 0)
+  assert.equal(await prisma.feedback.count({ where: { userId } }), 0)
+  assert.equal(await prisma.notification.count({ where: { userId } }), 0)
+  assert.equal(await prisma.block.count({ where: involving('blockerId', 'blockedId') }), 0)
+  assert.equal(await prisma.vibe.count({ where: involving('senderId', 'receiverId') }), 0)
+  assert.equal(await prisma.connection.count({ where: involving('userAId', 'userBId') }), 0)
+  assert.equal(await prisma.encore.count({ where: { connectionId: connection.id } }), 0)
+  assert.equal(await prisma.sharedCreation.count({ where: { connectionId: connection.id } }), 0)
+
+  // The deleted member's cookie no longer authenticates; the other member is untouched.
+  assert.equal((await rawDelete(cookie, { password })).status, 401)
+  assert.ok(await prisma.user.findUnique({ where: { id: peer.id } }), 'deletion must not remove the other member')
+  assert.equal(await prisma.session.count({ where: { userId: peer.id } }), 1)
+  console.log('PASS: signed-in account deletion removes the account and every dependent row.')
+}
+
 async function run() {
-  try { await test() }
+  try {
+    await test()
+    await accountDeletionTest()
+  }
   finally {
     for (const socket of sockets) socket.disconnect()
     if (createdUsers.length) {
       // Historic Meetopia migrations contain NO ACTION foreign keys for some
       // relations despite newer Prisma schema annotations. Delete test records
       // explicitly in child-first order instead of assuming cascades.
+      const anyOf = (first, second) => ({ OR: [{ [first]: { in: createdUsers } }, { [second]: { in: createdUsers } }] })
+      await prisma.message.deleteMany({ where: anyOf('senderId', 'receiverId') })
+      await prisma.report.deleteMany({ where: anyOf('reporterId', 'reportedUserId') })
+      await prisma.feedback.deleteMany({ where: { userId: { in: createdUsers } } })
       await prisma.session.deleteMany({ where: { userId: { in: createdUsers } } })
       const connectionIds = (await prisma.connection.findMany({
         where: { OR: [{ userAId: { in: createdUsers } }, { userBId: { in: createdUsers } }] },
