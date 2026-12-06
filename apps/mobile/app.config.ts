@@ -53,6 +53,30 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSBluetoothAlwaysUsageDescription:
         'Meetopia uses Bluetooth so you can use a headset during video Chemistry Checks.',
     },
+    // Continuous Native Generation creates no app-level PrivacyInfo.xcprivacy
+    // unless it is declared here. These are the required-reason API uses that
+    // the statically linked React Native and Expo libraries declare themselves.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+          NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime',
+          NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+          NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'],
+        },
+      ],
+    },
   },
   android: {
     package: IS_STAGING ? 'com.meetopia.app.staging' : 'com.meetopia.app',

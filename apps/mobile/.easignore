@@ -20,6 +20,10 @@ expo-env.d.ts
 *.mobileprovision
 *.orig.*
 
+# Local EAS signing credentials. EAS uses its remote credentials.
+credentials.json
+credentials/
+
 # Continuous Native Generation. EAS must generate iOS/Android from app.config.ts.
 ios/
 android/
