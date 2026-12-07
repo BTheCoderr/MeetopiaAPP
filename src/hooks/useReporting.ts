@@ -16,6 +16,7 @@ export function useReporting() {
 
   const handleReport = async (type: 'report' | 'improvement', reason: string, details: string) => {
     try {
+      if (!reportedUserId) throw new Error('No person selected for this report.')
       const res = await fetch('/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -28,12 +29,13 @@ export function useReporting() {
       })
 
       if (!res.ok) {
-        throw new Error('Failed to submit report')
+        const body = await res.json().catch(() => null)
+        throw new Error(body?.error || 'Failed to submit report')
       }
 
       closeReportModal()
     } catch (err) {
-      console.error('Error submitting report:', err)
+      throw err
     }
   }
 
