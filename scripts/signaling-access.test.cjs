@@ -32,6 +32,7 @@ function harness() {
       if (name === './socketAuth') return require(path.join(root, 'socketAuth'));
       if (name === './activePeerRelay') return require(path.join(root, 'activePeerRelay'));
       if (name === './contentPolicy') return require(path.join(root, 'contentPolicy'));
+      if (name === './accountAccess') return { accountAllowed: async () => true };
       if (name === './consentIntroductions') return require(path.join(root, 'consentIntroductions'));
       if (name === './vibeRoomSessions') return require(path.join(root, 'vibeRoomSessions'));
       if (name === './connectionAccess') return { validateConnection: async (userId, _proof, details) => allowed ? {

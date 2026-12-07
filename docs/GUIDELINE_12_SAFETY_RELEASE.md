@@ -17,3 +17,7 @@ Base: consolidated editorial PR #40. No production changes or paid services.
 7. Run integrated safety tests against isolated staging. Do not claim guideline approval based on source or unit tests alone.
 
 Official requirements: https://developer.apple.com/app-store/review/guidelines/#1.2
+
+## Account enforcement increment
+- Moderator can suspend, ban or reinstate against a report with a required reason. Transactional status/version change and action history; no automated bans. Restricted sessions cannot use ordinary authenticated APIs; a previously authenticated restricted account can still use password-confirmed deletion, and support must handle deletion if signed out. Reinstatement invalidates old cookies. Signal handshakes check database status/version, and established signaling sockets are rechecked every 15 seconds (5-second request timeout; fail closed on unavailable check). Honest clients tear down media on disconnect/peer-left; this is not remote control of malicious peer-to-peer clients. Requires coordinated API and signaling rollout after the additive migration; old signed tokens must be refreshed. No production migration performed.
+- Native TURN fallback retains configured TURN and supports comma-separated URLs. Existing public build-time credentials are not secure long-lived secrets; short-lived credential issuance and actual relay tests remain outstanding. Do not put provider API secrets in public env.

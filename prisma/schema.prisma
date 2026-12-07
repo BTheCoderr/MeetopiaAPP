@@ -24,6 +24,8 @@ model User {
   resetPasswordTokenHash   String?   @unique
   resetPasswordExpiresAt   DateTime?
   isFlagged                 Boolean   @default(false)
+  moderationStatus          String    @default("ACTIVE")
+  moderationVersion         Int       @default(0)
   lastSeenAt                 DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -43,6 +45,7 @@ model User {
   blocksMade       Block[]      @relation("Blocker")
   blocksReceived   Block[]      @relation("Blocked")
   notifications    Notification[]
+  moderationActions ModerationAction[]
 }
 
 model Message {
@@ -188,4 +191,17 @@ model PasswordResetBudget {
   bucket String @id
   windowStart DateTime
   count Int
+}
+
+// Restricted to server-side moderation; removed with the subject's account.
+model ModerationAction {
+  id String @id @default(cuid())
+  userId String
+  reportId String
+  previousStatus String
+  nextStatus String
+  reason String
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
 }

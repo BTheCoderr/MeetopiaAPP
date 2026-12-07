@@ -20,6 +20,8 @@ export async function GET(request: NextRequest) {
       where: { id: session.userId },
       select: {
         id: true,
+        moderationStatus: true,
+        moderationVersion: true,
         displayName: true,
         username: true,
         adultConfirmedAt: true,
@@ -34,6 +36,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
+    if (user.moderationStatus !== 'ACTIVE') return NextResponse.json({ error: 'Account restricted' }, { status: 403 })
+
     if (!process.env.SOCKET_AUTH_SECRET) {
       console.error('Socket token error: SOCKET_AUTH_SECRET is not configured')
       return NextResponse.json(
@@ -45,6 +49,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       token: createSocketToken({
         sub: user.id,
+        accountVersion: user.moderationVersion,
         displayName: user.displayName || user.username,
         adultConfirmed: Boolean(user.adultConfirmedAt),
         blocked: user.blocksMade.map(block => block.blockedId),

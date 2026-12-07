@@ -275,6 +275,25 @@ async function test() {
   assert.ok([403, 404].includes(revoked.status), `blocked connection returned ${revoked.status}`)
   await api('/api/blocks', a.cookie, 'DELETE', { blockedUserId: b.id })
   console.log('PASS: report validation/persistence and block revocation.')
+  const oldToken = (await api('/api/auth/socket-token', b.cookie)).token
+  const disconnected = nextEvent(sb, 'disconnect', () => true, 25000)
+  const accountAction = (action, headers = adminHeaders) => fetch(adminPath, { method: 'POST', headers, body: JSON.stringify({ id: reportId, action, reason: 'Synthetic CI safety action' }) })
+  assert.equal((await accountAction('BANNED', { 'Content-Type': 'application/json', Cookie: 'meetopia_session=' + a.cookie })).status, 401)
+  assert.equal((await accountAction('SUSPENDED')).status, 200)
+  assert.equal((await prisma.user.findUnique({ where: { id: b.id } })).moderationStatus, 'SUSPENDED')
+  assert.equal((await fetch(API + '/api/auth/socket-token', { headers: { Cookie: 'meetopia_session=' + b.cookie } })).status, 401)
+  await disconnected
+  const stale = io(SIGNAL, { autoConnect: false, transports: ['websocket'], auth: { token: oldToken, meetopiaProtocol: 3 }, reconnection: false })
+  sockets.push(stale)
+  const rejected = nextEvent(stale, 'connect_error')
+  stale.connect()
+  assert.equal((await rejected).message, 'AUTH_REQUIRED')
+  assert.equal((await accountAction('BANNED')).status, 200)
+  assert.equal((await accountAction('ACTIVE')).status, 200)
+  assert.equal(await prisma.moderationAction.count({ where: { userId: b.id } }), 3)
+  assert.equal(await prisma.session.count({ where: { userId: b.id } }), 0)
+  console.log('PASS: account restrictions, stale socket rejection, active signaling revocation and audited reinstatement.')
+
   console.log('PASS: live HTTP + real Socket.IO + disposable Prisma Co-Create E2E.')
 }
 
