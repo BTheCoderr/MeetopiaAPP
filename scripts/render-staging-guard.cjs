@@ -53,6 +53,8 @@ function stageOrigin(value, kind) {
 function assertRenderStagingWeb(env) {
   if (assertBranchMode(env) === 'ci') return
   assertRenderStagingDatabase(env)
+  // No real email or unverified provider credentials from the temporary stage.
+  if (env.REPORT_EMAIL_ENABLED === 'true' || env.REPORT_NOTIFY_EMAIL || env.RESEND_API_KEY || env.SMTP2GO_API_KEY || env.TURN_SHARED_SECRET || env.NEXT_PUBLIC_TURN_CREDENTIAL) throw new Error('Temporary staging refuses mail and unapproved relay credentials.')
   const web = stageOrigin(env.MEETOPIA_STAGING_WEB_URL, 'web')
   stageOrigin(env.NEXT_PUBLIC_SOCKET_URL, 'signal')
   if (env.RENDER_EXTERNAL_URL !== web || env.NEXT_PUBLIC_APP_URL !== web ||

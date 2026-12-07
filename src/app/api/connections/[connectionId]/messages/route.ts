@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { checkContent, CONTENT_REJECTED } from '@/lib/contentPolicy'
 import { prisma } from '@/lib/prisma'
 import { currentUserId, getConnectionForUser, isBlockedBetween } from '@/lib/connectionAccess'
 
@@ -109,6 +110,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (content.length > 2000) {
       return NextResponse.json({ error: 'Message is too long.' }, { status: 400 })
     }
+
+    if (!checkContent(content).allowed) return NextResponse.json({ error: CONTENT_REJECTED, code: 'CONTENT_REJECTED' }, { status: 422 })
 
     const otherUserId = record.person.id
     if (await isBlockedBetween(userId, otherUserId)) {

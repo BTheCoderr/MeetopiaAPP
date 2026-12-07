@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { fallbackConfigurations } from '@/lib/iceServers'
+import { getIceConfiguration } from '@/lib/iceServers'
 
 const LOG = '[WebRTC:PeerConnection]'
 
@@ -26,6 +26,7 @@ export function usePeerConnection(stream: MediaStream | null): UsePeerConnection
 
   const streamRef = useRef<MediaStream | null>(null)
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null)
+  const generationRef = useRef(0)
 
   streamRef.current = stream
 
@@ -50,8 +51,7 @@ export function usePeerConnection(stream: MediaStream | null): UsePeerConnection
     })
   }, [])
 
-  const createPeerConnection = useCallback((configIndex: number) => {
-    const configuration = fallbackConfigurations[configIndex] ?? fallbackConfigurations[0]
+  const createPeerConnection = useCallback((configuration: RTCConfiguration) => {
     const pc = new RTCPeerConnection(configuration)
     peerConnectionRef.current = pc
 
@@ -75,13 +75,18 @@ export function usePeerConnection(stream: MediaStream | null): UsePeerConnection
     peerConnectionRef.current = null
     old?.close()
     setConnectionState('closed')
-    const pc = createPeerConnection(0)
-    setPeerConnection(pc)
+    const generation = ++generationRef.current
+    setPeerConnection(null)
+    void getIceConfiguration().then(configuration => {
+      if (generation !== generationRef.current) return
+      setPeerConnection(createPeerConnection(configuration))
+    })
   }, [createPeerConnection])
 
   useEffect(() => {
     restartConnection()
     return () => {
+      generationRef.current += 1
       const pc = peerConnectionRef.current
       peerConnectionRef.current = null
       pc?.close()

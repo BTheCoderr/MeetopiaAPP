@@ -1,4 +1,3 @@
-// The temporary Render hosting branch is not a production release branch.
 require('./scripts/render-staging-guard.cjs').assertRenderStagingWeb(process.env)
 
 // Fail at build time if a preview Netlify project would accidentally use the

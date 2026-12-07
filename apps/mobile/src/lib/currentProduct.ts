@@ -36,7 +36,9 @@ export const currentProduct = {
       api<{ proof: string; person: { id: string; username: string | null; displayName: string | null } }>(`/api/connections/${encodeURIComponent(connectionId)}/call-proof`, { method: 'POST' }),
   },
   notifications: {
-    list: () => api<{ notifications: NotificationItem[] }>('/api/notifications'),
+    list: () => api<{ notifications: NotificationItem[]; unreadCount: number }>('/api/notifications'),
+    markRead: (ids: string[]) => api<{ success: boolean; readAt: string }>('/api/notifications', { method: 'PATCH', body: JSON.stringify({ ids }) }),
+    markAllRead: () => api<{ success: boolean; readAt: string }>('/api/notifications', { method: 'PATCH', body: JSON.stringify({ all: true }) }),
   },
   presence: {
     touch: () => api<{ lastSeenAt: string }>('/api/presence/heartbeat', { method: 'POST' }),

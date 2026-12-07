@@ -3,25 +3,35 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Logo from '@/components/Logo'
 import IncomingConnectionCall from '@/components/IncomingConnectionCall'
 
 interface MainLayoutProps {
   children: React.ReactNode
+  editorial?: boolean
 }
 
-const navItems = [
+const memberNav = [
   { href: '/', label: 'Home' },
-  { href: '/start', label: 'Start' },
   { href: '/sessions', label: 'Vibe Sessions' },
   { href: '/connections', label: 'Connections' },
   { href: '/notifications', label: 'Alerts' },
-  { href: '/profile', label: 'Profile' },
+  { href: '/profile', label: 'Account' },
 ]
 
-export default function MainLayout({ children }: MainLayoutProps) {
+const guestNav = [
+  { href: '/', label: 'Home' },
+  { href: '/sessions', label: 'Vibe Sessions' },
+  { href: '/auth/signin', label: 'Sign in' },
+  { href: '/auth/signup', label: 'Join Meetopia' },
+]
+
+export default function MainLayout({ children, editorial = false }: MainLayoutProps) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notificationCount, setNotificationCount] = useState(0)
+  const [isMember, setIsMember] = useState(false)
+  const navItems = isMember ? memberNav : guestNav
 
   useEffect(() => {
     let cancelled = false
@@ -36,12 +46,12 @@ export default function MainLayout({ children }: MainLayoutProps) {
         })
         if (response.status === 401) {
           window.clearInterval(interval)
-          if (!cancelled) setNotificationCount(0)
+          if (!cancelled) { setNotificationCount(0); setIsMember(false) }
           return
         }
         if (!response.ok) return
         const data = await response.json()
-        if (!cancelled) setNotificationCount(Number(data.unreadCount) || 0)
+        if (!cancelled) { setNotificationCount(Number(data.unreadCount) || 0); setIsMember(true) }
       } catch {
         // Public pages and brief reconnects should not interrupt navigation.
       }
@@ -60,17 +70,13 @@ export default function MainLayout({ children }: MainLayoutProps) {
   }, [])
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
+    <div className={editorial ? "meet-editorial-shell flex min-h-screen flex-col" : "flex min-h-screen flex-col bg-paper text-ink"}>
       <IncomingConnectionCall />
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="meet-shell-header sticky top-0 z-40 border-b border-line bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="shrink-0" onClick={() => setMenuOpen(false)}>
-            <span className="font-display text-[1.7rem] leading-none tracking-[-0.03em]">
-              <span className="text-signal">Meet</span>opia
-            </span>
-          </Link>
+          <Logo className="shrink-0" onClick={() => setMenuOpen(false)} />
 
-          <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">
             {navItems.map(item => {
               const active =
                 pathname === item.href ||
@@ -101,7 +107,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
           <button
             type="button"
             onClick={() => setMenuOpen(open => !open)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-line bg-paper-raised text-ink sm:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-line bg-paper-raised text-ink lg:hidden"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
           >
@@ -118,7 +124,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </div>
 
         {menuOpen && (
-          <nav className="border-t border-line bg-paper px-4 pb-4 pt-2 sm:hidden" aria-label="Mobile navigation">
+          <nav className="border-t border-line bg-paper px-4 pb-4 pt-2 lg:hidden" aria-label="Mobile navigation">
             <div className="mx-auto grid max-w-6xl gap-1">
               {navItems.map(item => {
                 const active =
@@ -144,7 +150,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-auto border-t border-line pb-[env(safe-area-inset-bottom)]">
+      <footer className="meet-shell-footer mt-auto border-t border-line pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
           <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-ink-soft">
             <Link href="/privacy" className="hover:text-ink">Privacy</Link>

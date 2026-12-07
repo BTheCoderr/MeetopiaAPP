@@ -2,7 +2,7 @@ name: Meetopia ephemeral full-stack staging smoke
 
 on:
   push:
-    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement, meetopia-render-staging]
+    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement, design/meetopia-editorial-experience, safety/meetopia-guideline-12, release/meetopia-v3-build18-candidate, meetopia-render-staging]
   workflow_dispatch:
 
 permissions:
@@ -45,10 +45,13 @@ jobs:
           value="$(openssl rand -hex 32)"
           echo "::add-mask::$value"
           printf 'SOCKET_AUTH_SECRET=%s\n' "$value" >> "$GITHUB_ENV"
+          admin="$(openssl rand -hex 32)"
+          echo "::add-mask::$admin"
+          printf 'MODERATION_ADMIN_TOKEN=%s\n' "$admin" >> "$GITHUB_ENV"
       - name: Install web dependencies and generate Prisma client
         run: npm ci --no-fund
       - name: Test password recovery provider configuration and mocked delivery
-        run: node --test scripts/password-reset-email.test.cjs
+        run: node --test scripts/password-reset-email.test.cjs scripts/turn-credentials.test.cjs
       - name: Validate staging environment cannot reference production
         run: node --test scripts/staging-config.test.cjs scripts/render-staging-guard.test.cjs
       - name: Verify signaling authorization, Encore privacy and shared-creation security
@@ -63,6 +66,8 @@ jobs:
         run: cd server && npm ci --no-fund
       - name: Verify paired relays, consent introductions and Vibe Room sessions
         run: cd server && node --test activePeerRelay.test.cjs consentIntroductions.test.cjs vibeRoomSessions.test.cjs
+      - name: Verify shared content policy
+        run: node --test server/contentPolicy.test.cjs
       - name: Verify web production dependency audit
         run: npm audit --omit=dev --audit-level=high
       - name: Verify signaling production dependency audit
