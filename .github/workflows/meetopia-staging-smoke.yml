@@ -45,6 +45,9 @@ jobs:
           value="$(openssl rand -hex 32)"
           echo "::add-mask::$value"
           printf 'SOCKET_AUTH_SECRET=%s\n' "$value" >> "$GITHUB_ENV"
+          admin="$(openssl rand -hex 32)"
+          echo "::add-mask::$admin"
+          printf 'MODERATION_ADMIN_TOKEN=%s\n' "$admin" >> "$GITHUB_ENV"
       - name: Install web dependencies and generate Prisma client
         run: npm ci --no-fund
       - name: Test password recovery provider configuration and mocked delivery
