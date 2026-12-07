@@ -125,6 +125,23 @@ async function test() {
   sb.emit('introduction-response', { invitationId: inviteB.invitationId, accept: true })
   const [, , firstRoundA] = await Promise.all([pairA, pairB, initialA, initialB])
 
+  // The signaling server, not just the client, enforces the content policy.
+  const badId = randomUUID()
+  let rejectedRelay = false
+  const observeRejected = message => { if (message.id === badId) rejectedRelay = true }
+  sb.on('chat-message', observeRejected)
+  const deniedChat = await sa.timeout(5000).emitWithAck('chat-message', { id: badId, text: 'I will kill you', to: sb.id })
+  assert.equal(deniedChat.ok, false)
+  assert.equal(deniedChat.code, 'CONTENT_REJECTED')
+  const goodId = randomUUID()
+  const allowedRelay = nextEvent(sb, 'chat-message', message => message.id === goodId)
+  const acceptedChat = await sa.timeout(5000).emitWithAck('chat-message', { id: goodId, text: 'What music do you like?', to: sb.id })
+  assert.equal(acceptedChat.ok, true)
+  assert.equal((await allowedRelay).text, 'What music do you like?')
+  await new Promise(resolve => setTimeout(resolve, 150))
+  sb.off('chat-message', observeRejected)
+  assert.equal(rejectedRelay, false)
+
   let stateA, stateB
   const goRound = async nextIndex => {
     const aUpdate = nextEvent(sa, 'vibe-room-state', x => x.index === nextIndex)
@@ -195,6 +212,16 @@ async function test() {
   const saved = await api('/api/connections', a.cookie, 'POST', { connectionProof: mA.connectionProof })
   const connectionId = saved.connection.id
   assert.ok(connectionId)
+  const deniedStored = await fetch(API + '/api/connections/' + connectionId + '/messages', {
+    method: 'POST', headers: { Cookie: 'meetopia_session=' + a.cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content: 'Send me nudes' }),
+  })
+  assert.equal(deniedStored.status, 422)
+  assert.equal((await deniedStored.json()).code, 'CONTENT_REJECTED')
+  assert.equal(await prisma.message.count({ where: { senderId: a.id, receiverId: b.id, content: 'Send me nudes' } }), 0)
+  const normalMessage = await api('/api/connections/' + connectionId + '/messages', a.cookie, 'POST', { content: 'I enjoyed our conversation.' })
+  assert.equal(normalMessage.message.content, 'I enjoyed our conversation.')
+  assert.ok(await prisma.message.findUnique({ where: { id: normalMessage.message.id } }))
   const creationA = await api(`/api/connections/${connectionId}/creation`, a.cookie)
   const creationB = await api(`/api/connections/${connectionId}/creation`, b.cookie)
   assert.equal(creationA.labels.activity, 'Find a small live-music show')
@@ -221,6 +248,24 @@ async function test() {
   assert.equal(persistedReport.reporterId, a.id)
   assert.equal(persistedReport.reportedUserId, b.id)
   assert.equal(persistedReport.status, 'PENDING')
+  const adminPath = API + '/api/admin/moderation'
+  const adminToken = process.env.MODERATION_ADMIN_TOKEN || ''
+  assert.ok(adminToken.length >= 32 && adminToken !== SECRET_KEY, 'CI requires a separate disposable admin token')
+  const ordinary = await fetch(adminPath, { headers: { Cookie: 'meetopia_session=' + a.cookie } })
+  assert.equal(ordinary.status, 401)
+  assert.equal((await fetch(adminPath, { headers: { Authorization: 'Bearer incorrect' } })).status, 401)
+  const adminHeaders = { Authorization: 'Bearer ' + adminToken, 'Content-Type': 'application/json' }
+  const queue = await fetch(adminPath, { headers: adminHeaders })
+  assert.equal(queue.status, 200)
+  assert.ok((await queue.json()).reports.some(report => report.id === reportId))
+  const change = (status, headers = adminHeaders) => fetch(adminPath, { method: 'PATCH', headers, body: JSON.stringify({ id: reportId, status }) })
+  assert.equal((await change('REVIEWED', { 'Content-Type': 'application/json', Cookie: 'meetopia_session=' + a.cookie })).status, 401)
+  assert.equal((await change('NOT_A_STATUS')).status, 400)
+  assert.equal((await change('REVIEWED')).status, 200)
+  assert.equal((await prisma.report.findUnique({ where: { id: reportId } })).status, 'REVIEWED')
+  assert.equal((await change('PENDING')).status, 200)
+  assert.equal((await prisma.report.findUnique({ where: { id: reportId } })).status, 'PENDING')
+  console.log('PASS: live/persisted content filtering and authorized moderation review.')
 
   // A block must revoke the persisted relationship, not merely change UI state.
   await api('/api/blocks', a.cookie, 'POST', { blockedUserId: b.id })
