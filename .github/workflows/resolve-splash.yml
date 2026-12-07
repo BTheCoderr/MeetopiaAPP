@@ -1,0 +1,36 @@
+name: Resolve native splash dependency (candidate only)
+on:
+  push:
+    branches: [release/meetopia-v3-build18-candidate]
+    paths: ['.github/workflows/resolve-splash.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --no-fund
+      - name: Resolve Expo-compatible splash plugin and lockfile
+        run: |
+          CI=1 npx expo install expo-splash-screen --npm
+          node -e "const p=require('./package.json'); console.log('SPLASH_VERSION='+p.dependencies['expo-splash-screen'])"
+          npm audit --omit=dev --audit-level=high
+      - name: Export manifest and lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: splash-resolved-manifests
+          path: |
+            apps/mobile/package.json
+            apps/mobile/package-lock.json
+          retention-days: 7
+      - name: Export exact manifests as numbered base64 log records
+        run: |
+          node -e "for(const f of ['package.json','package-lock.json']){const b=require('fs').readFileSync(f);const s=b.toString('base64');console.log('SPLASH_SHA '+f+' '+require('crypto').createHash('sha256').update(b).digest('hex'));for(let i=0;i<s.length;i+=2000)console.log('SPLASH_DATA '+f+' '+i+' '+s.slice(i,i+2000))}"

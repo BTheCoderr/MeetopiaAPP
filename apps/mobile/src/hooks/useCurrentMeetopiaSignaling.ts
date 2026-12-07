@@ -29,6 +29,8 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
   const [room, setRoom] = useState<VibeRoomState | null>(null)
   const peerRef = useRef<string | null>(null), pcRef = useRef(peerConnection), pendingIce = useRef<Candidate[]>([]), directAttempt = useRef<string | null>(null), incomingAttempt = useRef<string | null>(null)
   const searchGeneration = useRef(0)
+  const restartRef = useRef(restartConnection)
+  useEffect(() => { restartRef.current = restartConnection }, [restartConnection])
   useEffect(() => { pcRef.current = peerConnection }, [peerConnection])
   const clearPeer = useCallback(() => { peerRef.current = null; pendingIce.current = []; setPeerId(null); setPeerUserId(null); setRemoteStream(null); setPeerConnected(false); setHasVibed(false); setMutualVibe(null); setSearching(false); setCallStatus(null); setRemoteCameraOff(false); setRemoteMicOff(false); setIntroduction(null); setRoom(null) }, [])
 
@@ -37,7 +39,7 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
     let cleanup: (() => void) | null = null
     void getAuthenticatedSocket().then((sock) => {
       if (disposed) return; setSocket(sock); setConnected(sock.connected)
-      const onConnect = () => { setConnected(true); setError(null) }, onDisconnect = () => { setConnected(false); clearPeer(); setError('Connection lost. Attempting to reconnect…') }
+      const onConnect = () => { setConnected(true); setError(null) }, onDisconnect = (reason: string) => { searchGeneration.current += 1; setConnected(false); clearPeer(); restartRef.current(); setError(reason === 'io server disconnect' ? 'Video access ended. Sign in again or contact support.' : 'Connection lost. Attempting to reconnect…') }
       const onMatchError = ({ message }: { message?: string }) => { setSearching(false); setError(message || 'Unable to find an introduction right now.') }
       const onMutual = async ({ partnerUserId, partnerDisplayName, connectionProof }: { partnerUserId?: string; partnerDisplayName?: string; connectionProof?: string }) => {
         setHasVibed(true)

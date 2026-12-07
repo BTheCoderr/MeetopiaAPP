@@ -64,8 +64,8 @@ export function useMobilePeerConnection(stream: MediaStream | null) {
     })
     return () => {
       mounted = false
-      pc.close()
-      if (pcRef.current === pc) pcRef.current = null
+      pcRef.current?.close()
+      pcRef.current = null
     }
   }, [createPeerConnection])
 

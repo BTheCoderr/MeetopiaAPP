@@ -215,14 +215,14 @@ export function useVideoChatSocket({
           : 'Unable to connect to Meetopia right now. Please try again.')
       })
 
-      newSocket.on('disconnect', () => {
+      newSocket.on('disconnect', (reason) => {
         searchGenerationRef.current += 1
         console.log(LOG, 'socket disconnected')
         setIsSocketConnected(false)
         pendingNextRef.current = null
         resetCall()
         setIsSearching(false)
-        setError('Connection lost. Attempting to reconnect...')
+        setError(reason === 'io server disconnect' ? 'Video access ended. Sign in again or contact support.' : 'Connection lost. Attempting to reconnect...')
       })
 
       newSocket.on('match-error', ({ code, message }: { code?: string; message?: string }) => {
