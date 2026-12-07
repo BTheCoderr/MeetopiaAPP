@@ -202,6 +202,34 @@ async function test() {
   await api(`/api/connections/${connectionId}/creation`, b.cookie, 'DELETE')
   const removed = await api(`/api/connections/${connectionId}/creation`, a.cookie)
   assert.equal(removed.creation, null)
+  // Reports must reject unauthenticated, self, malformed and missing-account requests.
+  const postReport = (cookie, body) => fetch(API + '/api/reports', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: `meetopia_session=${cookie}` } : {}) },
+    body: JSON.stringify(body),
+  })
+  const validReport = { reportedUserId: b.id, reason: 'Underage user', details: 'Synthetic CI case' }
+  assert.equal((await postReport(null, validReport)).status, 401)
+  assert.equal((await postReport(a.cookie, { ...validReport, reportedUserId: a.id })).status, 400)
+  assert.equal((await postReport(a.cookie, { ...validReport, reason: '' })).status, 400)
+  assert.equal((await postReport(a.cookie, { ...validReport, details: 'x'.repeat(2001) })).status, 400)
+  assert.equal((await postReport(a.cookie, { ...validReport, reportedUserId: randomUUID() })).status, 404)
+  const reportResponse = await postReport(a.cookie, validReport)
+  assert.equal(reportResponse.status, 200, await reportResponse.clone().text())
+  const reportId = (await reportResponse.json()).report.id
+  const persistedReport = await prisma.report.findUnique({ where: { id: reportId } })
+  assert.equal(persistedReport.reporterId, a.id)
+  assert.equal(persistedReport.reportedUserId, b.id)
+  assert.equal(persistedReport.status, 'PENDING')
+
+  // A block must revoke the persisted relationship, not merely change UI state.
+  await api('/api/blocks', a.cookie, 'POST', { blockedUserId: b.id })
+  assert.equal(await prisma.connection.findUnique({ where: { id: connectionId } }), null)
+  assert.ok(await prisma.block.findUnique({ where: { blockerId_blockedId: { blockerId: a.id, blockedId: b.id } } }))
+  const revoked = await fetch(API + '/api/connections/' + connectionId, { headers: { Cookie: `meetopia_session=${a.cookie}` } })
+  assert.ok([403, 404].includes(revoked.status), `blocked connection returned ${revoked.status}`)
+  await api('/api/blocks', a.cookie, 'DELETE', { blockedUserId: b.id })
+  console.log('PASS: report validation/persistence and block revocation.')
   console.log('PASS: live HTTP + real Socket.IO + disposable Prisma Co-Create E2E.')
 }
 
@@ -310,6 +338,7 @@ async function run() {
       const anyOf = (first, second) => ({ OR: [{ [first]: { in: createdUsers } }, { [second]: { in: createdUsers } }] })
       await prisma.message.deleteMany({ where: anyOf('senderId', 'receiverId') })
       await prisma.report.deleteMany({ where: anyOf('reporterId', 'reportedUserId') })
+      await prisma.block.deleteMany({ where: anyOf('blockerId', 'blockedId') })
       await prisma.feedback.deleteMany({ where: { userId: { in: createdUsers } } })
       await prisma.session.deleteMany({ where: { userId: { in: createdUsers } } })
       const connectionIds = (await prisma.connection.findMany({
