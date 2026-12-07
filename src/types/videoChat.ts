@@ -20,7 +20,6 @@ export type PermissionStatus = 'granted' | 'denied' | 'pending'
 
 export type BandwidthQuality = 'high' | 'medium' | 'low'
 
-export type SimulatedDemoState = 'connecting' | 'connected' | 'chatting' | null
 
 export interface KeyboardShortcut {
   key: string

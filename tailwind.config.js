@@ -10,19 +10,21 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ink: tokens.color.ink,
-        'ink-soft': tokens.color.inkSoft,
-        paper: tokens.color.paper,
-        'paper-raised': tokens.color.paperRaised,
-        line: tokens.color.line,
+        // Legacy semantic surface aliases now resolve to the shared dark palette.
+        ink: tokens.color.nightText,
+        'ink-soft': tokens.color.nightTextSoft,
+        paper: tokens.color.night,
+        'paper-raised': tokens.color.nightRaised,
+        line: tokens.color.nightLine,
         brand: tokens.color.violet,
         'brand-deep': tokens.color.violetDeep,
-        signal: tokens.color.blue,
+        signal: tokens.color.nightSignal,
         night: tokens.color.night,
         'night-raised': tokens.color.nightRaised,
-        mist: tokens.color.mist,
+        mist: tokens.color.nightMuted,
         danger: tokens.color.danger,
-        success: tokens.color.success,
+        success: tokens.color.nightSuccess,
+        'danger-text': tokens.color.nightDanger,
       },
       fontFamily: {
         display: ['var(--font-display)', 'Georgia', 'serif'],

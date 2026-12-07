@@ -58,8 +58,8 @@ export default function ResetPasswordPage() {
         </Link>
         <h1 className="font-display mt-8 text-center text-4xl tracking-[-0.03em]">Choose a new password</h1>
 
-        {message && <div className="mt-6 rounded-md border border-success/30 bg-white p-3 text-sm text-success">{message}</div>}
-        {error && <div role="alert" className="mt-6 rounded-md border border-danger/30 bg-white p-3 text-sm text-danger">{error}</div>}
+        {message && <div className="mt-6 rounded-md border border-success/30 bg-night-raised p-3 text-sm text-success">{message}</div>}
+        {error && <div role="alert" className="mt-6 rounded-md border border-danger/30 bg-night-raised p-3 text-sm text-danger-text">{error}</div>}
 
         <form onSubmit={submit} className="mt-6 space-y-5">
           <div>

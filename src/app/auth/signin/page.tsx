@@ -46,7 +46,7 @@ export default function SignInPage() {
         <h1 className="font-display mt-8 text-center text-4xl tracking-[-0.03em]">Welcome back</h1>
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           {error && (
-            <div role="alert" className="rounded-md border border-danger/30 bg-white px-4 py-3 text-sm text-danger">
+            <div role="alert" className="rounded-md border border-danger/30 bg-night-raised px-4 py-3 text-sm text-danger-text">
               {error}
             </div>
           )}

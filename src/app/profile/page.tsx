@@ -1,212 +1,144 @@
 'use client'
-import { useState, useEffect } from 'react'
+
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import MainLayout from '@/components/Layout/MainLayout'
 
-interface Profile {
+interface Account {
   id: string
   email: string
-  name: string | null
-  bio: string | null
-  interests: string[]
+  username: string
+  displayName: string | null
 }
 
-export default function ProfilePage() {
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [name, setName] = useState('')
-  const [bio, setBio] = useState('')
-  const [interests, setInterests] = useState<string[]>([])
-  const [newInterest, setNewInterest] = useState('')
+const card = 'rounded-lg border border-white/10 bg-night-raised p-5 sm:p-6'
+const input =
+  'field mt-1 block'
+
+export default function AccountPage() {
   const router = useRouter()
+  const [account, setAccount] = useState<Account | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [displayName, setDisplayName] = useState('')
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchProfile()
-  }, [])
+    let active = true
+    fetch('/api/auth/profile')
+      .then(async res => {
+        if (res.status === 401) { router.replace('/auth/signin?next=/profile'); return }
+        if (!res.ok) throw new Error('Could not load your account.')
+        const data = await res.json()
+        if (!active) return
+        setAccount(data)
+        setDisplayName(data.displayName || data.username || '')
+      })
+      .catch(error => active && setLoadError(error instanceof Error ? error.message : 'Could not load your account.'))
+    return () => { active = false }
+  }, [router])
 
-  const fetchProfile = async () => {
-    try {
-      const res = await fetch('/api/auth/profile')
-      if (!res.ok) {
-        if (res.status === 401) {
-          router.push('/auth/signin')
-          return
-        }
-        throw new Error('Failed to fetch profile')
-      }
-
-      const data = await res.json()
-      setProfile(data)
-      setName(data.name || '')
-      setBio(data.bio || '')
-      setInterests(data.interests || [])
-    } catch (err: any) {
-      setError(err.message)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-
+  const saveName = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setSaveState('saving')
     try {
       const res = await fetch('/api/auth/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, bio, interests })
+        body: JSON.stringify({ displayName }),
       })
-
-      if (!res.ok) {
-        throw new Error('Failed to update profile')
-      }
-
-      const data = await res.json()
-      setProfile(data)
-    } catch (err: any) {
-      setError(err.message)
+      setSaveState(res.ok ? 'saved' : 'error')
+    } catch {
+      setSaveState('error')
     }
   }
 
-  const addInterest = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (newInterest.trim() && !interests.includes(newInterest.trim())) {
-      setInterests([...interests, newInterest.trim()])
-      setNewInterest('')
+  const signOut = async () => {
+    await fetch('/api/auth/signout', { method: 'POST' }).catch(() => undefined)
+    router.replace('/auth/signin')
+  }
+
+  const deleteAccount = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!password || confirmation.trim() !== 'DELETE') return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      const res = await fetch('/api/auth/account', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not delete the account.')
+      router.replace('/?accountDeleted=1')
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Could not delete the account.')
+      setDeleting(false)
     }
-  }
-
-  const removeInterest = (interest: string) => {
-    setInterests(interests.filter(i => i !== interest))
-  }
-
-  if (isLoading) {
-    return (
-      <MainLayout>
-        <div className="flex flex-1 items-center justify-center py-24 text-ink-soft">
-          Loading…
-        </div>
-      </MainLayout>
-    )
   }
 
   return (
     <MainLayout>
-    <div className="bg-paper py-12 text-ink">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-lg border border-line bg-paper-raised">
-          <div className="px-4 py-5 sm:p-6">
-            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h1 className="font-display text-4xl tracking-[-0.03em]">Profile</h1>
-              <Link
-                href="/settings/blocked"
-                className="btn-quiet"
-              >
-                Blocked users
-              </Link>
-            </div>
-
-            {error && (
-              <div className="mb-4 rounded-md border border-danger/30 bg-white p-3 text-danger">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-ink-soft">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  value={profile?.email || ''}
-                  disabled
-                  className="field mt-1 w-full text-mist"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-ink-soft">
-                  Display name
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="field mt-1 w-full"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="bio" className="block text-sm font-medium text-ink-soft">
-                  Bio
-                </label>
-                <textarea
-                  id="bio"
-                  rows={3}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  className="field mt-1 w-full"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-ink-soft">
-                  Interests
-                </label>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {interests.map(interest => (
-                    <span
-                      key={interest}
-                      className="inline-flex min-h-9 items-center rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand-deep"
-                    >
-                      {interest}
-                      <button
-                        type="button"
-                        onClick={() => removeInterest(interest)}
-                        className="ml-2 text-brand-deep"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-2 flex gap-2">
-                  <input
-                    type="text"
-                    value={newInterest}
-                    onChange={(e) => setNewInterest(e.target.value)}
-                    placeholder="Add an interest"
-                    className="field min-w-0 flex-1"
-                  />
-                  <button
-                    type="button"
-                    onClick={addInterest}
-                    className="btn"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-
-              <div className="pt-4">
-                <button
-                  type="submit"
-                  className="btn w-full"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
-          </div>
+      <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-8 sm:py-12">
+        <div>
+          <p className="text-sm text-signal">Account</p>
+          <h1 className="font-display mt-2 text-4xl tracking-[-0.03em]">Your Meetopia account</h1>
+          {account && <p className="mt-2 text-sm text-white/60">Signed in as {account.username} · {account.email}</p>}
         </div>
+
+        {loadError && <p role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-300">{loadError}</p>}
+
+        <form onSubmit={saveName} className={card}>
+          <h2 className="font-display text-xl">Display name</h2>
+          <p className="mt-1 text-sm text-white/60">Shown to people you are introduced to and to your Connections.</p>
+          <label htmlFor="displayName" className="sr-only">Display name</label>
+          <input id="displayName" className={input} value={displayName} maxLength={60} onChange={e => { setDisplayName(e.target.value); setSaveState('idle') }} />
+          <div className="mt-4 flex items-center gap-3">
+            <button type="submit" disabled={saveState === 'saving' || !displayName.trim()} className="btn">
+              {saveState === 'saving' ? 'Saving…' : 'Save'}
+            </button>
+            {saveState === 'saved' && <span className="text-sm text-emerald-300">Saved</span>}
+            {saveState === 'error' && <span className="text-sm text-red-300">Could not save. Try again.</span>}
+          </div>
+        </form>
+
+        <section className={card}>
+          <h2 className="font-display text-xl">Chemistry Passport</h2>
+          <p className="mt-1 text-sm text-white/60">Your intent, conversation style and interests decide who you can be introduced to. Only shared interests are ever shown to the other person.</p>
+          <Link href="/chemistry/passport" className="btn-quiet mt-4">Edit Chemistry Passport</Link>
+        </section>
+
+        <section className={card}>
+          <h2 className="font-display text-xl">Safety</h2>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Link href="/settings/blocked" className="btn-quiet">Blocked people</Link>
+            <Link href="/safety" className="rounded-xl bg-white/5 px-4 py-2.5 font-semibold hover:bg-white/10">Safety &amp; reporting</Link>
+            <button type="button" onClick={signOut} className="rounded-xl bg-white/5 px-4 py-2.5 font-semibold hover:bg-white/10">Sign out</button>
+          </div>
+        </section>
+
+        <form onSubmit={deleteAccount} className="rounded-lg border border-red-400/30 bg-red-500/5 p-5 sm:p-6">
+          <h2 className="font-display text-xl text-red-200">Delete account</h2>
+          <p className="mt-1 text-sm text-white/70">
+            Permanently deletes your account, Chemistry Passport, Vibes, Connections (including Spark Cards and shared
+            creations) and messages. This cannot be undone. Safety reports from live sessions may be retained for
+            moderation, as described in the <Link href="/privacy" className="text-violet-300 underline">Privacy Policy</Link>.
+          </p>
+          <label htmlFor="deletePassword" className="mt-4 block text-sm font-semibold text-white/80">Current password</label>
+          <input id="deletePassword" type="password" autoComplete="current-password" className={input} value={password} onChange={e => setPassword(e.target.value)} />
+          <label htmlFor="deleteConfirm" className="mt-3 block text-sm font-semibold text-white/80">Type DELETE to confirm</label>
+          <input id="deleteConfirm" className={input} value={confirmation} onChange={e => setConfirmation(e.target.value)} autoCapitalize="characters" />
+          {deleteError && <p role="alert" className="mt-3 text-sm text-red-300">{deleteError}</p>}
+          <button type="submit" disabled={deleting || !password || confirmation.trim() !== 'DELETE'} className="mt-4 inline-flex min-h-12 items-center rounded-md bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-600 disabled:opacity-40">
+            {deleting ? 'Deleting…' : 'Delete my account'}
+          </button>
+        </form>
       </div>
-    </div>
     </MainLayout>
   )
-} 
+}

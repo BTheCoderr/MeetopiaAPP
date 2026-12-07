@@ -26,9 +26,9 @@ const STEPS = [
 ]
 
 const THEME_FIELD: Record<string, string> = {
-  'music-memories': 'bg-[#2A2140]',
-  'weekend-adventures': 'bg-[#243028]',
-  'curious-minds': 'bg-[#1E2740]',
+  'music-memories': 'bg-[#3A2C55]',
+  'weekend-adventures': 'bg-[#2C4034]',
+  'curious-minds': 'bg-[#243352]',
 }
 
 export default function Home() {
@@ -73,7 +73,7 @@ export default function Home() {
           <ol className="mt-8 divide-y divide-line">
             {STEPS.map((step, index) => (
               <li key={step.title} className="grid gap-2 py-6 sm:grid-cols-[4rem_1fr] sm:gap-8">
-                <span className="font-display text-2xl text-brand">0{index + 1}</span>
+                <span className="font-display text-2xl text-signal">0{index + 1}</span>
                 <div>
                   <h3 className="text-lg font-semibold text-ink">{step.title}</h3>
                   <p className="mt-1 max-w-2xl text-base leading-7 text-ink-soft">{step.body}</p>

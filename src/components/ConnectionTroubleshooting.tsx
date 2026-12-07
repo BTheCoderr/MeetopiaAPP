@@ -71,7 +71,7 @@ const ConnectionTroubleshooting: React.FC<ConnectionTroubleshootingProps> = ({
           />
           <motion.div
             className={`relative w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-xl shadow-2xl ${
-              isDarkTheme ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'
+              isDarkTheme ? 'bg-gray-900 text-white' : 'bg-[#14141F] text-white'
             }`}
             initial={{ scale: 0.95, y: 20 }}
             animate={{ scale: 1, y: 0 }}
@@ -79,13 +79,13 @@ const ConnectionTroubleshooting: React.FC<ConnectionTroubleshootingProps> = ({
             transition={{ duration: 0.2 }}
           >
             <div className={`sticky top-0 flex items-center justify-between p-5 border-b ${
-              isDarkTheme ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'
+              isDarkTheme ? 'border-gray-700 bg-gray-900' : 'border-white/10 bg-[#14141F]'
             }`}>
               <h2 className="text-lg font-semibold">Connection Troubleshooting</h2>
               <button
                 onClick={onClose}
                 className={`p-1 rounded-lg transition-colors ${
-                  isDarkTheme ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
+                  isDarkTheme ? 'hover:bg-gray-800' : 'hover:bg-white/10'
                 }`}
                 aria-label="Close"
               >
@@ -97,7 +97,7 @@ const ConnectionTroubleshooting: React.FC<ConnectionTroubleshootingProps> = ({
               {TROUBLESHOOTING_SECTIONS.map((section) => (
                 <div key={section.title}>
                   <h3 className={`font-medium mb-2 ${
-                    isDarkTheme ? 'text-blue-400' : 'text-blue-600'
+                    isDarkTheme ? 'text-blue-400' : 'text-violet-300'
                   }`}>
                     {section.title}
                   </h3>
@@ -106,10 +106,10 @@ const ConnectionTroubleshooting: React.FC<ConnectionTroubleshootingProps> = ({
                       <li
                         key={item}
                         className={`text-sm flex gap-2 ${
-                          isDarkTheme ? 'text-gray-300' : 'text-gray-600'
+                          isDarkTheme ? 'text-gray-300' : 'text-white/70'
                         }`}
                       >
-                        <span className="text-blue-500 shrink-0">•</span>
+                        <span className="text-violet-300 shrink-0">•</span>
                         <span>{item}</span>
                       </li>
                     ))}
@@ -119,11 +119,11 @@ const ConnectionTroubleshooting: React.FC<ConnectionTroubleshootingProps> = ({
             </div>
 
             <div className={`sticky bottom-0 p-4 border-t ${
-              isDarkTheme ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'
+              isDarkTheme ? 'border-gray-700 bg-gray-900' : 'border-white/10 bg-[#14141F]'
             }`}>
               <button
                 onClick={onClose}
-                className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors"
+                className="w-full py-2.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-white font-medium transition-colors"
               >
                 Got it
               </button>
