@@ -7,6 +7,7 @@ import IncomingConnectionCall from '@/components/IncomingConnectionCall'
 
 interface MainLayoutProps {
   children: React.ReactNode
+  editorial?: boolean
 }
 
 const navItems = [
@@ -18,7 +19,7 @@ const navItems = [
   { href: '/profile', label: 'Profile' },
 ]
 
-export default function MainLayout({ children }: MainLayoutProps) {
+export default function MainLayout({ children, editorial = false }: MainLayoutProps) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notificationCount, setNotificationCount] = useState(0)
@@ -60,9 +61,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
   }, [])
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
+    <div className={editorial ? "meet-editorial-shell flex min-h-screen flex-col" : "flex min-h-screen flex-col bg-paper text-ink"}>
       <IncomingConnectionCall />
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="meet-shell-header sticky top-0 z-40 border-b border-line bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="shrink-0" onClick={() => setMenuOpen(false)}>
             <span className="font-display text-[1.7rem] leading-none tracking-[-0.03em]">
@@ -144,7 +145,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-auto border-t border-line pb-[env(safe-area-inset-bottom)]">
+      <footer className="meet-shell-footer mt-auto border-t border-line pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
           <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-ink-soft">
             <Link href="/privacy" className="hover:text-ink">Privacy</Link>
