@@ -49,8 +49,8 @@ export default function VideoConnectionStatusBar({
   )
 
   const statusLabel: Record<VideoConnectionStatus, string> = {
-    idle: 'Not Connected',
-    searching: 'Looking...',
+    idle: 'Ready',
+    searching: 'Looking for an introduction…',
     connecting: 'Connecting...',
     connected: 'Connected',
     reconnecting: 'Reconnecting...',
