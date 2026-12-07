@@ -93,6 +93,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-status-bar',
     'expo-asset',
     'expo-font',
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 180, backgroundColor: '#170B2D', resizeMode: 'contain' }],
     [
       '@config-plugins/react-native-webrtc',
       {

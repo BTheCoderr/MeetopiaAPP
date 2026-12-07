@@ -29,6 +29,7 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
   const [room, setRoom] = useState<VibeRoomState | null>(null)
   const peerRef = useRef<string | null>(null), pcRef = useRef(peerConnection), pendingIce = useRef<Candidate[]>([]), directAttempt = useRef<string | null>(null), incomingAttempt = useRef<string | null>(null)
   const searchGeneration = useRef(0)
+  const pendingNext = useRef<number | null>(null)
   const restartRef = useRef(restartConnection)
   useEffect(() => { restartRef.current = restartConnection }, [restartConnection])
   useEffect(() => { pcRef.current = peerConnection }, [peerConnection])
@@ -138,8 +139,8 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
     return () => { (pc as unknown as PeerEvents).removeEventListener('track', onTrack); (pc as unknown as PeerEvents).removeEventListener('icecandidate', onIce); (pc as unknown as PeerEvents).removeEventListener('connectionstatechange', onState); socket.off('user-found', userFound); socket.off('call-made', callMade); socket.off('answer-made', answerMade); socket.off('ice-candidate', ice); socket.off('peer-left', left) }
   }, [socket, peerConnection, clearPeer, restartConnection])
 
-  useEffect(() => { if (!directConnectionId || incomingCallId || !socket?.connected || !peerConnection || directAttempt.current === directConnectionId) return; directAttempt.current = directConnectionId; setSearching(true); setError(null); void currentProduct.connections.callProof(directConnectionId).then(({ proof }) => socket.emit('call-connection', { proof })).catch((e) => { setSearching(false); setError(e instanceof Error ? e.message : 'Could not start this Connection call.') }) }, [directConnectionId, incomingCallId, socket, peerConnection])
-  useEffect(() => { if (!incomingCallId || !socket?.connected || !peerConnection || incomingAttempt.current === incomingCallId) return; incomingAttempt.current = incomingCallId; setSearching(true); setCallStatus('Connecting your call…'); socket.emit('accept-connection-call', { inviteId: incomingCallId }) }, [incomingCallId, socket, peerConnection])
+  useEffect(() => { if (!directConnectionId || incomingCallId || !socket?.connected || !peerConnection || !usable(peerConnection) || directAttempt.current === directConnectionId) return; directAttempt.current = directConnectionId; setSearching(true); setError(null); void currentProduct.connections.callProof(directConnectionId).then(({ proof }) => socket.emit('call-connection', { proof })).catch((e) => { setSearching(false); setError(e instanceof Error ? e.message : 'Could not start this Connection call.') }) }, [directConnectionId, incomingCallId, socket, peerConnection])
+  useEffect(() => { if (!incomingCallId || !socket?.connected || !peerConnection || !usable(peerConnection) || incomingAttempt.current === incomingCallId) return; incomingAttempt.current = incomingCallId; setSearching(true); setCallStatus('Connecting your call…'); socket.emit('accept-connection-call', { inviteId: incomingCallId }) }, [incomingCallId, socket, peerConnection])
   const answerRound = useCallback((choice: string) => {
     if (socket?.connected && room && !room.completed && room.index === 1 && !room.myChoice) {
       socket.emit('vibe-room-answer', { sessionId: room.sessionId, choice })
@@ -161,12 +162,12 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
     }
   }, [socket, room])
   const start = useCallback(() => {
-    if (!socket?.connected || !stream || !themeId) return
+    if (!socket?.connected || !stream || !themeId || !pcRef.current || !usable(pcRef.current)) return
     const requestId = ++searchGeneration.current
     setSearching(true); setError(null); setIntroduction(null)
     void confirmVibeRoomServer(socket).then(supported => {
       if (requestId !== searchGeneration.current) return
-      if (!supported || !socket.connected) {
+      if (!supported || !socket.connected || !pcRef.current || !usable(pcRef.current)) {
         setSearching(false)
         setError('Meetopia is finishing an update. Please try again in a few minutes.')
         return
@@ -179,25 +180,28 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
     socket?.emit('cancel-search'); setSearching(false); setIntroduction(null)
   }, [socket])
   const next = useCallback(() => {
+    if (!socket?.connected || !themeId) return
     const requestId = ++searchGeneration.current
-    pendingIce.current = []
-    if (peerRef.current) restartConnection()
+    pendingNext.current = requestId
+    socket.emit('leave-chat')
     clearPeer()
     setSearching(true)
-    setTimeout(() => {
-      if (!socket?.connected || requestId !== searchGeneration.current) return
-      void confirmVibeRoomServer(socket).then(supported => {
-        if (requestId !== searchGeneration.current) return
-        if (!supported || !socket.connected) {
-          setSearching(false)
-          setError('The Vibe Room server needs an update before another introduction.')
-          return
-        }
-        if (!themeId) { setSearching(false); return }
-        socket.emit('find-next-user', { themeId })
-      })
-    }, 350)
+    restartConnection()
   }, [socket, restartConnection, clearPeer, themeId])
+  useEffect(() => {
+    const requestId = pendingNext.current
+    if (requestId === null || requestId !== searchGeneration.current || !socket?.connected || !themeId || !peerConnection || !usable(peerConnection)) return
+    pendingNext.current = null
+    void confirmVibeRoomServer(socket).then(supported => {
+      if (requestId !== searchGeneration.current) return
+      if (!supported || !socket.connected || !usable(peerConnection)) {
+        setSearching(false)
+        setError('Unable to prepare your next introduction. Please try again.')
+        return
+      }
+      socket.emit('find-next-user', { themeId })
+    })
+  }, [socket, themeId, peerConnection])
   const acceptIntroduction = useCallback(() => { if (socket?.connected && introduction && !introduction.accepted) socket.emit('introduction-response', { invitationId: introduction.invitationId, accept: true }) }, [socket, introduction]), declineIntroduction = useCallback(() => { if (socket?.connected && introduction) socket.emit('introduction-response', { invitationId: introduction.invitationId, accept: false }); setIntroduction(null); setSearching(false) }, [socket, introduction]), vibe = useCallback(() => { if (socket?.connected && peerRef.current && room?.completed && !hasVibed) { socket.emit('vibe-tap', { to: peerRef.current }); setHasVibed(true) } }, [socket, room, hasVibed]), leave = useCallback(() => { searchGeneration.current += 1; socket?.emit('leave-chat'); clearPeer(); restartConnection() }, [socket, clearPeer, restartConnection]), streamState = useCallback((type: 'audio' | 'video', state: boolean) => { if (socket?.connected && peerRef.current) socket.emit('stream-state-change', { type, state, to: peerRef.current }) }, [socket])
   return { socket, connected, searching, introduction, acceptIntroduction, declineIntroduction, room, answerRound, nextRound, contribute, approveCreation, peerId, peerUserId, remoteStream, remoteCameraOff, remoteMicOff, peerConnected, hasVibed, mutualVibe, callStatus, error, start, cancel, next, vibe, leave, streamState, dismissMutualVibe: () => setMutualVibe(null) }
 }
