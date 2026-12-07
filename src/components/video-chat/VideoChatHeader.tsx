@@ -42,8 +42,8 @@ export default function VideoChatHeader({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <h1 className="text-lg font-semibold tracking-tight drop-shadow-md">
-              <span className="text-[#0A84FF]">Meet</span>
+            <h1 className="font-display text-2xl leading-none tracking-[-0.03em] drop-shadow-md">
+              <span className="text-signal">Meet</span>
               <span className="text-white">opia</span>
             </h1>
           </div>
@@ -68,7 +68,7 @@ export default function VideoChatHeader({
           <div className="fixed left-0 top-0 bottom-0 w-72 bg-[#1c1c1e]/95 backdrop-blur-xl z-50 p-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
             <div className="flex flex-col gap-1">
               <h2 className="text-lg font-semibold text-white mb-4 px-1">Menu</h2>
-              <p className="text-white/45 text-xs uppercase tracking-wide px-3 mb-1">Appearance</p>
+              <p className="mb-1 px-3 text-sm text-white/55">Appearance</p>
               <button
                 onClick={() => setIsDarkTheme(true)}
                 className={`w-full text-left px-3 py-3 rounded-xl transition-colors ${

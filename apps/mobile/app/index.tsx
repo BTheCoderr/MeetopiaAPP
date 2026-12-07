@@ -6,7 +6,7 @@ import Brandmark from '@/components/ui/Brandmark'
 import GradientButton from '@/components/ui/GradientButton'
 import { accountStatus, isAuthFailure } from '@/lib/auth'
 import { currentProduct } from '@/lib/currentProduct'
-import { colors, spacing } from '@/theme/theme'
+import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
 export default function HomeScreen() {
   const router = useRouter()
@@ -50,12 +50,12 @@ export default function HomeScreen() {
 
   return <Screen center scroll>
     <View style={styles.hero}><Brandmark size={80} /></View>
-    <Text style={styles.headline}>Find your chemistry.</Text>
-    <Text style={styles.subtext}>Choose your Chemistry Passport, accept an introduction together, and discover your connection on video. Only mutual Vibes become lasting Connections.</Text>
+    <Text style={styles.headline}>Talk first.{'\n'}Vibe after.</Text>
+    <Text style={styles.subtext}>Choose a themed Vibe Session, agree to meet, then build a shared adventure in The Bridge. Save a Connection only when you both choose Vibe.</Text>
     <Text style={styles.welcome}>Signed in as {name}</Text>
     <View style={styles.actions}>
-      <GradientButton label="Choose a Vibe Session" onPress={() => router.push('/sessions')} />
-      <GradientButton label="My Connections" variant="outline" onPress={() => router.push('/connections')} style={styles.spaced} />
+      <GradientButton label="Explore Vibe Sessions" onPress={() => router.push('/sessions')} />
+      <GradientButton label="Connections" variant="outline" onPress={() => router.push('/connections')} style={styles.spaced} />
     </View>
     <View style={styles.links}>
       <Pressable onPress={() => router.push('/settings')} hitSlop={8}><Text style={styles.link}>Settings and safety</Text></Pressable>
@@ -66,7 +66,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', marginBottom: spacing.xl },
-  headline: { fontSize: 30, fontWeight: '800', color: colors.textPrimary, textAlign: 'center', letterSpacing: -0.5, lineHeight: 36 },
+  headline: { fontFamily: displayFamily, fontSize: 40, fontWeight: '600', color: colors.textPrimary, textAlign: 'center', letterSpacing: -0.6, lineHeight: 44 },
   subtext: { color: colors.textSecondary, fontSize: 16, textAlign: 'center', marginTop: spacing.md, lineHeight: 23 },
   welcome: { color: colors.brandBlueLight, marginTop: spacing.md, fontSize: 14, textAlign: 'center' },
   actions: { marginTop: spacing.xxl, width: '100%' },
@@ -76,6 +76,6 @@ const styles = StyleSheet.create({
   safety: { marginTop: spacing.xxl, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 14 },
   safetyText: { color: colors.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 18 },
   error: { color: colors.danger, fontSize: 15, textAlign: 'center', padding: spacing.lg },
-  retry: { backgroundColor: colors.brandPurple, borderRadius: 14, padding: 14, marginTop: spacing.md },
-  retryText: { color: '#fff', fontWeight: '800', textAlign: 'center' },
+  retry: { backgroundColor: colors.brandPurple, borderRadius: radius.md, minHeight: 48, paddingHorizontal: 18, paddingVertical: 14, marginTop: spacing.md, justifyContent: 'center' },
+  retryText: { color: '#fff', fontWeight: '600', fontSize: 16, textAlign: 'center' },
 })

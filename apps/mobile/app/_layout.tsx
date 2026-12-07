@@ -4,6 +4,7 @@ import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { accountStatus } from '@/lib/auth'
+import { colors } from '@/theme/theme'
 import { currentProduct } from '@/lib/currentProduct'
 import { getAuthenticatedSocket } from '@/lib/socket'
 
@@ -67,6 +68,6 @@ export default function RootLayout() {
 
   return <SafeAreaProvider>
     <StatusBar style="light" />
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade' }} />
   </SafeAreaProvider>
 }

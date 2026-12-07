@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { VibeRoomState } from '@/types/vibeRoom'
+import { colors, displayFamily, radius } from '@/theme/theme'
 
 type Props = {
   room: VibeRoomState | null
@@ -18,7 +19,7 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
 
   return <View style={styles.position} pointerEvents="box-none">
     <View style={styles.panel}>
-      <Text style={styles.kicker}>{room.themeTitle.toUpperCase()}  ·  {room.completed ? 'SHARED EXPERIENCE' : `${room.index + 1} / ${room.total}`}</Text>
+      <Text style={styles.kicker}>{room.themeTitle}  ·  {room.completed ? 'Shared' : `${room.index + 1} of ${room.total}`}</Text>
       {room.completed ? <>
         <Text style={styles.title}>You made something together.</Text>
         <Text style={styles.subtitle}>Both of you approved the same adventure. You can now privately choose Vibe. If it's mutual, your approved creation becomes part of your Connection.</Text>
@@ -28,7 +29,7 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
         <Text style={styles.prompt}>{round?.prompt}</Text>
 
         {bridge ? <>
-          <Text style={styles.role}>YOUR CONTRIBUTION: {bridge.role === 'activity' ? 'THE ACTIVITY' : 'THE SETTING'}</Text>
+          <Text style={styles.role}>Your contribution: {bridge.role === 'activity' ? 'the activity' : 'the setting'}</Text>
           <View style={styles.options}>{bridge.options.map(option =>
             <Pressable accessibilityRole="button" accessibilityState={{ selected: bridge.myChoice === option.id }} key={option.id} onPress={() => onContribute(option.id)} style={[styles.option, bridge.myChoice === option.id && styles.selected]}>
               <Text style={styles.optionText}>{bridge.myChoice === option.id ? '✓  ' : '+  '}{option.label}</Text>
@@ -36,7 +37,7 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
           )}</View>
           {bridge.waitingForPartner && <Text style={styles.hint}>Your idea is private until both of you contribute.</Text>}
           {bridge.proposalLabels && <View style={styles.shared}>
-            <Text style={styles.sharedLabel}>✦  YOUR FIRST SHARED ADVENTURE</Text>
+            <Text style={styles.sharedLabel}>What you made together</Text>
             <Text style={styles.sharedHeading}>{bridge.proposalLabels.activity}</Text>
             <Text style={styles.sharedDescription}>{bridge.proposalLabels.setting}</Text>
             <Text style={styles.hint}>You may revise your contribution. Every change resets both approvals.</Text>
@@ -53,7 +54,7 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
             </Pressable>)}
             {room.waitingForAnswer && <Text style={styles.hint}>Your choice stays private until both choose.</Text>}
             {room.revealed && room.reveal && <View style={styles.reveal}>
-              <Text style={styles.sharedLabel}>THE REVEAL</Text>
+              <Text style={styles.sharedLabel}>The reveal</Text>
               {room.reveal.map(entry => <Text key={entry.label} style={styles.sharedDescription}>{entry.label}: {labelFor(entry.choice)}</Text>)}
             </View>}
           </View>}
@@ -68,23 +69,23 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
 
 const styles = StyleSheet.create({
   position: { position: 'absolute', top: 94, left: 14, right: 14, zIndex: 27 },
-  panel: { backgroundColor: 'rgba(17, 13, 35, 0.95)', borderColor: '#8269c6', borderWidth: 1, borderRadius: 23, padding: 17 },
-  kicker: { color: '#b9a1f7', fontSize: 10, letterSpacing: 1.5, fontWeight: '900' },
-  title: { color: 'white', fontSize: 22, fontWeight: '900', marginTop: 8 },
-  subtitle: { color: '#beb5d4', fontSize: 12, lineHeight: 18, marginTop: 6 },
-  prompt: { color: '#fff', fontSize: 16, lineHeight: 22, fontWeight: '600', marginTop: 12 },
-  role: { color: '#d9c7ff', fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 14 },
-  options: { gap: 7, marginTop: 12 },
-  option: { borderRadius: 13, padding: 11, borderWidth: 1, borderColor: '#68539b', backgroundColor: '#292145' },
-  selected: { borderColor: '#dac5ff', backgroundColor: '#483078' },
-  optionText: { fontWeight: '700', color: '#fff', fontSize: 13 },
-  hint: { color: '#dac5ff', fontSize: 11, lineHeight: 17, marginTop: 7 },
-  reveal: { borderTopWidth: 1, borderTopColor: '#594777', marginTop: 5, paddingTop: 10 },
-  shared: { backgroundColor: '#31204d', borderColor: '#b38dec', borderWidth: 1, borderRadius: 15, marginTop: 13, padding: 13 },
-  sharedLabel: { color: '#d2bcff', fontWeight: '900', fontSize: 10, letterSpacing: 1 },
-  sharedHeading: { color: '#fff', fontWeight: '900', fontSize: 16, marginTop: 7 },
-  sharedDescription: { color: '#fff', fontSize: 13, marginTop: 5 },
-  next: { backgroundColor: '#805be5', padding: 13, borderRadius: 13, alignItems: 'center', marginTop: 13 },
+  panel: { backgroundColor: colors.bgElevated, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, padding: 18 },
+  kicker: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
+  title: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 26, fontWeight: '600', marginTop: 8 },
+  subtitle: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 6 },
+  prompt: { color: colors.textPrimary, fontSize: 16, lineHeight: 22, fontWeight: '600', marginTop: 12 },
+  role: { color: colors.brandBlueLight, fontSize: 13, fontWeight: '600', marginTop: 14 },
+  options: { gap: 8, marginTop: 12 },
+  option: { borderRadius: radius.md, padding: 12, minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  selected: { borderColor: colors.brandBlueLight, backgroundColor: colors.surfaceStrong },
+  optionText: { fontWeight: '600', color: colors.textPrimary, fontSize: 15 },
+  hint: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 8 },
+  reveal: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 8, paddingTop: 10 },
+  shared: { backgroundColor: colors.surface, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.md, marginTop: 14, padding: 14 },
+  sharedLabel: { color: colors.brandBlueLight, fontWeight: '600', fontSize: 13 },
+  sharedHeading: { fontFamily: displayFamily, color: colors.textPrimary, fontWeight: '600', fontSize: 20, marginTop: 6 },
+  sharedDescription: { color: colors.textPrimary, fontSize: 15, marginTop: 6 },
+  next: { backgroundColor: colors.brandPurple, minHeight: 48, padding: 14, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
   disabled: { opacity: 0.55 },
-  nextText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  nextText: { color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
 })

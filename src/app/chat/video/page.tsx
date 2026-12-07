@@ -156,15 +156,16 @@ export default function VideoChatPage() {
     chat.handleNextPerson()
   }, [chat])
 
-  const handleSubmitLegacyReport = useCallback(() => {
-    if (!state.reportReason || !chat.socket) return
+  const handleSubmitLegacyReport = useCallback(async () => {
+    if (!state.reportReason || !chat.currentPeerUserId || state.isReporting) return
     state.setIsReporting(true)
-    chat.socket.emit('report-user', {
-      reason: state.reportReason,
-      timestamp: new Date().toISOString(),
-    })
-    setTimeout(() => {
-      state.setIsReporting(false)
+    try {
+      const result = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reportedUserId: chat.currentPeerUserId, reason: state.reportReason }),
+      })
+      if (!result.ok) throw new Error('Report could not be saved.')
       state.setReportSuccess(true)
       setTimeout(() => {
         state.setShowReportPanel(false)
@@ -172,8 +173,12 @@ export default function VideoChatPage() {
         state.setReportReason('')
         handleNextPerson()
       }, 2000)
-    }, 1000)
-  }, [state, chat.socket, handleNextPerson])
+    } catch {
+      alert('Your report could not be submitted. Please retry or contact support.')
+    } finally {
+      state.setIsReporting(false)
+    }
+  }, [state, chat.currentPeerUserId, handleNextPerson])
 
   const handleReportExplicit = useCallback(() => {
     state.setHasExplicitContent(true)
@@ -268,16 +273,16 @@ export default function VideoChatPage() {
       <VibeRounds room={chat.room} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} />
       {chat.introduction && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#090718]/95 p-5 text-white">
-          <div className="w-full max-w-md rounded-[32px] border border-violet-400/40 bg-[#191332] p-8 shadow-2xl">
-            <p className="text-xs font-black tracking-[0.24em] text-violet-300">MEETOPIA / THE INTRODUCTION</p>
-            <h2 className="mt-4 text-3xl font-black">Common ground. Real chemistry.</h2>
+          <div className="w-full max-w-md bg-night-raised p-8">
+            <p className="text-sm text-white/60">Introduction</p>
+            <h2 className="font-display mt-3 text-4xl tracking-[-0.03em]">Common ground.</h2>
             <p className="mt-6 text-lg text-white/90">{chat.introduction.themeTitle}: Meet {chat.introduction.person.displayName}</p>
             <p className="mt-4 text-sm text-white/60">You share these interests:</p>
-            <div className="mt-3 flex flex-wrap gap-2">{chat.introduction.person.sharedInterests.map(interest => <span key={interest} className="rounded-full border border-violet-400/40 bg-violet-500/20 px-3 py-2 text-sm font-semibold capitalize">{interest}</span>)}</div>
+            <div className="mt-3 flex flex-wrap gap-2">{chat.introduction.person.sharedInterests.map(interest => <span key={interest} className="border border-white/20 px-3 py-2 text-sm capitalize">{interest}</span>)}</div>
             <p className="mt-5 text-sm text-white/70">Their conversation style: {chat.introduction.person.conversationStyle}.</p>
             <p className="mt-5 text-sm text-white/50">Your camera will only connect after you both agree to meet. Either person may decline.</p>
-            <button type="button" disabled={chat.introduction.accepted} onClick={chat.acceptIntroduction} className="mt-7 w-full rounded-2xl bg-violet-500 p-4 font-bold disabled:opacity-50">{chat.introduction.accepted ? 'Accepted · waiting for them…' : 'Meet in the Vibe Room'}</button>
-            <button type="button" onClick={chat.declineIntroduction} className="mt-3 w-full rounded-2xl border border-white/15 p-4 font-semibold">Not this introduction</button>
+            <button type="button" disabled={chat.introduction.accepted} onClick={chat.acceptIntroduction} className="btn mt-7 w-full">{chat.introduction.accepted ? 'Accepted · waiting for them…' : 'Meet in the Vibe Room'}</button>
+            <button type="button" onClick={chat.declineIntroduction} className="mt-3 min-h-12 w-full border border-white/20 p-4 font-medium">Not this introduction</button>
           </div>
         </div>
       )}
@@ -346,11 +351,11 @@ export default function VideoChatPage() {
       {chat.mutualVibe && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-md px-4">
           <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#161618] p-7 text-center text-white shadow-2xl">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 text-3xl">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center bg-brand text-2xl text-white">
               ♥
             </div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-pink-300">Chemistry confirmed</p>
-            <h2 className="text-3xl font-black">It&apos;s a Vibe!</h2>
+            <p className="mb-2 text-sm text-white/60">Mutual Vibe</p>
+            <h2 className="font-display text-4xl tracking-[-0.03em]">It&apos;s a Vibe.</h2>
             <p className="mt-3 text-white/70">
               You and {chat.mutualVibe.partnerDisplayName || 'your match'} both sent a Vibe.
             </p>

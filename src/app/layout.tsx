@@ -1,5 +1,18 @@
 import type { Metadata, Viewport } from 'next'
+import { Fraunces, Outfit } from 'next/font/google'
 import './globals.css'
+
+const display = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+})
+
+const sans = Outfit({
+  subsets: ['latin'],
+  variable: '--font-sans',
+  display: 'swap',
+})
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -53,7 +66,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased">{children}</body>
+      <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>{children}</body>
     </html>
   )
 }

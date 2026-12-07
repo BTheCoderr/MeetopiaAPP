@@ -12,6 +12,7 @@ const PUBLIC_PATHS = [
   '/community-guidelines',
   '/support',
   '/safety',
+  '/sessions',
 ]
 
 function isPublicPath(pathname: string) {

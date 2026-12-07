@@ -4,8 +4,6 @@ import { getSession } from '@/lib/auth/session'
 
 export async function POST(request: NextRequest) {
   try {
-    const { reportedUserId, reason, details } = await request.json()
-
     const sessionId = request.cookies.get('meetopia_session')?.value
     if (!sessionId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
@@ -16,12 +14,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid session' }, { status: 401 })
     }
 
+    const body = await request.json().catch(() => null)
+    const { reportedUserId, reason, details } = body || {}
+    if (typeof reportedUserId !== 'string' || !reportedUserId.trim() ||
+        reportedUserId === session.userId ||
+        typeof reason !== 'string' || !reason.trim() || reason.length > 120 ||
+        (details != null && (typeof details !== 'string' || details.length > 2000))) {
+      return NextResponse.json({ error: 'Invalid report' }, { status: 400 })
+    }
+    const reportedAccount = await prisma.user.findUnique({
+      where: { id: reportedUserId }, select: { id: true },
+    })
+    if (!reportedAccount) {
+      return NextResponse.json({ error: 'Reported account not found' }, { status: 404 })
+    }
+
     const report = await prisma.report.create({
       data: {
         reporterId: session.userId,
         reportedUserId,
-        reason,
-        details,
+        reason: reason.trim(),
+        details: typeof details === 'string' ? details.trim() : undefined,
         status: 'PENDING',
       },
     })
