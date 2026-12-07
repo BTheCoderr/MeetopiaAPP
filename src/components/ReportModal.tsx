@@ -4,7 +4,7 @@ import { useState } from 'react'
 interface ReportModalProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (type: 'report' | 'improvement', reason: string, details: string) => void
+  onSubmit: (type: 'report' | 'improvement', reason: string, details: string) => void | Promise<void>
   reportedUserId?: string
 }
 
@@ -17,22 +17,34 @@ export default function ReportModal({
   const [type, setType] = useState<'report' | 'improvement'>('report')
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
   if (!isOpen) return null
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    onSubmit(type, reason, details)
-    setReason('')
-    setDetails('')
-    setType('report')
+    if (submitting) return
+    setSubmitting(true)
+    setError('')
+    try {
+      await onSubmit(type, reason, details)
+      setReason('')
+      setDetails('')
+      setType('report')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not submit. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const reportReasons = [
-    'Inappropriate behavior',
+    'Nudity or sexual content',
     'Harassment',
-    'Spam',
-    'Offensive content',
+    'Hate or threats',
+    'Spam or scam',
+    'Underage user',
     'Other'
   ]
 
@@ -60,6 +72,7 @@ export default function ReportModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           {!reportedUserId && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -116,7 +129,7 @@ export default function ReportModal({
             <textarea
               value={details}
               onChange={(e) => setDetails(e.target.value)}
-              required
+              maxLength={2000}
               rows={4}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               placeholder="Please provide more information..."
@@ -133,9 +146,10 @@ export default function ReportModal({
             </button>
             <button
               type="submit"
+              disabled={submitting}
               className={type === 'report' ? 'btn bg-danger hover:bg-danger' : 'btn'}
             >
-              Submit
+              {submitting ? 'Submitting…' : 'Submit report'}
             </button>
           </div>
         </form>
