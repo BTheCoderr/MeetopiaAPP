@@ -82,8 +82,8 @@ export default function VideoStage({
   const showStatusOverlay = mode === 'searching' || mode === 'connecting'
   const overlayMessage =
     mode === 'connecting'
-      ? 'Starting your Chemistry Check…'
-      : 'Finding someone to talk to…'
+      ? 'Opening your Vibe Room…'
+      : 'Looking for someone who shares your common ground…'
 
   useEffect(() => {
     const el = localVideoRef.current
@@ -176,7 +176,7 @@ export default function VideoStage({
       {/* Subtle vignette */}
       <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/30 via-transparent to-black/50 z-[2]" />
 
-      {/* A. Idle — prompt to start matching */}
+      {/* A. Idle — prompt to look for an introduction in the chosen session */}
       <AnimatePresence>
         {mode === 'idle' && (
           <motion.div
@@ -190,7 +190,7 @@ export default function VideoStage({
             <p className={`text-center text-[15px] max-w-xs leading-relaxed drop-shadow-lg ${
               isDarkTheme ? 'text-white/75' : 'text-white/90'
             }`}>
-              Tap the green button to start matching
+              Tap “Find an introduction” when you’re ready. We’ll look for someone who chose this Vibe Session.
             </p>
           </motion.div>
         )}

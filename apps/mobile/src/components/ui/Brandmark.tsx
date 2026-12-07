@@ -1,5 +1,5 @@
 import { View, Text, Image, StyleSheet } from 'react-native'
-import { colors, radius } from '@/theme/theme'
+import { colors, displayFamily } from '@/theme/theme'
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const ICON = require('../../../assets/icon.png')
@@ -33,6 +33,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   icon: { width: '100%', height: '100%' },
-  wordmark: { marginTop: 14, fontSize: 30, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
-  wordmarkAccent: { color: colors.brandPurple },
+  wordmark: { marginTop: 14, fontFamily: displayFamily, fontSize: 32, fontWeight: '600', color: colors.textPrimary, letterSpacing: -0.4 },
+  wordmarkAccent: { color: colors.brandBlue },
 })

@@ -1,6 +1,7 @@
 import { View, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native'
 import { layout } from './mobileLayout'
 import type { ChatMessage } from '@/types/videoChat'
+import { colors } from '@/theme/theme'
 
 interface Props {
   messages: ChatMessage[]
@@ -41,7 +42,7 @@ export default function MessageBar({
           style={styles.input}
           value={value}
           onChangeText={onChange}
-          placeholder={disabled ? 'Mutual ✨ unlocks chat…' : 'Type a message…'}
+          placeholder={disabled ? 'Connect to chat…' : 'Type a message…'}
           placeholderTextColor="rgba(255,255,255,0.45)"
           editable={!disabled}
         />
@@ -66,8 +67,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 18,
   },
-  bubbleMe: { alignSelf: 'flex-end', backgroundColor: 'rgba(10,132,255,0.92)' },
-  bubblePeer: { backgroundColor: 'rgba(255,255,255,0.18)' },
+  bubbleMe: { alignSelf: 'flex-end', backgroundColor: colors.brandPurple },
+  bubblePeer: { backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.border },
   bubbleText: { color: '#fff', fontSize: 15 },
   typing: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
   pill: {
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#0A84FF',
+    backgroundColor: colors.brandPurple,
     alignItems: 'center',
     justifyContent: 'center',
   },

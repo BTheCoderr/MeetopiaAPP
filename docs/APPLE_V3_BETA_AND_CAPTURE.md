@@ -1,0 +1,29 @@
+# Meetopia v3 — device beta, feedback and App Store captures
+Status: PLAN ONLY. No tester, screenshot, or test result is fabricated. Use the isolated staging web/API and signaling until explicit production cutover approval. Staging web https://meetopia-stage-web-e25e.onrender.com ; signal https://meetopia-stage-signal-e25e.onrender.com. The staging deploy at f8b6ed24 predates design PR #39, so synchronize the final reviewed candidate preserving staging guards before device tests. Never target an existing SSH tunnel on localhost:5432.
+
+## Device plan
+1. Owner reviews local web 3010 and mobile browser 8082; proxy 3099 must be loopback-only. Browser preview is not native camera/video QA. Verify all design routes with real synthetic adult accounts; no fake profiles in the released app.
+2. Run full existing docs/MEETOPIA_STAGING_TWO_DEVICE_QA.md case matrix (P1–P4, U1–U6, A1–A7, R1–R7, V1–V2, E1–E3, C1–C2, N1–N5, S1–S5). Follow actual staging endpoints, not the document's outdated hosted-staging-blocked note. Use two consenting adult testers, one Wi-Fi and one cellular, swap networks. Check native app vs native and native vs web; confirm TURN relay candidate without exposing credentials. Check restart, permission denial, lock/background, interrupted call, sign-in persistence, sign-out, account deletion, recovery email, blocked peer on another device, report receipt and durable storage. Inspect both positive and negative consent/room access and proof tampering. No production account tests until approved. Record device, OS, network, exact commit/deploy and binary.
+3. Use an approved local Xcode development install if feasible and compatible with repository signing rules (no EAS cloud charge); if unavailable, request explicit permission for a signed staging build before any charge or new App ID/profile. No build 17 resubmission. Verify privacy manifest and archive, EAS env overrides, bundle identity and Apple build number. 
+4. After explicit approval of coordinated backend release and final build, distribute to real adults via TestFlight. Suggested cohort: 5–10 adults, varied iPhone models, accessibility/text sizes and Wi-Fi/cellular. This is a proposed number, not actual participation. Ask for informed feedback; no recording without consent. Use an Apple-approved beta distribution route as appropriate.
+5. Triage feedback: P0 safety/data/consent or core call failure stops release; P1 broken onboarding or accessibility blocks affected path; P2 cosmetic issues are tracked. Apply fixes, retest the same workflow, record exact build/commit. If the final beta changes binary, a further build requires approval.
+
+## Feedback collection — private, no unnecessary personal data
+Use the following CSV fields in the private test log; one row per observed case or feedback item. Do not record real credentials, live video, names of dates, personal messages or identifying details. Keep tester aliases. No entries means no verified beta feedback.
+tester_alias,consent_to_record,session_date,build,commit,device,os,network,case_id,expected,observed,pass_fail,feedback_verbatim_or_paraphrase,severity,issue_link,fix_commit,retest_date,retest_result
+Ask: Was it clear why you were introduced? Did both people understand the camera consent? Was The Bridge meaningfully collaborative? Was the difference from usual dating apps clear? Could you decline, leave, report or block immediately? Where did you get stuck? What would you change? Preserve actual responses and distinguish direct quotes from summaries.
+
+## App Store screenshot capture plan (not generated mockups)
+Capture real final iOS binary on supported iPhone sizes accepted in App Store Connect; confirm current required dimensions in the account. If tablet support remains enabled, also validate iPad and applicable screenshot slots. Use truthful demo accounts with consent; no invented users or claims of active membership. Use the actual shared palette and typography; avoid covering UI with marketing overlays. Six suggested screenshots:
+1. Signed-in home + Passport: "Start with common ground."
+2. Theme selection: "Choose an experience to share."
+3. Mutual introduction (before camera starts): "Both agree before video."
+4. Vibe Room showing synchronized rounds: "Make the first conversation count."
+5. The Bridge proposal with two contributions and exact-revision approval: "Create something together."
+6. Saved Connection with approved shared adventure: "Keep it only when it's mutual."
+Also capture report/block/deletion settings and privacy/safety for reviewer evidence. No screenshot exists until captured from real running build; no false participants.
+
+## App Review demo (record on two actual devices)
+Open app → registration/sign-in → 18+ self-confirmation → Chemistry Passport → same chosen theme → decline once and show no media → accept on both → two-way call → Spark → Curveball independent choice/reveal → Real Talk → Bridge activity + setting → revise and demonstrate reset → dual approval → one Vibe (no Connection) → mutual Vibe → saved card persists → revoke card → report/block on consenting test account → account deletion and failed sign-in. Show both devices in recording or split screen; conceal credentials. Provide review credentials via Apple secure review notes and a reliable way for reviewer to encounter an available consenting second tester; do not simulate participants or misrepresent live availability. Record date, commit and exact build. 
+## Release decision
+No go until actual evidence logged, owner confirms provenance and app overlap, moderation operation verified, full device matrix passes, privacy and store metadata approved, production cutover explicitly approved and nine answers completed. Use TestFlight feedback from actual testers, not synthetic CI as a substitute.
