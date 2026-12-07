@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import Screen from '@/components/ui/Screen'
+import Brandmark from '@/components/ui/Brandmark'
 import EditorialNav from '@/components/ui/EditorialNav'
 import ThemeExperience from '@/components/ui/ThemeExperience'
 import { VIBE_THEMES } from '@/types/vibeThemes'
@@ -48,12 +49,12 @@ export default function HomeScreen() {
     {error ? <>
       <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
       <Pressable onPress={() => setAttempt(n => n + 1)} style={styles.retry}><Text style={styles.retryText}>Retry</Text></Pressable>
-    </> : <ActivityIndicator color={colors.brandPurple} />}
+    </> : <View style={styles.loadingBrand}><Brandmark size={96} /><ActivityIndicator color={colors.brandPurple} /></View>}
   </Screen>
 
   return <Screen scroll footer={<EditorialNav selected="vibe" />}>
     <View style={styles.top}>
-      <Text style={styles.wordmark}><Text style={styles.accent}>Meet</Text>opia</Text>
+      <View style={styles.brandRow}><Brandmark size={34} showWordmark={false} /><Text style={styles.wordmark}><Text style={styles.accent}>Meet</Text>opia</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Account and safety" onPress={() => router.push('/settings')} style={styles.avatar}><Text style={styles.avatarText}>{name.slice(0, 1).toUpperCase()}</Text></Pressable>
     </View>
     <Text style={styles.welcome}>Hey, {name}.</Text>
@@ -76,6 +77,8 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 30 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  loadingBrand: { alignItems: 'center', gap: 24 },
   wordmark: { fontFamily: displayFamily, fontSize: 27, color: colors.textPrimary, letterSpacing: -0.5 },
   accent: { color: colors.brandBlueLight },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#725995', backgroundColor: '#302440' },

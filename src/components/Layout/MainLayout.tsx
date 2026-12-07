@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Logo from '@/components/Logo'
 import IncomingConnectionCall from '@/components/IncomingConnectionCall'
 
 interface MainLayoutProps {
@@ -65,11 +66,7 @@ export default function MainLayout({ children, editorial = false }: MainLayoutPr
       <IncomingConnectionCall />
       <header className="meet-shell-header sticky top-0 z-40 border-b border-line bg-paper/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="shrink-0" onClick={() => setMenuOpen(false)}>
-            <span className="font-display text-[1.7rem] leading-none tracking-[-0.03em]">
-              <span className="text-signal">Meet</span>opia
-            </span>
-          </Link>
+          <Logo className="shrink-0" onClick={() => setMenuOpen(false)} />
 
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary navigation">
             {navItems.map(item => {
