@@ -156,15 +156,16 @@ export default function VideoChatPage() {
     chat.handleNextPerson()
   }, [chat])
 
-  const handleSubmitLegacyReport = useCallback(() => {
-    if (!state.reportReason || !chat.socket) return
+  const handleSubmitLegacyReport = useCallback(async () => {
+    if (!state.reportReason || !chat.currentPeerUserId || state.isReporting) return
     state.setIsReporting(true)
-    chat.socket.emit('report-user', {
-      reason: state.reportReason,
-      timestamp: new Date().toISOString(),
-    })
-    setTimeout(() => {
-      state.setIsReporting(false)
+    try {
+      const result = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reportedUserId: chat.currentPeerUserId, reason: state.reportReason }),
+      })
+      if (!result.ok) throw new Error('Report could not be saved.')
       state.setReportSuccess(true)
       setTimeout(() => {
         state.setShowReportPanel(false)
@@ -172,8 +173,12 @@ export default function VideoChatPage() {
         state.setReportReason('')
         handleNextPerson()
       }, 2000)
-    }, 1000)
-  }, [state, chat.socket, handleNextPerson])
+    } catch {
+      alert('Your report could not be submitted. Please retry or contact support.')
+    } finally {
+      state.setIsReporting(false)
+    }
+  }, [state, chat.currentPeerUserId, handleNextPerson])
 
   const handleReportExplicit = useCallback(() => {
     state.setHasExplicitContent(true)
