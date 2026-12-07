@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
 
   const connections = await prisma.connection.findMany({
     where: {
+      userA: { moderationStatus: 'ACTIVE' },
+      userB: { moderationStatus: 'ACTIVE' },
       OR: [{ userAId: userId }, { userBId: userId }],
     },
     include: {
@@ -105,6 +107,9 @@ export async function POST(request: NextRequest) {
 
     const [userAId, userBId] = [...proof.users].sort()
     const partnerId = userAId === userId ? userBId : userAId
+
+    const active = await prisma.user.count({ where: { id: { in: [userAId, userBId] }, moderationStatus: 'ACTIVE' } })
+    if (active !== 2) return NextResponse.json({ error: 'Connection unavailable.' }, { status: 403 })
 
     const blocked = await prisma.block.findFirst({
       where: {
