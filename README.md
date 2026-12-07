@@ -1,9 +1,9 @@
 # Meetopia
 
-> **Draft branch notice (App Review):** This README's older queue-based matching walkthrough describes the earlier public version, not the unmerged Vibe Room release. The current draft adds Chemistry Passports, two-sided introduction consent, synchronized conversation rounds, Encore and dual-consent Spark Cards. These features remain unshipped and unverified on physical iPhones. See [code provenance](docs/APP_REVIEW_426_CODE_PROVENANCE.md), [App Store originality audit](docs/APPLE_DIFFERENTIATION_AUDIT_2026-11-17.md), and [two-device QA](docs/MEETOPIA_STAGING_TWO_DEVICE_QA.md). Do not present this repository README as evidence that a specific App Store binary has those features.
+> **Release status:** this branch is the consent-first v3 release candidate. It has not yet been verified on physical iPhones or in a TestFlight beta. See [two-device QA](docs/MEETOPIA_STAGING_TWO_DEVICE_QA.md), [code provenance](docs/APP_REVIEW_426_CODE_PROVENANCE.md) and the [originality audit](docs/APPLE_DIFFERENTIATION_AUDIT_2026-11-17.md). Do not present this README as evidence of what a specific App Store binary contains.
 
 <!-- repo-intro:start -->
-**Project snapshot:** Meetopia is a conversation-first adult social/dating product built around live video Chemistry Checks. People talk first, then save a connection only when both choose to Vibe.
+**Project snapshot:** Meetopia is an adults-only video introduction product built around consent and doing something together. A Chemistry Passport and a themed Vibe Session lead to an introduction both people must accept; a Connection is saved only when both choose to Vibe.
 
 **What it demonstrates:** Next.js · React Native / Expo · WebRTC · Socket.IO · Prisma/Postgres · Supabase-backed production data · mobile release tooling · real-time product security.
 <!-- repo-intro:end -->
@@ -21,20 +21,20 @@
 <p align="center"><strong>Conversation first. Mutual Vibe second. Web + native mobile clients share the same real-time product model.</strong></p>
 <!-- portfolio-visuals:end -->
 
-Meetopia removes the long-profile/swipe-first loop from online dating. Two adults enter a live **Chemistry Check**, meet face-to-face, and decide for themselves whether the conversation is worth continuing.
+Meetopia replaces the photo-first, swipe-first loop with a consent-first introduction and a shared activity. Two adults who chose the same **Vibe Session** and share an interest each accept an introduction, then meet in an interactive **Vibe Room** and build a small plan together before deciding whether to connect.
 
 A saved **Connection** is created only when both people Vibe.
 
 ## Product flow
 
-1. Create an account or sign in.
-2. Confirm that you are 18 or older.
-3. Allow camera and microphone access.
-4. Enter the matching queue.
-5. Meet another available user in a live Chemistry Check.
-6. Talk, chat, mute, flip cameras, go fullscreen, report, block, leave, or move to the next person.
-7. Tap **Vibe** if you want to keep the connection.
-8. The connection is saved only after a mutual Vibe.
+1. Create an account and confirm that you are 18 or older.
+2. Build a **Chemistry Passport**: intent, conversation style and two to five interests from a fixed list.
+3. Choose a themed **Vibe Session** (there is no open queue; the server refuses matching without one).
+4. Receive an introduction to another adult who chose the same session, has a compatible intent and shares an interest. Each sees only the shared interests.
+5. Video starts only after **both** accept. Either can decline privately.
+6. In the **Vibe Room**, play the server-synchronised rounds: The Spark, The Curveball (private choice, joint reveal), Real Talk, then **The Bridge**, where each contributes to a shared plan and both approve the same version.
+7. After the final round, either person may send a private **Vibe**. A **Connection**, with messaging and the shared creation, is saved only after a mutual Vibe.
+8. Report, block or leave at any time.
 
 ## Why this project is technically interesting
 
@@ -60,9 +60,11 @@ The product deliberately separates **media transport** from **product authority*
 
 ## Core features
 
-### Live Chemistry Checks
+### Consent-first Vibe Rooms
 
-- random two-person matching
+- Chemistry Passport and themed Vibe Sessions
+- session-scoped introductions that require both people to accept
+- server-synchronised rounds and The Bridge co-creation
 - WebRTC audio/video
 - Socket.IO signaling
 - in-call text chat
@@ -70,7 +72,7 @@ The product deliberately separates **media transport** from **product authority*
 - mute/camera controls
 - front/rear camera switching
 - fullscreen presentation
-- leave / next-person flow
+- Keep Exploring / Back to Base
 - STUN/TURN fallback configuration
 
 ### Connection model
