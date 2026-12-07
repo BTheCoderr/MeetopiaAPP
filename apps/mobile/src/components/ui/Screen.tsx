@@ -37,6 +37,7 @@ export default function Screen({
     <SafeAreaView style={styles.safe} edges={edges}>
       {scroll ? (
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={[styles.scrollContent, center && styles.center]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

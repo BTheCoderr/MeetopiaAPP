@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, Alert, Pressable } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import ConnectionHelp from '@/components/video/ConnectionHelp'
 import VideoStage from '@/components/video/VideoStage'
 import MessageBar from '@/components/video/MessageBar'
 import ControlBar from '@/components/video/ControlBar'
@@ -67,6 +68,7 @@ function LiveVideoScreen() {
   const [isMuted, setIsMuted] = useState(false)
   const [isCameraOff, setIsCameraOff] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [dismissedConnectionId, setDismissedConnectionId] = useState<string | null>(null)
   const { stream, error: mediaError } = useMobileMedia()
   const { peerConnection, restartConnection } = useMobilePeerConnection(stream)
@@ -120,7 +122,7 @@ function LiveVideoScreen() {
 
   return <View style={layout.root}>
     <VideoStage localStream={stream} remoteStream={chat.remoteStream} isPeerConnected={chat.peerConnected} isSearching={chat.searching} hasPeer={Boolean(chat.peerId)} isCameraOff={isCameraOff} remoteCameraOff={chat.remoteCameraOff} remoteMicOff={chat.remoteMicOff} hideConnectingOverlay />
-    <SafeAreaView style={styles.header} edges={['top']} pointerEvents="box-none"><View style={styles.headerRow}><Pressable onPress={leave} hitSlop={10} style={styles.backBtn}><Text style={styles.back}>‹</Text></Pressable><View style={styles.headerCenter}><Text style={styles.title}>Vibe Room</Text><ChemistryTimer active={Boolean(chat.peerId) && chat.peerConnected} />{chat.callStatus ? <Text style={styles.callStatus}>{chat.callStatus}</Text> : null}</View><View style={styles.statusWrap}><Text style={[styles.status, chat.connected ? styles.online : styles.offline]}>●</Text></View></View></SafeAreaView>
+    <SafeAreaView style={styles.header} edges={['top']} pointerEvents="box-none"><View style={styles.headerRow}><Pressable accessibilityRole="button" accessibilityLabel="Leave Vibe Room" onPress={leave} hitSlop={10} style={styles.backBtn}><Text style={styles.back}>‹</Text></Pressable><View style={styles.headerCenter}><Text style={styles.title}>Vibe Room</Text><ChemistryTimer active={Boolean(chat.peerId) && chat.peerConnected} />{chat.callStatus ? <Text style={styles.callStatus}>{chat.callStatus}</Text> : null}</View><Pressable accessibilityRole="button" accessibilityLabel="Connection troubleshooting" onPress={() => setHelpOpen(true)} style={styles.statusWrap}><Text style={styles.helpLabel}>?</Text><Text style={[styles.status, chat.connected ? styles.online : styles.offline]}>●</Text></Pressable></View></SafeAreaView>
     {showPreparing && <View style={styles.preparing} pointerEvents="none"><Text style={styles.preparingText}>{chat.callStatus || 'Preparing your Vibe Room…'}</Text></View>}
     <VibeRounds room={chat.room} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} />
     {chat.introduction && <View style={styles.introOverlay}>
@@ -138,15 +140,17 @@ function LiveVideoScreen() {
         <Pressable accessibilityRole="button" onPress={chat.declineIntroduction} style={styles.declineButton}><Text style={styles.declineText}>Not this introduction</Text></Pressable>
       </View>
     </View>}
-    {(mediaError || chat.error || persistentMessages.error) && <View style={styles.errorBanner}><Text style={styles.errorText}>{mediaError ?? chat.error ?? persistentMessages.error}</Text></View>}
+    {(mediaError || chat.error || persistentMessages.error) && <View style={styles.errorBanner}><Text style={styles.errorText}>{mediaError ?? chat.error ?? persistentMessages.error}</Text><Pressable accessibilityRole="button" onPress={() => setHelpOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#fff', textDecorationLine: 'underline', fontWeight: '600' }}>Connection help</Text></Pressable></View>}
     {showVibeSuccess && <View style={styles.vibeOverlay}><View style={styles.vibeCard}><Text style={styles.vibeEmoji}>✨</Text><Text style={styles.vibeTitle}>It&apos;s a Vibe</Text><Text style={styles.vibeSub}>You both chose Vibe. This is now a Connection.</Text><Pressable style={styles.vibePrimary} onPress={() => setDismissedConnectionId(chat.mutualVibe?.connectionId || null)}><Text style={styles.vibePrimaryText}>Keep Talking</Text></Pressable><Pressable style={styles.vibeSecondary} onPress={() => router.replace(`/connections/${chat.mutualVibe!.connectionId}`)}><Text style={styles.vibeSecondaryText}>Open Connection</Text></Pressable></View></View>}
     <MessageBar messages={messages} value={draft} onChange={onDraftChange} onSend={sendMessage} disabled={!chat.peerId || persistentMessages.sending} isPeerTyping={isPeerTyping} />
-    <ControlBar hasPeer={Boolean(chat.peerId)} isSearching={chat.searching} isSocketConnected={chat.connected} canStart={Boolean(stream)} onStart={chat.start} onNext={chat.next} onLeave={leave} onToggleMute={toggleMute} onToggleCamera={toggleCamera} onFlipCamera={flipCamera} onVibe={chat.vibe} canVibe={chat.room?.completed === true} onReport={() => setReportOpen(true)} onBlock={handleBlock} isMuted={isMuted} isCameraOff={isCameraOff} myVibeSent={chat.hasVibed} mutualVibe={Boolean(chat.mutualVibe?.saved)} />
+    <ControlBar hasPeer={Boolean(chat.peerId)} isSearching={chat.searching} isSocketConnected={chat.connected} canStart={Boolean(stream)} onStart={chat.start} onNext={chat.next} onLeave={leave} onToggleMute={toggleMute} onToggleCamera={toggleCamera} onFlipCamera={flipCamera} onVibe={chat.vibe} canVibe={chat.room?.completed === true} onReport={() => setReportOpen(true)} onBlock={handleBlock} onHelp={() => setHelpOpen(true)} isMuted={isMuted} isCameraOff={isCameraOff} myVibeSent={chat.hasVibed} mutualVibe={Boolean(chat.mutualVibe?.saved)} />
+    <ConnectionHelp visible={helpOpen} onClose={() => setHelpOpen(false)} mediaReady={Boolean(stream)} signalingReady={chat.connected} />
     <ReportModal visible={reportOpen} onClose={() => setReportOpen(false)} onSubmit={(category) => void onReportSubmit(category)} />
   </View>
 }
 
 const styles = StyleSheet.create({
+  helpLabel: { color: '#fff', fontSize: 23, fontWeight: '600' },
   introOverlay: { ...StyleSheet.absoluteFill, zIndex: 42, backgroundColor: 'rgba(3, 4, 16, 0.96)', justifyContent: 'center', padding: 22 },
   introCard: { backgroundColor: colors.bgElevated, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, padding: 24 },
   introEyebrow: { color: colors.textMuted, fontSize: 14, fontWeight: '600' },

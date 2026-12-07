@@ -1,4 +1,5 @@
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { layout } from './mobileLayout'
 import { colors } from '@/theme/theme'
 
@@ -17,6 +18,7 @@ interface Props {
   canVibe: boolean
   onReport: () => void
   onBlock: () => void
+  onHelp: () => void
   isMuted: boolean
   isCameraOff: boolean
   myVibeSent: boolean
@@ -38,13 +40,15 @@ export default function ControlBar({
   canVibe,
   onReport,
   onBlock,
+  onHelp,
   isMuted,
   isCameraOff,
   myVibeSent,
   mutualVibe,
 }: Props) {
+  const insets = useSafeAreaInsets()
   return (
-    <View style={layout.controls} pointerEvents="box-none">
+    <View style={[layout.controls, { bottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
       {mutualVibe && (
         <Text style={styles.vibeBanner}>Connection saved — you can keep talking</Text>
       )}
@@ -80,23 +84,23 @@ export default function ControlBar({
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Keep Exploring" style={layout.controlBtn} onPress={onNext}>
               <Text style={styles.icon}>⏭</Text>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Report person" style={layout.controlBtn} onPress={onReport}>
-              <Text style={styles.icon}>🚩</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Block person" style={layout.controlBtn} onPress={onBlock}>
-              <Text style={styles.icon}>⛔</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to Base" style={[layout.controlBtn, layout.controlBtnDanger]} onPress={onLeave}>
-              <Text style={styles.icon}>✕</Text>
-            </TouchableOpacity>
           </>
         )}
+      </View>
+      <View style={styles.safetyRow}>
+        <TouchableOpacity accessibilityRole="button" onPress={onHelp} style={styles.safetyButton}><Text style={styles.safetyText}>Help</Text></TouchableOpacity>
+        {hasPeer && <><TouchableOpacity accessibilityRole="button" accessibilityLabel="Report person" onPress={onReport} style={styles.safetyButton}><Text style={styles.safetyText}>Report</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Block person" onPress={onBlock} style={styles.safetyButton}><Text style={styles.safetyText}>Block</Text></TouchableOpacity></>}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Leave Vibe Room" onPress={onLeave} style={[styles.safetyButton, styles.leave]}><Text style={styles.safetyText}>Leave</Text></TouchableOpacity>
       </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  safetyRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 6, paddingHorizontal: 8, width: '100%', maxWidth: 448 },
+  safetyButton: { flex: 1, minHeight: 44, maxWidth: 100, alignItems: 'center', justifyContent: 'center', backgroundColor: '#302440', borderRadius: 14 },
+  leave: { backgroundColor: '#A62C3D' },
+  safetyText: { color: '#fff', fontSize: 13, fontWeight: '600' },
   active: { backgroundColor: 'rgba(255,255,255,0.35)' },
   vibeActive: { backgroundColor: colors.brandPurple },
   disabled: { opacity: 0.45 },
