@@ -18,7 +18,7 @@ export default function VibeSessionsPage() {
         {VIBE_THEMES.map(theme => (
           <li key={theme.id}>
             <Link href={`/chat/video?themeId=${encodeURIComponent(theme.id)}`} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 py-5">
-              <span className={`h-16 w-16 ${FIELD[theme.id]}`} aria-hidden />
+              <span className={`flex h-16 w-16 items-center justify-center rounded-lg text-3xl text-white ${FIELD[theme.id]}`} aria-hidden="true">{theme.icon}</span>
               <span>
                 <span className="font-display block text-2xl tracking-[-0.02em]">{theme.title}</span>
                 <span className="mt-1 block text-sm text-white/65">{theme.tagline}</span>
@@ -28,7 +28,7 @@ export default function VibeSessionsPage() {
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-sm leading-6 text-white/55">Two people have to accept before video. A shared creation is saved only after both approve it, and a Connection exists only after a mutual Vibe.</p>
+      <p className="mt-8 text-sm leading-6 text-white/55">Both accept before video. Work through The Spark, The Curveball and The Real Talk, then build a shared adventure in The Bridge. Either person can revise the proposal; both must approve the same version before a mutual Vibe can save it.</p>
     </div>
   </main>
 }
