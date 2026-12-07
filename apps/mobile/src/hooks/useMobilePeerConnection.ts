@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MediaStream, RTCPeerConnection } from '@/lib/webrtc'
-import { fallbackConfigurations } from '@/lib/iceServers'
+import { getIceConfiguration } from '@/lib/iceServers'
 
 const LOG = '[Mobile:PeerConnection]'
 
@@ -10,9 +10,9 @@ function isUsable(pc: RTCPeerConnection): boolean {
 
 export function useMobilePeerConnection(stream: MediaStream | null) {
   const [peerConnection, setPeerConnection] = useState<RTCPeerConnection | null>(null)
-  const [configurationIndex, setConfigurationIndex] = useState(0)
   const streamRef = useRef<MediaStream | null>(null)
   const pcRef = useRef<RTCPeerConnection | null>(null)
+  const generationRef = useRef(0)
 
   useEffect(() => {
     streamRef.current = stream
@@ -36,8 +36,7 @@ export function useMobilePeerConnection(stream: MediaStream | null) {
   }, [])
 
   const createPeerConnection = useCallback(
-    (configIndex: number) => {
-      const config = fallbackConfigurations[configIndex] ?? fallbackConfigurations[0]
+    (config: RTCConfiguration) => {
       const pc = new RTCPeerConnection(config)
       pcRef.current = pc
       attachLocalTracks(pc, streamRef.current)
@@ -47,27 +46,23 @@ export function useMobilePeerConnection(stream: MediaStream | null) {
   )
 
   const restartConnection = useCallback(() => {
+    const generation = ++generationRef.current
     pcRef.current?.close()
-    const nextIndex = Math.min(configurationIndex + 1, fallbackConfigurations.length - 1)
-    setConfigurationIndex(nextIndex)
-    const pc = createPeerConnection(nextIndex)
-    setPeerConnection(pc)
-  }, [configurationIndex, createPeerConnection])
+    pcRef.current = null
+    void getIceConfiguration().then(config => {
+      if (generation !== generationRef.current) return
+      setPeerConnection(createPeerConnection(config))
+    })
+  }, [createPeerConnection])
 
   useEffect(() => {
-    let mounted = true
-    const pc = createPeerConnection(0)
-    // Defer the state update until effect setup finishes, avoiding a
-    // cascading render while WebRTC is installing its native resources.
-    void Promise.resolve().then(() => {
-      if (mounted) setPeerConnection(pc)
-    })
+    restartConnection()
     return () => {
-      mounted = false
+      generationRef.current += 1
       pcRef.current?.close()
       pcRef.current = null
     }
-  }, [createPeerConnection])
+  }, [restartConnection])
 
   useEffect(() => {
     if (peerConnection && stream) attachLocalTracks(peerConnection, stream)

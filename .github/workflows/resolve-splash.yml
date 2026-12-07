@@ -20,7 +20,12 @@ jobs:
       - run: npm ci --no-fund
       - name: Resolve Expo-compatible splash plugin and lockfile
         run: |
-          CI=1 npx expo install expo-splash-screen --npm
+          version=$(node -p "require('expo/bundledNativeModules.json')['expo-splash-screen']")
+          test -n "$version" && test "$version" != undefined
+          npm install --no-fund "expo-splash-screen@$version"
+          node -e "const fs=require('fs'); const p='app.config.ts';const s=fs.readFileSync(p,'utf8');fs.writeFileSync(p,s.replace(\"    'expo-font',\",\"    'expo-font',\\n    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 180, backgroundColor: '#170B2D', resizeMode: 'contain' }],\"))"
+          npx expo config --type public --json >/tmp/splash-config.json
+          npx expo prebuild --platform ios --no-install --clean
           node -e "const p=require('./package.json'); console.log('SPLASH_VERSION='+p.dependencies['expo-splash-screen'])"
           npm audit --omit=dev --audit-level=high
       - name: Export manifest and lockfile for review
