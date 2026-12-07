@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import EditorialNav from '@/components/ui/EditorialNav'
 import BackLink from '../../src/components/ui/BackLink'
 import { currentProduct } from '../../src/lib/currentProduct'
 import { getAuthenticatedSocket } from '../../src/lib/socket'
@@ -83,7 +84,7 @@ export default function ConnectionsScreen() {
           keyExtractor={(item) => item.id}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load() }} />}
           contentContainerStyle={items.length ? styles.list : styles.emptyList}
-          ListEmptyComponent={<Text style={styles.empty}>{error || 'No Connections yet. Meet someone in a Vibe Room. A Connection is saved only when you both choose it.'}</Text>}
+          ListEmptyComponent={<View style={styles.emptyCard}><View style={styles.emptyOrbit}><Text style={styles.emptySymbol}>♡</Text></View><Text style={styles.emptyTitle}>{error ? 'Could not load Connections' : 'Good things take a little chemistry.'}</Text><Text style={styles.empty}>{error || 'Your mutual Vibes will appear here. Choose a Vibe Session to start a conversation.'}</Text><Pressable accessibilityRole="button" onPress={() => { if (error) void load(); else router.push('/sessions') }} style={styles.emptyButton}><Text style={styles.emptyButtonText}>{error ? 'Retry' : 'Explore Vibe Sessions'}</Text></Pressable></View>}
           renderItem={({ item }) => {
             const name = item.person.displayName || item.person.username || 'Connection'
             return (
@@ -99,6 +100,7 @@ export default function ConnectionsScreen() {
           }}
         />
       )}
+      <EditorialNav selected="connections" />
     </SafeAreaView>
   )
 }
@@ -109,9 +111,15 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.textSecondary, fontSize: 14 },
   title: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 40, fontWeight: '600', marginTop: 6, letterSpacing: -0.6 },
   subtitle: { color: colors.textSecondary, fontSize: 16, lineHeight: 23, marginTop: 8 },
-  loader: { marginTop: 50 },
-  list: { paddingHorizontal: 16, paddingBottom: 30 },
+  loader: { flex: 1 },
+  list: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 30 },
   emptyList: { flexGrow: 1, justifyContent: 'center', padding: 30 },
+  emptyCard: { alignItems: 'center', gap: 14, padding: 12 },
+  emptyOrbit: { width: 88, height: 88, borderRadius: 44, backgroundColor: '#352644', borderWidth: 1, borderColor: '#715A91', alignItems: 'center', justifyContent: 'center' },
+  emptySymbol: { fontSize: 48, color: '#D4B7FF' },
+  emptyTitle: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 25, textAlign: 'center' },
+  emptyButton: { minHeight: 48, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: colors.brandPurple, borderRadius: radius.md },
+  emptyButtonText: { color: colors.textPrimary, fontWeight: '600' },
   empty: { color: colors.textSecondary, textAlign: 'center', fontSize: 16, lineHeight: 23 },
   row: { flexDirection: 'row', alignItems: 'center', padding: 14, marginBottom: 10, borderRadius: radius.lg, backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.border, minHeight: 76 },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brandPurple, alignItems: 'center', justifyContent: 'center' },

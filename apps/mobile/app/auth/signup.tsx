@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput } from 'react-native'
 import { useRouter } from 'expo-router'
+import Brandmark from '@/components/ui/Brandmark'
 import Screen from '@/components/ui/Screen'
 import { accountAuth, accountStatus } from '@/lib/auth'
 import { colors, displayFamily, radius, spacing } from '@/theme/theme'
@@ -29,7 +30,8 @@ export default function SignUpScreen() {
   }
 
   return <Screen center scroll>
-    <Text style={styles.title}>Create your account</Text>
+    <Brandmark size={72} />
+    <Text style={[styles.title, { marginTop: spacing.lg }]} >Create your account</Text>
     <Text style={styles.subtitle}>Talk first. Vibe after. Meetopia is for adults 18 and older.</Text>
     <TextInput style={styles.input} value={username} onChangeText={setUsername} placeholder="Username" placeholderTextColor={colors.textMuted} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" accessibilityLabel="Username" />
     <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={colors.textMuted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" accessibilityLabel="Email" />

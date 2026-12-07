@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'Meetopia Team' }],
   robots: 'index, follow',
   manifest: '/manifest.json',
+  icons: { icon: '/favicon.ico', apple: '/apple-touch-icon.png' },
   appleWebApp: {
     capable: true,
     title: 'Meetopia',

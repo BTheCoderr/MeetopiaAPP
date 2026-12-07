@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - design/meetopia-v3-refinement
+      - design/meetopia-editorial-experience
   pull_request:
     branches:
       - main

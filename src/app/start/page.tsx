@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 
 export default function StartPage() {
   const router = useRouter()
@@ -85,7 +86,7 @@ export default function StartPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-night px-5 text-white">
       <div className="w-full max-w-md">
-        <p className="font-display text-lg tracking-[-0.03em]"><span className="text-signal">Meet</span>opia</p>
+        <Logo stacked />
         <h1 className="font-display mt-6 text-5xl tracking-[-0.03em]">Talk first.</h1>
         <p className="mt-4 text-white/70">
           Create a Chemistry Passport, then both agree before a video introduction begins.
@@ -116,7 +117,7 @@ export default function StartPage() {
           disabled={isSaving}
           className="btn mt-6 w-full"
         >
-          {alreadyConfirmed ? 'Continue to Chemistry Passport' : isSaving ? 'Starting…' : 'I’m 18+ — Continue'}
+          {alreadyConfirmed ? 'Continue to Meetopia' : isSaving ? 'Starting…' : 'I’m 18+ — Continue'}
         </button>
 
         <div className="mt-5 flex justify-center gap-4 text-xs text-white/50">
