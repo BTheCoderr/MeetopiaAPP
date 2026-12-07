@@ -11,19 +11,27 @@ interface MainLayoutProps {
   editorial?: boolean
 }
 
-const navItems = [
+const memberNav = [
   { href: '/', label: 'Home' },
-  { href: '/start', label: 'Start' },
   { href: '/sessions', label: 'Vibe Sessions' },
   { href: '/connections', label: 'Connections' },
   { href: '/notifications', label: 'Alerts' },
-  { href: '/profile', label: 'Profile' },
+  { href: '/profile', label: 'Account' },
+]
+
+const guestNav = [
+  { href: '/', label: 'Home' },
+  { href: '/sessions', label: 'Vibe Sessions' },
+  { href: '/auth/signin', label: 'Sign in' },
+  { href: '/auth/signup', label: 'Join Meetopia' },
 ]
 
 export default function MainLayout({ children, editorial = false }: MainLayoutProps) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notificationCount, setNotificationCount] = useState(0)
+  const [isMember, setIsMember] = useState(false)
+  const navItems = isMember ? memberNav : guestNav
 
   useEffect(() => {
     let cancelled = false
@@ -38,12 +46,12 @@ export default function MainLayout({ children, editorial = false }: MainLayoutPr
         })
         if (response.status === 401) {
           window.clearInterval(interval)
-          if (!cancelled) setNotificationCount(0)
+          if (!cancelled) { setNotificationCount(0); setIsMember(false) }
           return
         }
         if (!response.ok) return
         const data = await response.json()
-        if (!cancelled) setNotificationCount(Number(data.unreadCount) || 0)
+        if (!cancelled) { setNotificationCount(Number(data.unreadCount) || 0); setIsMember(true) }
       } catch {
         // Public pages and brief reconnects should not interrupt navigation.
       }
@@ -68,7 +76,7 @@ export default function MainLayout({ children, editorial = false }: MainLayoutPr
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Logo className="shrink-0" onClick={() => setMenuOpen(false)} />
 
-          <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary navigation">
             {navItems.map(item => {
               const active =
                 pathname === item.href ||
@@ -99,7 +107,7 @@ export default function MainLayout({ children, editorial = false }: MainLayoutPr
           <button
             type="button"
             onClick={() => setMenuOpen(open => !open)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-line bg-paper-raised text-ink sm:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-line bg-paper-raised text-ink lg:hidden"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
           >
@@ -116,7 +124,7 @@ export default function MainLayout({ children, editorial = false }: MainLayoutPr
         </div>
 
         {menuOpen && (
-          <nav className="border-t border-line bg-paper px-4 pb-4 pt-2 sm:hidden" aria-label="Mobile navigation">
+          <nav className="border-t border-line bg-paper px-4 pb-4 pt-2 lg:hidden" aria-label="Mobile navigation">
             <div className="mx-auto grid max-w-6xl gap-1">
               {navItems.map(item => {
                 const active =

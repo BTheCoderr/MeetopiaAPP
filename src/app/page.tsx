@@ -65,9 +65,10 @@ export default function Home() {
             <h1 id="meet-hero-title">Talk first.<br/>Vibe <em>after.</em></h1>
             <p className="meet-intro">Find someone on your wavelength. Choose an experience, meet by mutual consent, and make something worth remembering together.</p>
             <div className="meet-actions">
-              <Link className="meet-primary" href="/start">Create your Chemistry Passport <span aria-hidden>↗</span></Link>
-              <Link className="meet-secondary" href="/sessions">Explore Vibe Sessions</Link>
+              <Link className="meet-primary" href="/start">Start on the web <span aria-hidden>↗</span></Link>
+              <Link className="meet-secondary" href="/auth/signin">Sign in</Link>
             </div>
+            <p className="mt-3 text-sm leading-6 text-[#5a4c61]">Meet, video chat and build Connections right in your browser. No app download required.</p>
             <p className="meet-trust">18+ · Both agree before video · No simulated members</p>
           </div>
         </section>
