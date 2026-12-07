@@ -52,7 +52,7 @@ export default function HomeScreen() {
     </> : <View style={styles.loadingBrand}><Brandmark size={96} /><ActivityIndicator color={colors.brandPurple} /></View>}
   </Screen>
 
-  return <Screen scroll footer={<EditorialNav selected="vibe" />}>
+  return <Screen scroll footer={<EditorialNav selected="home" />}>
     <View style={styles.top}>
       <View style={styles.brandRow}><Brandmark size={34} showWordmark={false} /><Text style={styles.wordmark}><Text style={styles.accent}>Meet</Text>opia</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Account and safety" onPress={() => router.push('/settings')} style={styles.avatar}><Text style={styles.avatarText}>{name.slice(0, 1).toUpperCase()}</Text></Pressable>

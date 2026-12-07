@@ -1,138 +1,34 @@
 'use client'
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef } from 'react'
+import Link from 'next/link'
 
-interface ConnectionTroubleshootingProps {
-  isOpen: boolean;
-  onClose: () => void;
-  isDarkTheme?: boolean;
+interface ConnectionTroubleshootingProps { isOpen: boolean; onClose: () => void; isDarkTheme?: boolean }
+const sections = [
+  ['Camera and microphone', 'Allow camera and microphone in your browser site permissions. Close other camera apps and reload after changing permissions.'],
+  ['Waiting for an introduction', 'Both people must accept before video. Another available adult must choose the same theme and have a compatible Chemistry Passport. Waiting is not necessarily a network error.'],
+  ['Video freezes or disconnects', 'Check your connection and close bandwidth-heavy apps. Try another trusted Wi-Fi or cellular network, then leave and rejoin if needed.'],
+  ['Restricted networks', 'Some networks block direct video connections. A TURN relay may be needed, and relay connectivity is not guaranteed. Try another trusted network; do not disable security protections.'],
+  ['Still need help?', 'Try an updated browser with camera access. Contact support with your browser, device, approximate time and error message. Never send passwords, private messages or recordings.'],
+]
+export default function ConnectionTroubleshooting({ isOpen, onClose }: ConnectionTroubleshootingProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current
+    if (!node) return
+    if (isOpen && !node.open) node.showModal()
+    else if (!isOpen && node.open) node.close()
+  }, [isOpen])
+  return <dialog ref={dialog} aria-labelledby="connection-help-title" onCancel={event => { event.preventDefault(); onClose() }} className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85dvh] overflow-hidden rounded-2xl border border-line bg-night-raised p-0 text-white shadow-2xl backdrop:bg-black/75">
+    <div className="flex max-h-[85dvh] min-h-0 flex-col">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line p-5">
+        <h2 id="connection-help-title" className="font-display text-2xl">Connection help</h2>
+        <button type="button" onClick={onClose} aria-label="Close connection help" className="h-11 w-11 shrink-0 rounded-full hover:bg-white/10">×</button>
+      </header>
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5">
+        {sections.map(([title, copy]) => <section key={title}><h3 className="mb-2 font-semibold text-signal">{title}</h3><p className="text-sm leading-6 text-ink-soft">{copy}</p></section>)}
+        <Link href="/support" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-signal underline">Meetopia support (opens a new tab)</Link>
+      </div>
+      <footer className="shrink-0 border-t border-line p-4"><button type="button" className="btn w-full" onClick={onClose}>Got it</button></footer>
+    </div>
+  </dialog>
 }
-
-const TROUBLESHOOTING_SECTIONS = [
-  {
-    title: 'Camera & microphone not working',
-    items: [
-      'Click the lock icon in your browser address bar and allow camera and microphone access.',
-      'Close other apps that may be using your camera (Zoom, FaceTime, etc.).',
-      'Refresh the page after granting permissions.',
-    ],
-  },
-  {
-    title: 'Cannot connect to another user',
-    items: [
-      'Make sure both people accepted the introduction. Video starts only after you both say yes.',
-      'Select "Keep Exploring" to look for a different introduction.',
-      'Disable VPN or proxy temporarily — they can block WebRTC connections.',
-    ],
-  },
-  {
-    title: 'Video freezes or disconnects',
-    items: [
-      'Check your internet connection — video chat needs at least 1 Mbps upload/download.',
-      'Move closer to your Wi-Fi router or switch to a wired connection.',
-      'Close bandwidth-heavy tabs or downloads.',
-    ],
-  },
-  {
-    title: 'Firewall or strict network (work/school)',
-    items: [
-      'Some corporate or school networks block peer-to-peer connections.',
-      'A TURN relay server is required in these environments — contact your admin or try a mobile hotspot.',
-      'UDP ports 3478 and 49152–65535 may need to be open for WebRTC.',
-    ],
-  },
-  {
-    title: 'Still having issues?',
-    items: [
-      'Try a different browser (Chrome or Firefox recommended).',
-      'Clear browser cache and reload the page.',
-      'Check your browser camera and microphone permissions, then reload Meetopia.',
-    ],
-  },
-];
-
-const ConnectionTroubleshooting: React.FC<ConnectionTroubleshootingProps> = ({
-  isOpen,
-  onClose,
-  isDarkTheme = true,
-}) => {
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={onClose}
-          />
-          <motion.div
-            className={`relative w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-xl shadow-2xl ${
-              isDarkTheme ? 'bg-gray-900 text-white' : 'bg-[#14141F] text-white'
-            }`}
-            initial={{ scale: 0.95, y: 20 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.95, y: 20 }}
-            transition={{ duration: 0.2 }}
-          >
-            <div className={`sticky top-0 flex items-center justify-between p-5 border-b ${
-              isDarkTheme ? 'border-gray-700 bg-gray-900' : 'border-white/10 bg-[#14141F]'
-            }`}>
-              <h2 className="text-lg font-semibold">Connection Troubleshooting</h2>
-              <button
-                onClick={onClose}
-                className={`p-1 rounded-lg transition-colors ${
-                  isDarkTheme ? 'hover:bg-gray-800' : 'hover:bg-white/10'
-                }`}
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-5 space-y-5">
-              {TROUBLESHOOTING_SECTIONS.map((section) => (
-                <div key={section.title}>
-                  <h3 className={`font-medium mb-2 ${
-                    isDarkTheme ? 'text-blue-400' : 'text-violet-300'
-                  }`}>
-                    {section.title}
-                  </h3>
-                  <ul className="space-y-1.5">
-                    {section.items.map((item) => (
-                      <li
-                        key={item}
-                        className={`text-sm flex gap-2 ${
-                          isDarkTheme ? 'text-gray-300' : 'text-white/70'
-                        }`}
-                      >
-                        <span className="text-violet-300 shrink-0">•</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-
-            <div className={`sticky bottom-0 p-4 border-t ${
-              isDarkTheme ? 'border-gray-700 bg-gray-900' : 'border-white/10 bg-[#14141F]'
-            }`}>
-              <button
-                onClick={onClose}
-                className="w-full py-2.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-white font-medium transition-colors"
-              >
-                Got it
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-};
-
-export default ConnectionTroubleshooting;

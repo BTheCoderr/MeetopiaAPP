@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import ConnectionHelp from '@/components/video/ConnectionHelp'
 import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { PUBLIC_LINKS } from '@/config/links'
@@ -10,6 +12,7 @@ import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
 export default function SettingsScreen() {
   const router = useRouter()
+  const [helpOpen, setHelpOpen] = useState(false)
   const open = (url: string) => { void Linking.openURL(url).catch(() => Alert.alert('Could not open link', 'Check your connection and try again.')) }
 
   const signOut = () => {
@@ -43,10 +46,12 @@ export default function SettingsScreen() {
       <Row label="Terms of Service" onPress={() => open(PUBLIC_LINKS.terms)} />
       <Row label="Community Guidelines" onPress={() => open(PUBLIC_LINKS.communityGuidelines)} />
       <Row label="Safety and Reporting" onPress={() => open(PUBLIC_LINKS.safety)} />
+      <Row label="Connection troubleshooting" onPress={() => setHelpOpen(true)} />
       <Row label="Support" onPress={() => open(PUBLIC_LINKS.support)} />
       <Row label="Meetopia Website" onPress={() => open(PUBLIC_LINKS.home)} />
     </View>
     <Text style={styles.note}>Your profile, conversations and Connections are associated with your Meetopia account, not just this device.</Text>
+    <ConnectionHelp visible={helpOpen} onClose={() => setHelpOpen(false)} />
   </Screen>
 }
 
