@@ -2,7 +2,7 @@ import { View, Text, Image, StyleSheet } from 'react-native'
 import { colors, displayFamily } from '@/theme/theme'
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const ICON = require('../../../assets/icon.png')
+const ICON = require('../../../assets/brandmark.png')
 
 interface Props {
   size?: number

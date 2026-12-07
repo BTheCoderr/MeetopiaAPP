@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 
 export default function SignInPage() {
   const [identifier, setIdentifier] = useState('')
@@ -40,9 +41,7 @@ export default function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col bg-paper px-5 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-ink">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
-        <Link href="/" className="font-display text-center text-[1.7rem] tracking-[-0.03em]">
-          <span className="text-signal">Meet</span>opia
-        </Link>
+        <Logo stacked />
         <h1 className="font-display mt-8 text-center text-4xl tracking-[-0.03em]">Welcome back</h1>
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           {error && (
