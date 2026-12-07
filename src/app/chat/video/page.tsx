@@ -243,7 +243,8 @@ export default function VideoChatPage() {
       />
 
       <ControlBar
-        areControlsVisible={state.areControlsVisible}
+        // Never auto-hide the controls while a Vibe decision is pending.
+        areControlsVisible={state.areControlsVisible || (chat.room?.completed === true && !chat.hasVibed)}
         isSocketConnected={chat.isSocketConnected}
         isSearching={state.isSearching}
         buttonCooldown={state.buttonCooldown}
