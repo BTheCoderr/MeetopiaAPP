@@ -7,6 +7,7 @@ on:
       - design/meetopia-v3-refinement
       - design/meetopia-editorial-experience
       - safety/meetopia-guideline-12
+      - release/meetopia-v3-build18-candidate
   pull_request:
     branches:
       - main
