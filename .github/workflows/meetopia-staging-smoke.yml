@@ -2,7 +2,7 @@ name: Meetopia ephemeral full-stack staging smoke
 
 on:
   push:
-    branches: [meetopia-staging-preflight]
+    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement]
   workflow_dispatch:
 
 permissions:
