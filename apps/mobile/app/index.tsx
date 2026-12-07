@@ -51,7 +51,7 @@ export default function HomeScreen() {
   return <Screen center scroll>
     <View style={styles.hero}><Brandmark size={80} /></View>
     <Text style={styles.headline}>Talk first.{'\n'}Vibe after.</Text>
-    <Text style={styles.subtext}>Choose a Vibe Session, accept an introduction together, and meet on video. A Connection is saved only when the Vibe is mutual.</Text>
+    <Text style={styles.subtext}>Choose a themed Vibe Session, agree to meet, then build a shared adventure in The Bridge. Save a Connection only when you both choose Vibe.</Text>
     <Text style={styles.welcome}>Signed in as {name}</Text>
     <View style={styles.actions}>
       <GradientButton label="Explore Vibe Sessions" onPress={() => router.push('/sessions')} />
