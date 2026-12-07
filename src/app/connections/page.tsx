@@ -147,15 +147,15 @@ export default function ConnectionsPage() {
             <p className="text-xs font-black uppercase tracking-[0.22em] text-purple-600 sm:text-sm">
               Both of you chose it
             </p>
-            <h1 className="mt-1 text-3xl font-black text-gray-950 sm:text-4xl">
+            <h1 className="mt-1 text-3xl font-black text-white sm:text-4xl">
               Connections
               {totalUnread > 0 && (
-                <span className="ml-3 inline-flex min-w-7 items-center justify-center rounded-full bg-blue-600 px-2 py-1 align-middle text-xs font-black text-white">
+                <span className="ml-3 inline-flex min-w-7 items-center justify-center rounded-full bg-violet-500 px-2 py-1 align-middle text-xs font-black text-white">
                   {totalUnread > 99 ? '99+' : totalUnread}
                 </span>
               )}
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-600 sm:text-base">
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70 sm:text-base">
               People you both chose to Vibe with. Messages arrive live, unread messages stay counted, and you can see when a Connection is available.
             </p>
           </div>
@@ -167,7 +167,7 @@ export default function ConnectionsPage() {
                   const permission = await Notification.requestPermission()
                   setNotificationPermission(permission)
                 }}
-                className="rounded-2xl border border-gray-300 bg-white px-5 py-3.5 text-center text-sm font-bold text-gray-800 hover:bg-gray-50"
+                className="rounded-2xl border border-white/15 bg-[#14141F] px-5 py-3.5 text-center text-sm font-bold text-white/90 hover:bg-white/5"
               >
                 Enable alerts
               </button>
@@ -181,28 +181,28 @@ export default function ConnectionsPage() {
           </div>
         </div>
 
-        {error && <div className="mb-6 rounded-xl bg-red-50 p-4 text-red-700">{error}</div>}
+        {error && <div className="mb-6 rounded-xl bg-red-500/10 p-4 text-red-300">{error}</div>}
 
         {isLoading ? (
-          <div className="rounded-3xl bg-white p-8 text-gray-500 shadow-sm ring-1 ring-gray-200">
+          <div className="rounded-3xl bg-[#14141F] p-8 text-white/60 shadow-sm ring-1 ring-white/10">
             Loading Connections…
           </div>
         ) : connections.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-gray-300 bg-white p-10 text-center shadow-sm">
+          <div className="rounded-3xl border border-dashed border-white/15 bg-[#14141F] p-10 text-center shadow-sm">
             <div className="text-4xl">♥</div>
-            <h2 className="mt-3 text-xl font-bold text-gray-900">No Connections yet</h2>
-            <p className="mx-auto mt-2 max-w-md text-gray-600">
+            <h2 className="mt-3 text-xl font-bold text-white">No Connections yet</h2>
+            <p className="mx-auto mt-2 max-w-md text-white/70">
               Talk to someone first. If you both Vibe, you will find each other here afterward.
             </p>
             <Link
               href="/start"
-              className="mt-6 inline-flex rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
+              className="mt-6 inline-flex rounded-xl bg-violet-500 px-5 py-3 font-semibold text-white hover:bg-violet-400"
             >
               Start talking
             </Link>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
+          <div className="overflow-hidden rounded-3xl bg-[#14141F] shadow-sm ring-1 ring-white/10">
             {connections.map((connection, index) => {
               const person = connection.person
               const name = person.displayName || person.username
@@ -212,7 +212,7 @@ export default function ConnectionsPage() {
               return (
                 <article
                   key={connection.id}
-                  className={`group p-4 transition hover:bg-gray-50/70 sm:p-5 ${index > 0 ? 'border-t border-gray-100' : ''}`}
+                  className={`group p-4 transition hover:bg-gray-50/70 sm:p-5 ${index > 0 ? 'border-t border-white/10' : ''}`}
                 >
                   <div className="flex gap-3 sm:gap-4">
                     <Link
@@ -232,18 +232,18 @@ export default function ConnectionsPage() {
                       <div className="flex items-start justify-between gap-3">
                         <Link href={`/connections/${connection.id}`} className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-center gap-2">
-                            <h2 className="truncate text-base font-black text-gray-950 sm:text-lg">{name}</h2>
+                            <h2 className="truncate text-base font-black text-white sm:text-lg">{name}</h2>
                             {connection.unreadCount > 0 && (
-                              <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+                              <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-violet-500 px-1.5 py-0.5 text-[10px] font-black text-white">
                                 {connection.unreadCount > 99 ? '99+' : connection.unreadCount}
                               </span>
                             )}
                           </div>
-                          <p className={`truncate text-xs font-medium ${online ? 'text-green-600' : 'text-gray-400'}`}>
+                          <p className={`truncate text-xs font-medium ${online ? 'text-emerald-300' : 'text-white/45'}`}>
                             {lastSeenLabel(person, online)}
                           </p>
                         </Link>
-                        <span className="shrink-0 text-xs font-medium text-gray-400">
+                        <span className="shrink-0 text-xs font-medium text-white/45">
                           {formatActivity(activityDate)}
                         </span>
                       </div>
@@ -251,7 +251,7 @@ export default function ConnectionsPage() {
                       <Link
                         href={`/connections/${connection.id}`}
                         className={`mt-2 block min-h-[2.5rem] text-sm leading-5 ${
-                          connection.unreadCount > 0 ? 'font-semibold text-gray-950' : 'text-gray-600'
+                          connection.unreadCount > 0 ? 'font-semibold text-white' : 'text-white/70'
                         }`}
                       >
                         {connection.lastMessage ? (
@@ -260,7 +260,7 @@ export default function ConnectionsPage() {
                             {connection.lastMessage.content}
                           </span>
                         ) : (
-                          <span className="text-gray-400">
+                          <span className="text-white/45">
                             You both Vibed. Send the first message or talk again.
                           </span>
                         )}
@@ -275,13 +275,13 @@ export default function ConnectionsPage() {
                         </Link>
                         <Link
                           href={`/chat/video?connection=${connection.id}`}
-                          className="rounded-xl border border-gray-200 px-4 py-2 text-xs font-black text-gray-800 hover:bg-gray-50"
+                          className="rounded-xl border border-white/10 px-4 py-2 text-xs font-black text-white/90 hover:bg-white/5"
                         >
                           {online ? 'Call now' : 'Call again'}
                         </Link>
                         <button
                           onClick={() => void blockPerson(person)}
-                          className="rounded-xl px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                          className="rounded-xl px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/10"
                         >
                           Block
                         </button>

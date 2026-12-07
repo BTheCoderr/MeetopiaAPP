@@ -97,7 +97,7 @@ export default function SafetyPage() {
           body: (
             <p>
               See our{' '}
-              <Link href="/community-guidelines" className="text-blue-600 hover:underline">
+              <Link href="/community-guidelines" className="text-violet-300 hover:underline">
                 Community Guidelines
               </Link>{' '}
               for full rules.

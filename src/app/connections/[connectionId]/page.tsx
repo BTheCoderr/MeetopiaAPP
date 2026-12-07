@@ -329,7 +329,7 @@ export default function ConnectionDetailPage() {
     return (
       <MainLayout>
         <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
-          <div className="rounded-3xl bg-white p-8 text-gray-500 shadow-sm">Loading Connection…</div>
+          <div className="rounded-3xl bg-[#14141F] p-8 text-white/60 shadow-sm">Loading Connection…</div>
         </div>
       </MainLayout>
     )
@@ -339,10 +339,10 @@ export default function ConnectionDetailPage() {
     return (
       <MainLayout>
         <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
-          <div className="rounded-3xl bg-white p-8 shadow-sm">
-            <h1 className="text-2xl font-black text-gray-950">Connection unavailable</h1>
-            <p className="mt-2 text-gray-600">{error || 'This Connection no longer exists.'}</p>
-            <Link href="/connections" className="mt-6 inline-flex font-bold text-blue-600">
+          <div className="rounded-3xl bg-[#14141F] p-8 shadow-sm">
+            <h1 className="text-2xl font-black text-white">Connection unavailable</h1>
+            <p className="mt-2 text-white/70">{error || 'This Connection no longer exists.'}</p>
+            <Link href="/connections" className="mt-6 inline-flex font-bold text-violet-300">
               Back to Connections
             </Link>
           </div>
@@ -357,12 +357,12 @@ export default function ConnectionDetailPage() {
   return (
     <MainLayout>
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        <Link href="/connections" className="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-gray-950">
+        <Link href="/connections" className="inline-flex items-center gap-2 text-sm font-bold text-white/60 hover:text-white">
           <span aria-hidden="true">←</span> Connections
         </Link>
 
-        <section className="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
-          <header className="border-b border-gray-100 p-5 sm:p-7">
+        <section className="mt-5 overflow-hidden rounded-3xl bg-[#14141F] shadow-sm ring-1 ring-white/10">
+          <header className="border-b border-white/10 p-5 sm:p-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gray-950 text-xl font-black text-white sm:h-16 sm:w-16">
@@ -374,9 +374,9 @@ export default function ConnectionDetailPage() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="truncate text-2xl font-black text-gray-950 sm:text-3xl">{name}</h1>
-                  <p className="mt-1 text-sm text-gray-500">@{person.username}</p>
-                  <p className={`mt-1 text-xs font-semibold ${peerOnline ? 'text-green-600' : 'text-gray-400'}`}>
+                  <h1 className="truncate text-2xl font-black text-white sm:text-3xl">{name}</h1>
+                  <p className="mt-1 text-sm text-white/60">@{person.username}</p>
+                  <p className={`mt-1 text-xs font-semibold ${peerOnline ? 'text-emerald-300' : 'text-white/45'}`}>
                     {activityLabel(person, peerOnline)}
                   </p>
                 </div>
@@ -392,7 +392,7 @@ export default function ConnectionDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowSafety(value => !value)}
-                  className="rounded-2xl border border-gray-200 px-5 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50"
+                  className="rounded-2xl border border-white/10 px-5 py-3 text-sm font-bold text-white/80 hover:bg-white/5"
                 >
                   Safety & options
                 </button>
@@ -400,12 +400,12 @@ export default function ConnectionDetailPage() {
             </div>
 
             {(person.bio || person.interests.length > 0) && (
-              <div className="mt-5 rounded-2xl bg-gray-50 p-4">
-                {person.bio && <p className="text-sm leading-6 text-gray-700">{person.bio}</p>}
+              <div className="mt-5 rounded-2xl bg-[#0B0B12] p-4">
+                {person.bio && <p className="text-sm leading-6 text-white/80">{person.bio}</p>}
                 {person.interests.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {person.interests.map(interest => (
-                      <span key={interest} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-600 ring-1 ring-gray-200">
+                      <span key={interest} className="rounded-full bg-[#14141F] px-3 py-1 text-xs font-semibold text-white/70 ring-1 ring-white/10">
                         {interest}
                       </span>
                     ))}
@@ -415,25 +415,25 @@ export default function ConnectionDetailPage() {
             )}
 
             {showSafety && (
-              <div className="mt-5 grid gap-2 rounded-2xl border border-gray-200 p-4 sm:grid-cols-3">
+              <div className="mt-5 grid gap-2 rounded-2xl border border-white/10 p-4 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() => setShowReport(value => !value)}
-                  className="rounded-xl bg-gray-100 px-4 py-3 text-sm font-bold text-gray-800 hover:bg-gray-200"
+                  className="rounded-xl bg-[#0B0B12] px-4 py-3 text-sm font-bold text-white/90 hover:bg-white/15"
                 >
                   Report
                 </button>
                 <button
                   type="button"
                   onClick={() => void removeConnection()}
-                  className="rounded-xl bg-gray-100 px-4 py-3 text-sm font-bold text-gray-800 hover:bg-gray-200"
+                  className="rounded-xl bg-[#0B0B12] px-4 py-3 text-sm font-bold text-white/90 hover:bg-white/15"
                 >
                   Remove Connection
                 </button>
                 <button
                   type="button"
                   onClick={() => void blockPerson()}
-                  className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700 hover:bg-red-100"
+                  className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-100"
                 >
                   Block
                 </button>
@@ -443,13 +443,13 @@ export default function ConnectionDetailPage() {
             {showReport && (
               <div className="mt-4 rounded-2xl border border-red-100 bg-red-50/50 p-4">
                 {reportSent ? (
-                  <div className="text-sm font-semibold text-green-700">Report submitted. Thank you.</div>
+                  <div className="text-sm font-semibold text-emerald-300">Report submitted. Thank you.</div>
                 ) : (
                   <div className="space-y-3">
                     <select
                       value={reportReason}
                       onChange={event => setReportReason(event.target.value)}
-                      className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-white/15 bg-[#14141F] px-3 py-2 text-sm"
                     >
                       {reportReasons.map(reason => <option key={reason}>{reason}</option>)}
                     </select>
@@ -458,7 +458,7 @@ export default function ConnectionDetailPage() {
                       onChange={event => setReportDetails(event.target.value)}
                       placeholder="Anything else we should know? (optional)"
                       rows={3}
-                      className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-white/15 bg-[#14141F] px-3 py-2 text-sm"
                     />
                     <button
                       type="button"
@@ -480,8 +480,8 @@ export default function ConnectionDetailPage() {
               {messages.length === 0 ? (
                 <div className="mx-auto max-w-md py-16 text-center">
                   <div className="text-3xl">♥</div>
-                  <h2 className="mt-3 text-lg font-black text-gray-900">You already broke the ice.</h2>
-                  <p className="mt-2 text-sm leading-6 text-gray-500">
+                  <h2 className="mt-3 text-lg font-black text-white">You already broke the ice.</h2>
+                  <p className="mt-2 text-sm leading-6 text-white/60">
                     You met live first and both chose to stay connected. Send the first message whenever you want.
                   </p>
                 </div>
@@ -490,11 +490,11 @@ export default function ConnectionDetailPage() {
                   <div key={message.id} className={`flex ${message.mine ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-5 sm:max-w-[70%] ${
                       message.mine
-                        ? 'rounded-br-md bg-blue-600 text-white'
-                        : 'rounded-bl-md bg-white text-gray-900 shadow-sm ring-1 ring-gray-200'
+                        ? 'rounded-br-md bg-violet-500 text-white'
+                        : 'rounded-bl-md bg-[#14141F] text-white shadow-sm ring-1 ring-white/10'
                     }`}>
                       <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                      <p className={`mt-1 text-[10px] ${message.mine ? 'text-blue-100' : 'text-gray-400'}`}>
+                      <p className={`mt-1 text-[10px] ${message.mine ? 'text-blue-100' : 'text-white/45'}`}>
                         {new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                         {message.mine && message.readAt ? ' · Read' : ''}
                       </p>
@@ -505,7 +505,7 @@ export default function ConnectionDetailPage() {
 
               {peerTyping && (
                 <div className="flex justify-start">
-                  <div className="rounded-2xl rounded-bl-md bg-white px-4 py-2 text-sm font-semibold text-gray-400 shadow-sm ring-1 ring-gray-200">
+                  <div className="rounded-2xl rounded-bl-md bg-[#14141F] px-4 py-2 text-sm font-semibold text-white/45 shadow-sm ring-1 ring-white/10">
                     {name} is typing…
                   </div>
                 </div>
@@ -514,8 +514,8 @@ export default function ConnectionDetailPage() {
               <div ref={bottomRef} />
             </div>
 
-            <form onSubmit={sendMessage} className="border-t border-gray-100 bg-white p-3 sm:p-4">
-              {error && <div className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+            <form onSubmit={sendMessage} className="border-t border-white/10 bg-[#14141F] p-3 sm:p-4">
+              {error && <div className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</div>}
               <div className="flex items-end gap-2">
                 <textarea
                   value={draft}
@@ -529,17 +529,17 @@ export default function ConnectionDetailPage() {
                   maxLength={2000}
                   rows={1}
                   placeholder={`Message ${name}…`}
-                  className="max-h-32 min-h-[48px] flex-1 resize-none rounded-2xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500"
+                  className="max-h-32 min-h-[48px] flex-1 resize-none rounded-2xl border border-white/15 px-4 py-3 text-sm outline-none focus:border-violet-400"
                 />
                 <button
                   type="submit"
                   disabled={!draft.trim() || isSending}
-                  className="h-12 rounded-2xl bg-blue-600 px-5 text-sm font-black text-white disabled:opacity-40"
+                  className="h-12 rounded-2xl bg-violet-500 px-5 text-sm font-black text-white disabled:opacity-40"
                 >
                   {isSending ? 'Sending…' : 'Send'}
                 </button>
               </div>
-              <p className="mt-2 text-center text-[11px] text-gray-400">
+              <p className="mt-2 text-center text-[11px] text-white/45">
                 {realtime.isConnected ? 'Live messaging connected' : 'Messages will still save if realtime reconnects'}
               </p>
             </form>
