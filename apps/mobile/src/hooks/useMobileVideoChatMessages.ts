@@ -32,12 +32,11 @@ export function useMobileVideoChatMessages({ socket, currentPeer, enabled = true
   useEffect(() => {
     epoch.current += 1
     sending.current = false
-    setError(null)
-    setNewMessage('')
-    if (!enabled) return
     let active = true
     void Promise.resolve().then(() => {
       if (!active) return
+      setError(null)
+      setNewMessage('')
       setMessages([])
       setIsPeerTyping(false)
     })
