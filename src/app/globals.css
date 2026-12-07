@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 body {
-  background-color: white;
-  color: black;
+  background-color: #0B0B12;
+  color: #FFFFFF;
   font-family:
     system-ui,
     -apple-system,

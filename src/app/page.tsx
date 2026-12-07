@@ -64,28 +64,28 @@ export default function Home() {
 
         <section className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 md:grid-cols-2 md:gap-6">
           {STEPS.map(step => (
-            <article key={step.title} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 sm:p-6">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-violet-600">{step.eyebrow}</p>
-              <h2 className="mt-2 text-lg font-black text-gray-950 sm:text-xl">{step.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-gray-600 sm:text-base">{step.body}</p>
+            <article key={step.title} className="rounded-2xl bg-[#14141F] p-5 shadow-sm ring-1 ring-white/10 sm:p-6">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-violet-300">{step.eyebrow}</p>
+              <h2 className="mt-2 text-lg font-black text-white sm:text-xl">{step.title}</h2>
+              <p className="mt-2 text-sm leading-6 text-white/70 sm:text-base">{step.body}</p>
             </article>
           ))}
         </section>
 
-        <section className="mt-6 rounded-3xl bg-violet-50 p-5 sm:mt-8 sm:p-8">
-          <h2 className="text-center text-2xl font-black text-gray-950">You stay in control</h2>
+        <section className="mt-6 rounded-3xl bg-violet-500/10 p-5 sm:mt-8 sm:p-8">
+          <h2 className="text-center text-2xl font-black text-white">You stay in control</h2>
           <div className="mt-6 grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-10">
             <div>
-              <h3 className="text-lg font-bold text-gray-950">Before video</h3>
-              <ul className="mt-3 space-y-2 text-sm leading-6 text-gray-700 sm:text-base">
+              <h3 className="text-lg font-bold text-white">Before video</h3>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-white/80 sm:text-base">
                 <li>✓ Create an account and confirm that you are 18 or older.</li>
                 <li>✓ Set up your Chemistry Passport.</li>
                 <li>✓ Accept or decline each introduction. Nothing starts without both of you.</li>
               </ul>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-950">In the Vibe Room</h3>
-              <ul className="mt-3 space-y-2 text-sm leading-6 text-gray-700 sm:text-base">
+              <h3 className="text-lg font-bold text-white">In the Vibe Room</h3>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-white/80 sm:text-base">
                 <li>✓ Play through Spark Cards and shared activities at your own pace.</li>
                 <li>✓ Send a Vibe only if you actually feel one.</li>
                 <li>✓ Report, block, Keep Exploring, or go Back to Base at any time.</li>
@@ -94,7 +94,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mt-6 rounded-3xl bg-gray-950 px-5 py-8 text-center text-white sm:mt-8 sm:p-10">
+        <section className="mt-6 rounded-3xl bg-gradient-to-br from-violet-600/30 to-blue-600/20 px-5 py-8 text-center text-white ring-1 ring-white/10 sm:mt-8 sm:p-10">
           <h2 className="text-2xl font-black sm:text-3xl">Connections worth keeping.</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-gray-300 sm:text-base">
             Every Connection on Meetopia started with shared interests, a mutual yes, and something you did together.
@@ -102,7 +102,7 @@ export default function Home() {
           <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             <Link
               href="/start"
-              className="inline-flex w-full justify-center rounded-2xl bg-white px-7 py-3.5 font-black text-gray-950 transition hover:bg-gray-100 sm:w-auto"
+              className="inline-flex w-full justify-center rounded-2xl bg-violet-500 px-7 py-3.5 font-black text-white transition hover:bg-violet-400 sm:w-auto"
             >
               Get started
             </Link>

@@ -51,29 +51,29 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-[#0B0B12] py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         {/* Header */}
         <div className="text-center">
           <h1 className="text-3xl font-bold">
-            <span className="text-blue-500">Meet</span>
-            <span className="text-gray-700">opia</span>
+            <span className="text-violet-300">Meet</span>
+            <span className="text-white/80">opia</span>
           </h1>
-          <h2 className="mt-6 text-2xl font-bold text-gray-900">
+          <h2 className="mt-6 text-2xl font-bold text-white">
             Create your account
           </h2>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
+          <div className="bg-red-500/10 border border-red-400/30 text-red-300 px-4 py-3 rounded-lg">
             {error}
           </div>
         )}
 
         {/* Success Message */}
         {success && (
-          <div className="bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-lg">
+          <div className="bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 px-4 py-3 rounded-lg">
             {success}
           </div>
         )}
@@ -82,7 +82,7 @@ export default function SignUpPage() {
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="email" className="block text-sm font-medium text-white/80">
                 Email address
               </label>
               <input
@@ -93,11 +93,11 @@ export default function SignUpPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                className="mt-1 block w-full px-3 py-2 border border-white/15 rounded-lg shadow-sm focus:outline-none focus:ring-violet-400 focus:border-violet-400"
               />
             </div>
             <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="username" className="block text-sm font-medium text-white/80">
                 Username
               </label>
               <input
@@ -108,11 +108,11 @@ export default function SignUpPage() {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                className="mt-1 block w-full px-3 py-2 border border-white/15 rounded-lg shadow-sm focus:outline-none focus:ring-violet-400 focus:border-violet-400"
               />
             </div>
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="password" className="block text-sm font-medium text-white/80">
                 Password
               </label>
               <div className="relative mt-1">
@@ -124,12 +124,12 @@ export default function SignUpPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full px-3 py-2 pr-16 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 pr-16 border border-white/15 rounded-lg shadow-sm focus:outline-none focus:ring-violet-400 focus:border-violet-400"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(value => !value)}
-                  className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-blue-600"
+                  className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-violet-300"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? 'Hide' : 'Show'}
@@ -137,7 +137,7 @@ export default function SignUpPage() {
               </div>
             </div>
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-white/80">
                 Confirm Password
               </label>
               <div className="relative mt-1">
@@ -149,12 +149,12 @@ export default function SignUpPage() {
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="block w-full px-3 py-2 pr-16 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                  className="block w-full px-3 py-2 pr-16 border border-white/15 rounded-lg shadow-sm focus:outline-none focus:ring-violet-400 focus:border-violet-400"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(value => !value)}
-                  className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-blue-600"
+                  className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-violet-300"
                   aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'}
                 >
                   {showConfirmPassword ? 'Hide' : 'Show'}
@@ -180,9 +180,9 @@ export default function SignUpPage() {
 
         {/* Sign In Link */}
         <div className="text-center">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-white/70">
             Already have an account?{' '}
-            <Link href="/auth/signin" className="text-blue-500 hover:text-blue-600">
+            <Link href="/auth/signin" className="text-violet-300 hover:text-violet-300">
               Sign in
             </Link>
           </p>

@@ -46,14 +46,14 @@ export default function ReportModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-md w-full p-6">
+      <div className="bg-[#14141F] rounded-lg max-w-md w-full p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-semibold text-white">
             {reportedUserId ? 'Report User' : 'Send Feedback'}
           </h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-500"
+            className="text-white/45 hover:text-white/60"
           >
             ✕
           </button>
@@ -62,7 +62,7 @@ export default function ReportModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           {!reportedUserId && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-white/80 mb-1">
                 Type
               </label>
               <div className="flex gap-4">
@@ -72,7 +72,7 @@ export default function ReportModal({
                   className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium ${
                     type === 'report'
                       ? 'bg-red-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      : 'bg-[#0B0B12] text-white/80 hover:bg-white/15'
                   }`}
                 >
                   Report Issue
@@ -82,8 +82,8 @@ export default function ReportModal({
                   onClick={() => setType('improvement')}
                   className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium ${
                     type === 'improvement'
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-violet-500 text-white'
+                      : 'bg-[#0B0B12] text-white/80 hover:bg-white/15'
                   }`}
                 >
                   Suggest Improvement
@@ -93,14 +93,14 @@ export default function ReportModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-white/80 mb-1">
               {type === 'report' ? 'Reason for report' : 'Type of improvement'}
             </label>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-white/15 rounded-lg focus:outline-none focus:ring-violet-400 focus:border-violet-400"
             >
               <option value="">Select a reason</option>
               {(type === 'report' ? reportReasons : improvementReasons).map((r) => (
@@ -110,7 +110,7 @@ export default function ReportModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-white/80 mb-1">
               Additional details
             </label>
             <textarea
@@ -118,7 +118,7 @@ export default function ReportModal({
               onChange={(e) => setDetails(e.target.value)}
               required
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-white/15 rounded-lg focus:outline-none focus:ring-violet-400 focus:border-violet-400"
               placeholder="Please provide more information..."
             />
           </div>
@@ -127,7 +127,7 @@ export default function ReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg"
+              className="px-4 py-2 text-sm font-medium text-white/80 hover:bg-white/5 rounded-lg"
             >
               Cancel
             </button>
@@ -136,7 +136,7 @@ export default function ReportModal({
               className={`px-4 py-2 text-sm font-medium text-white rounded-lg ${
                 type === 'report'
                   ? 'bg-red-500 hover:bg-red-600'
-                  : 'bg-blue-500 hover:bg-blue-600'
+                  : 'bg-violet-500 hover:bg-violet-400'
               }`}
             >
               Submit
