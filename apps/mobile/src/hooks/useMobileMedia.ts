@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { mediaDevices, MediaStream } from 'react-native-webrtc'
+import { mediaDevices, MediaStream } from '@/lib/webrtc'
 
 export function useMobileMedia() {
   const [stream, setStream] = useState<MediaStream | null>(null)

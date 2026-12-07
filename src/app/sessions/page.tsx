@@ -1,22 +1,34 @@
 'use client'
 import Link from 'next/link'
 import { VIBE_THEMES } from '@/lib/vibeThemes'
+
+const FIELD: Record<string, string> = {
+  'music-memories': 'bg-[#3A2C55]',
+  'weekend-adventures': 'bg-[#2C4034]',
+  'curious-minds': 'bg-[#243352]',
+}
+
 export default function VibeSessionsPage() {
-  return <main className="min-h-screen bg-[#0c081c] px-5 py-12 text-white">
+  return <main className="min-h-screen bg-night px-5 py-10 text-white">
     <div className="mx-auto max-w-3xl">
-      <Link href="/" className="text-sm font-semibold text-violet-300">← Meetopia</Link>
-      <p className="mt-12 text-xs font-black tracking-[0.26em] text-violet-300">MEETOPIA / THE EXPERIENCES</p>
-      <h1 className="mt-4 text-4xl font-black sm:text-5xl">Choose your Vibe Session.</h1>
-      <p className="mt-5 max-w-2xl text-base leading-7 text-violet-100/70">Not stranger roulette. Join a theme that means something to you. Meet another available adult who chose the same theme, approve the introduction together, and co-create something meaningful through conversation.</p>
-      <div className="mt-10 grid gap-5 sm:grid-cols-3">{VIBE_THEMES.map(theme =>
-        <Link key={theme.id} href={`/chat/video?themeId=${encodeURIComponent(theme.id)}`} className="group rounded-[28px] border border-violet-400/40 bg-[#1f1740] p-6 transition hover:-translate-y-1 hover:border-violet-200">
-          <span className="text-4xl text-violet-300">{theme.icon}</span>
-          <h2 className="mt-7 text-xl font-black">{theme.title}</h2>
-          <p className="mt-3 text-sm leading-6 text-violet-200/70">{theme.tagline}</p>
-          <p className="mt-8 text-sm font-bold text-violet-200">Join this experience →</p>
-        </Link>
-      )}</div>
-      <p className="mt-9 text-sm text-violet-100/60">Real people only. Two-sided acceptance before video. Your shared creation is saved only after both approve it and mutual Vibe creates a Connection.</p>
+      <Link href="/" className="font-display text-lg tracking-[-0.03em]"><span className="text-signal">Meet</span>opia</Link>
+      <h1 className="font-display mt-12 text-5xl tracking-[-0.03em] sm:text-6xl">Choose a Vibe Session.</h1>
+      <p className="mt-5 max-w-xl text-base leading-7 text-white/70">Join a theme that means something to you. Meet another available adult who chose the same theme, approve the introduction together, then talk.</p>
+      <ul className="mt-10 divide-y divide-white/10 border-y border-white/10">
+        {VIBE_THEMES.map(theme => (
+          <li key={theme.id}>
+            <Link href={`/chat/video?themeId=${encodeURIComponent(theme.id)}`} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 py-5">
+              <span className={`flex h-16 w-16 items-center justify-center rounded-lg text-3xl text-white ${FIELD[theme.id]}`} aria-hidden="true">{theme.icon}</span>
+              <span>
+                <span className="font-display block text-2xl tracking-[-0.02em]">{theme.title}</span>
+                <span className="mt-1 block text-sm text-white/65">{theme.tagline}</span>
+              </span>
+              <span className="text-sm text-white/70">Join</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-8 text-sm leading-6 text-white/55">Both accept before video. Work through The Spark, The Curveball and The Real Talk, then build a shared adventure in The Bridge. Either person can revise the proposal; both must approve the same version before a mutual Vibe can save it.</p>
     </div>
   </main>
 }

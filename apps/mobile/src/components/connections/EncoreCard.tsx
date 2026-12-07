@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { currentProduct } from '@/lib/currentProduct'
+import { colors, displayFamily, radius } from '@/theme/theme'
 import { ENCORE_OPTIONS, type EncoreChoice, type EncoreView } from '@/types/encore'
 
 export default function EncoreCard({ connectionId }: { connectionId: string }) {
@@ -61,7 +62,7 @@ export default function EncoreCard({ connectionId }: { connectionId: string }) {
   const labelFor = (id: string) => ENCORE_OPTIONS.find(item => item.id === id)?.label || id
 
   return <View style={styles.card}>
-    <Text style={styles.eyebrow}>MEETOPIA · THE ENCORE</Text>
+    <Text style={styles.eyebrow}>Encore</Text>
     <Text style={styles.title}>Where should your vibe go next?</Text>
     <Text style={styles.description}>Choose a follow-up idea you'd actually enjoy. A shared Spark Card appears only if you both choose to share.</Text>
     <View style={styles.options}>
@@ -74,7 +75,7 @@ export default function EncoreCard({ connectionId }: { connectionId: string }) {
     </Pressable>
     {data?.status === 'waiting' ? <Text style={styles.waiting}>Your idea is saved. Your Spark Card stays private until your Connection shares theirs.</Text> : null}
     {data?.card ? <View style={styles.spark}>
-      <Text style={styles.sparkEyebrow}>✦  OUR SPARK CARD</Text>
+      <Text style={styles.sparkEyebrow}>Spark Card</Text>
       <Text style={styles.sparkTitle}>{data.card.sameIdea ? 'Same idea. Same wavelength.' : 'Two ideas. One connection.'}</Text>
       <Text style={styles.sparkIdea}>You: {labelFor(data.card.mine)}</Text>
       <Text style={styles.sparkIdea}>Them: {labelFor(data.card.theirs)}</Text>
@@ -83,31 +84,31 @@ export default function EncoreCard({ connectionId }: { connectionId: string }) {
     {data?.mine ? <Pressable accessibilityRole="button" onPress={() => void withdraw()} style={styles.withdraw}><Text style={styles.withdrawText}>Withdraw my shared idea</Text></Pressable> : null}
     <Pressable accessibilityRole="button" onPress={() => void refresh()} style={styles.refresh}><Text style={styles.refreshText}>Refresh Encore</Text></Pressable>
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-    {!data && !error ? <ActivityIndicator style={{ marginTop: 12 }} color="#a58bff" /> : null}
+    {!data && !error ? <ActivityIndicator style={{ marginTop: 12 }} color={colors.brandPurple} /> : null}
   </View>
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 14, marginVertical: 10, borderRadius: 22, borderColor: '#584183', borderWidth: 1, backgroundColor: '#17132c', padding: 17 },
-  eyebrow: { color: '#bba2ff', fontSize: 10, fontWeight: '900', letterSpacing: 2 },
-  title: { color: '#fff', fontSize: 21, fontWeight: '900', marginTop: 8 },
-  description: { color: '#b6abc9', fontSize: 13, lineHeight: 19, marginTop: 6 },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 13 },
-  choice: { borderRadius: 18, borderWidth: 1, borderColor: '#66518c', backgroundColor: '#251b42', paddingHorizontal: 12, paddingVertical: 10 },
-  selected: { backgroundColor: '#5d3e9d', borderColor: '#bc9eff' },
-  label: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  share: { backgroundColor: '#7c5cff', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 14 },
-  shareText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  card: { marginHorizontal: 14, marginVertical: 10, borderRadius: radius.lg, borderColor: colors.border, borderWidth: 1, backgroundColor: colors.bgElevated, padding: 18 },
+  eyebrow: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
+  title: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 26, fontWeight: '600', marginTop: 6 },
+  description: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, marginTop: 8 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  choice: { borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44 },
+  selected: { backgroundColor: colors.brandPurple, borderColor: colors.brandPurple },
+  label: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
+  share: { backgroundColor: colors.brandPurple, borderRadius: radius.md, minHeight: 48, padding: 14, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  shareText: { color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.45 },
-  waiting: { color: '#d3bcff', fontSize: 12, lineHeight: 18, marginTop: 10 },
-  spark: { marginTop: 16, borderWidth: 1, borderColor: '#b195eb', borderRadius: 16, padding: 15, backgroundColor: '#342253' },
-  sparkEyebrow: { color: '#e8d6ff', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
-  sparkTitle: { color: '#fff', fontSize: 19, fontWeight: '900', marginTop: 7 },
-  sparkIdea: { color: '#fff', fontSize: 13, marginTop: 8 },
-  sparkFoot: { color: '#beadd6', fontSize: 11, marginTop: 12 },
-  withdraw: { alignItems: 'center', paddingTop: 12 },
-  withdrawText: { color: '#d6b7f7', fontSize: 12, fontWeight: '700' },
-  refresh: { alignItems: 'center', paddingTop: 10 },
-  refreshText: { color: '#aeb2c9', fontSize: 11 },
-  error: { color: '#ff9f9f', fontSize: 12, marginTop: 10 },
+  waiting: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 12 },
+  spark: { marginTop: 16, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, padding: 16, backgroundColor: colors.surface },
+  sparkEyebrow: { color: colors.brandBlueLight, fontSize: 13, fontWeight: '600' },
+  sparkTitle: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 22, fontWeight: '600', marginTop: 6 },
+  sparkIdea: { color: colors.textPrimary, fontSize: 15, marginTop: 8 },
+  sparkFoot: { color: colors.textMuted, fontSize: 13, marginTop: 12 },
+  withdraw: { alignItems: 'center', paddingTop: 14, minHeight: 44 },
+  withdrawText: { color: colors.brandBlueLight, fontSize: 14, fontWeight: '600' },
+  refresh: { alignItems: 'center', paddingTop: 10, minHeight: 44 },
+  refreshText: { color: colors.textMuted, fontSize: 13 },
+  error: { color: colors.danger, fontSize: 14, marginTop: 10 },
 })

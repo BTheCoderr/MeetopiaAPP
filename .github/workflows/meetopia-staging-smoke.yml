@@ -2,7 +2,7 @@ name: Meetopia ephemeral full-stack staging smoke
 
 on:
   push:
-    branches: [meetopia-staging-preflight, meetopia-render-staging]
+    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement, meetopia-render-staging]
   workflow_dispatch:
 
 permissions:
@@ -79,6 +79,21 @@ jobs:
           nohup env PORT=3103 node server/index.js > /tmp/meetopia-ci-signaling.log 2>&1 &
       - name: Run real two-user API, signed WebSocket and persisted Co-Create scenario
         run: node scripts/staging-e2e-smoke.cjs
+      - name: Capture iPhone-sized web review screenshots (evidence only, never gates release)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/pw && npm --prefix /tmp/pw install --no-fund --no-save playwright@1.49.1
+          (cd /tmp/pw && npx playwright install --with-deps chromium)
+          NODE_PATH=/tmp/pw/node_modules SCREENSHOT_DIR=review-screenshots node scripts/review-screenshots.cjs
+      - name: Upload review screenshots
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: meetopia-web-review-screenshots
+          path: review-screenshots
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Read temporary service logs if test fails
         if: failure()
         run: |
