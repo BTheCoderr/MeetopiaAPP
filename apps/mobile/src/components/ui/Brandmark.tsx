@@ -34,5 +34,5 @@ const styles = StyleSheet.create({
   },
   icon: { width: '100%', height: '100%' },
   wordmark: { marginTop: 14, fontFamily: displayFamily, fontSize: 32, fontWeight: '600', color: colors.textPrimary, letterSpacing: -0.4 },
-  wordmarkAccent: { color: colors.brandBlue },
+  wordmarkAccent: { color: colors.brandBlueLight },
 })
