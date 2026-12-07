@@ -73,8 +73,8 @@ export default function PrivacyPage() {
           body: (
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                We compare your Passport with other members who are available, or who chose the
-                same themed Vibe Session, to suggest an introduction.
+                We compare your Passport with available members who chose the same themed Vibe Session
+                to suggest an introduction.
               </li>
               <li>
                 Before video, the other person sees your display name, your conversation style and
@@ -157,8 +157,8 @@ export default function PrivacyPage() {
               <li>The website and API are hosted by Netlify.</li>
               <li>Real-time signaling is hosted by Render and is temporary.</li>
               <li>
-                Password-reset emails, and notices to our moderation team about new safety
-                reports, are sent through our email provider.
+                Password-reset emails and, where configured, moderation notifications are sent through
+                our email provider.
               </li>
               <li>
                 Our database tables are reachable only through our own servers, not through a
