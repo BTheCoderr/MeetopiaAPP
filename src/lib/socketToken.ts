@@ -3,6 +3,7 @@ import { validateCreation } from './sharedCreation'
 
 type SocketTokenPayload = {
   sub: string
+  accountVersion?: number
   exp: number
   displayName?: string | null
   adultConfirmed?: boolean

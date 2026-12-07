@@ -58,7 +58,7 @@ export const layout = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#30D158',
+    backgroundColor: '#6741C4',
   },
   controlBtnDanger: {
     backgroundColor: '#FF453A',

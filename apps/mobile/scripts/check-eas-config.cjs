@@ -62,4 +62,7 @@ for (const category of ['UserDefaults', 'FileTimestamp', 'SystemBootTime', 'Disk
 }
 const appSource = fs.readFileSync(path.join(mobileRoot, 'app.config.ts'), 'utf8')
 assert(appSource.includes("'@config-plugins/react-native-webrtc'"), 'EAS CNG must configure native WebRTC')
+assert(appSource.includes("'expo-splash-screen'"), 'Native launch screen must use the Expo splash plugin')
+assert(fs.existsSync(path.join(mobileRoot, 'assets', 'splash.png')), 'Branded splash asset missing')
+assert(require(path.join(mobileRoot, 'package.json')).dependencies['expo-splash-screen'], 'Splash plugin must be locked')
 console.log('Expo/EAS configuration verified; no build or upload initiated.')

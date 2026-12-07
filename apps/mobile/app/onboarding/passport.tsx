@@ -59,9 +59,11 @@ export default function ChemistryPassportScreen() {
   }
 
   return <Screen scroll>
-    <Text style={styles.eyebrow}>Shown only after you both accept.</Text>
+    <Text style={styles.eyebrow}>A little about you.</Text>
     <Text style={styles.heading}>Your Chemistry Passport</Text>
     <Text style={styles.caption}>Real introductions start with common ground. Pick what feels like you. Only your shared interests and conversation style are shown before you both accept a call.</Text>
+    <View style={styles.progress}><View style={[styles.progressFill, { flex: Number(Boolean(intent)) + Number(Boolean(style)) + Number(interests.length >= 2) }]} /><View style={{ flex: 3 - Number(Boolean(intent)) - Number(Boolean(style)) - Number(interests.length >= 2) }} /></View>
+    <Text style={styles.progressText}>{Number(Boolean(intent)) + Number(Boolean(style)) + Number(interests.length >= 2)} of 3 sections completed</Text>
     {loading ? <ActivityIndicator color={colors.brandPurple} style={{ marginTop: 30 }} /> : <>
       <Text style={styles.step}>Intention</Text>
       <View style={styles.options}>
@@ -82,7 +84,7 @@ export default function ChemistryPassportScreen() {
           <Text style={styles.chipText}>{chosen ? '✓  ' : '+  '}{option.label}</Text>
         </Pressable>
       })}</View>
-      <Text style={styles.note}>{interests.length}/5 interests selected. We only introduce people with at least one shared interest and compatible intentions. No fabricated match scores.</Text>
+      <Text style={styles.note}>{interests.length}/5 interests selected. We only introduce people with at least one shared interest and compatible intentions. </Text>
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       <Pressable accessibilityRole="button" disabled={!intent || !style || interests.length < 2 || saving} onPress={() => void save()} style={[styles.save, (!intent || !style || interests.length < 2 || saving) && styles.disabled]}>
         <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save Chemistry Passport'}</Text>
@@ -95,10 +97,13 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.textMuted, fontSize: 14, marginTop: spacing.md },
   heading: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 34, fontWeight: '600', marginTop: spacing.sm, letterSpacing: -0.4 },
   caption: { color: colors.textSecondary, fontSize: 15, lineHeight: 23, marginTop: spacing.md, marginBottom: spacing.lg },
-  step: { color: colors.textSecondary, fontSize: 14, fontWeight: '600', marginTop: spacing.xl, marginBottom: spacing.sm },
+  progress: { flexDirection: 'row', height: 4, backgroundColor: '#392B49', borderRadius: 2, overflow: 'hidden' },
+  progressFill: { backgroundColor: '#BAA7FF' },
+  progressText: { fontSize: 12, color: colors.textMuted, marginTop: 8 },
+  step: { color: colors.textPrimary, fontFamily: displayFamily, fontSize: 21, fontWeight: '500', marginTop: spacing.xl, marginBottom: spacing.sm },
   options: { gap: 9 },
   choice: { borderRadius: radius.lg, borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', padding: 16 },
-  selected: { borderColor: colors.brandPurple, backgroundColor: colors.bgElevated },
+  selected: { borderColor: '#A98BE4', backgroundColor: '#37264C' },
   choiceText: { color: colors.textPrimary, fontSize: 15, fontWeight: '600', flex: 1 },
   check: { color: '#c4a9ff', fontSize: 21, marginLeft: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },

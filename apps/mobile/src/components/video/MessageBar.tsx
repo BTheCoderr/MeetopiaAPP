@@ -1,4 +1,5 @@
 import { View, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { layout } from './mobileLayout'
 import type { ChatMessage } from '@/types/videoChat'
 import { colors } from '@/theme/theme'
@@ -20,10 +21,11 @@ export default function MessageBar({
   disabled,
   isPeerTyping,
 }: Props) {
+  const insets = useSafeAreaInsets()
   const recent = messages.slice(-2)
 
   return (
-    <View style={layout.messagePill} pointerEvents="box-none">
+    <View style={[layout.messagePill, { bottom: Math.max(insets.bottom, 12) + 132 }]} pointerEvents="box-none">
       {(recent.length > 0 || isPeerTyping) && (
         <View style={styles.bubbles}>
           {recent.map(m => (

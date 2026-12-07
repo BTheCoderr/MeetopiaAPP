@@ -29,6 +29,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid email/username or password' }, { status: 401 })
     }
 
+    if (user.moderationStatus !== 'ACTIVE') return NextResponse.json({ error: 'Your account is restricted. Contact Meetopia support for review or account deletion.', code: 'ACCOUNT_RESTRICTED' }, { status: 403 })
+
     const session = await createSession(user.id)
     const response = NextResponse.json({
       message: 'Login successful',
