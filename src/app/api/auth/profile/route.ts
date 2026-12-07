@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth/session'
+import { checkContent, CONTENT_REJECTED } from '@/lib/contentPolicy'
 import { prisma } from '@/lib/prisma'
 
 async function currentUserId(request: NextRequest) {
@@ -52,10 +53,14 @@ export async function PUT(request: NextRequest) {
     const interests = Array.isArray(body.interests)
       ? body.interests
           .filter((value: unknown): value is string => typeof value === 'string')
-          .map((value: string) => value.trim())
+          .map((value: string) => value.trim().slice(0, 60))
           .filter(Boolean)
           .slice(0, 20)
       : undefined
+
+    if ([displayName, bio, ...(interests || [])].some(value => typeof value === 'string' && !checkContent(value).allowed)) {
+      return NextResponse.json({ error: CONTENT_REJECTED, code: 'CONTENT_REJECTED' }, { status: 422 })
+    }
 
     const user = await prisma.user.update({
       where: { id: userId },
