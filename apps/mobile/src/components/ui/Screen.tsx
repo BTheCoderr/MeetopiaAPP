@@ -5,6 +5,7 @@ import { colors, spacing, MAX_CONTENT_WIDTH } from '@/theme/theme'
 
 interface Props {
   children: ReactNode
+  footer?: ReactNode
   /** Wrap children in a ScrollView (default false). */
   scroll?: boolean
   /** Center content vertically (only when not scrolling). */
@@ -21,6 +22,7 @@ interface Props {
  */
 export default function Screen({
   children,
+  footer,
   scroll = false,
   center = false,
   padded = true,
@@ -44,6 +46,7 @@ export default function Screen({
       ) : (
         <View style={[styles.fill, center && styles.center]}>{inner}</View>
       )}
+      {footer}
     </SafeAreaView>
   )
 }

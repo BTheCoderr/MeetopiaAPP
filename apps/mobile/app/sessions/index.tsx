@@ -1,44 +1,31 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import Screen from '@/components/ui/Screen'
 import BackLink from '@/components/ui/BackLink'
+import EditorialNav from '@/components/ui/EditorialNav'
+import ThemeExperience from '@/components/ui/ThemeExperience'
 import { VIBE_THEMES } from '@/types/vibeThemes'
-import { colors, displayFamily, radius, spacing } from '@/theme/theme'
-
-const SWATCH: Record<string, string> = {
-  'music-memories': '#3A2C55',
-  'weekend-adventures': '#2C4034',
-  'curious-minds': '#243352',
-}
+import { colors, displayFamily } from '@/theme/theme'
 
 export default function ChooseVibeSession() {
   const router = useRouter()
-  return <Screen scroll>
+  return <Screen scroll footer={<EditorialNav selected="vibe" />}>
     <BackLink label="Meetopia" onPress={() => router.replace('/')} />
     <Text style={styles.eyebrow}>Find common ground.</Text>
-    <Text style={styles.title}>Choose a Vibe Session.</Text>
-    <Text style={styles.copy}>Pick an experience you want to share. We look for an available adult with the same theme and a compatible Chemistry Passport. Both of you choose whether to meet.</Text>
+    <Text style={styles.title}>Choose your{ '\n' }kind of Vibe.</Text>
+    <Text style={styles.copy}>Choose a theme you love. We look for an available adult with a compatible Chemistry Passport. Both of you decide whether to meet.</Text>
     <View style={styles.cards}>
-      {VIBE_THEMES.map(theme => <Pressable key={theme.id} accessibilityRole="button" accessibilityLabel={`Choose ${theme.title}`} style={styles.card} onPress={() => router.push({ pathname: '/chat/video', params: { themeId: theme.id } })}>
-        <View accessible={false} style={[styles.swatch, { backgroundColor: SWATCH[theme.id] || colors.bgElevated }]}><Text style={styles.themeIcon}>{theme.icon}</Text></View>
-        <View style={styles.cardText}><Text style={styles.cardTitle}>{theme.title}</Text><Text style={styles.cardDesc}>{theme.tagline}</Text></View>
-        <Text style={styles.arrow}>›</Text>
-      </Pressable>)}
+      {VIBE_THEMES.map((theme, index) => <ThemeExperience key={theme.id} theme={theme} index={index} onPress={() => router.push({ pathname: '/chat/video', params: { themeId: theme.id } })} />)}
     </View>
-    <Text style={styles.note}>Start with The Spark, The Curveball and The Real Talk, then build a shared adventure in The Bridge. Both must approve the same proposal before a mutual Vibe can save it.</Text>
+    <View style={styles.bridge}><Text style={styles.bridgeTitle}>The Bridge</Text><Text style={styles.note}>The Spark, The Curveball and The Real Talk lead to a shared adventure you both approve. A Connection is saved only when the Vibe is mutual.</Text></View>
   </Screen>
 }
 const styles = StyleSheet.create({
-  eyebrow: { color: colors.textMuted, fontSize: 14, marginTop: spacing.xl },
-  title: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 34, fontWeight: '600', marginTop: 8, letterSpacing: -0.4 },
-  copy: { color: colors.textSecondary, fontSize: 15, lineHeight: 23, marginTop: 15 },
-  cards: { gap: 12, marginTop: 27 },
-  card: { padding: 16, backgroundColor: 'transparent', borderColor: colors.border, borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, flexDirection: 'row', alignItems: 'center', minHeight: 84 },
-  swatch: { width: 52, height: 52, borderRadius: radius.sm, marginRight: 14, alignItems: 'center', justifyContent: 'center' },
-  themeIcon: { color: colors.textPrimary, fontSize: 29 },
-  cardText: { flex: 1, gap: 4 },
-  cardTitle: { color: '#fff', fontWeight: '600', fontSize: 17 },
-  cardDesc: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  arrow: { color: colors.textMuted, fontSize: 22 },
-  note: { color: colors.textMuted, marginTop: 22, fontSize: 13, lineHeight: 20, marginBottom: 25 },
+  eyebrow: { color: colors.brandBlueLight, fontSize: 13, marginTop: 24 },
+  title: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 42, fontWeight: '500', marginTop: 10, letterSpacing: -1, lineHeight: 46 },
+  copy: { color: colors.textSecondary, fontSize: 15, lineHeight: 23, marginTop: 14 },
+  cards: { gap: 14, marginTop: 25 },
+  bridge: { marginTop: 24, borderTopWidth: 1, borderColor: colors.border, paddingTop: 18 },
+  bridgeTitle: { fontFamily: displayFamily, fontSize: 23, color: colors.textPrimary },
+  note: { color: colors.textSecondary, marginTop: 8, fontSize: 13, lineHeight: 20, marginBottom: 20 },
 })

@@ -4,6 +4,7 @@ import { PUBLIC_LINKS } from '@/config/links'
 import { accountAuth } from '@/lib/auth'
 import { disconnectSocket } from '@/lib/socket'
 import Screen from '@/components/ui/Screen'
+import EditorialNav from '@/components/ui/EditorialNav'
 import BackLink from '@/components/ui/BackLink'
 import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
@@ -26,9 +27,9 @@ export default function SettingsScreen() {
     ])
   }
 
-  return <Screen scroll>
+  return <Screen scroll footer={<EditorialNav selected="account" />}>
     <BackLink />
-    <Text style={styles.title}>Settings and safety</Text>
+    <Text style={styles.title}>Your account</Text>
     <Text style={styles.sectionLabel}>Account</Text>
     <View style={styles.group}>
       <Row label="Sign out" onPress={signOut} first />
