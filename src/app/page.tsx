@@ -17,7 +17,7 @@ const STEPS = [
   },
   {
     title: 'Do something together',
-    body: 'The Vibe Room is a conversation with Spark Cards and a shared activity, inside a theme you both chose.',
+    body: 'Four interactive rounds lead to The Bridge: you each contribute to a shared adventure and approve the same idea together.',
   },
   {
     title: 'Keep it only if it is mutual',
@@ -44,7 +44,7 @@ export default function Home() {
               Talk first.<br />Vibe after.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-7 text-ink-soft">
-              Build a Chemistry Passport, accept an introduction together, then meet in a Vibe Room.
+              Build a Chemistry Passport, choose a themed Vibe Session and create something together in The Bridge. Both people accept before video.
             </p>
             <div className="mt-8 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
               <Link href="/start" className="btn">Create your Chemistry Passport</Link>
@@ -56,7 +56,7 @@ export default function Home() {
             {VIBE_THEMES.map((theme, index) => (
               <li key={theme.id}>
                 <Link href={`/sessions`} className="group grid grid-cols-[auto_1fr] items-center gap-4 py-4">
-                  <span className={`h-14 w-14 ${THEME_FIELD[theme.id]}`} aria-hidden />
+                  <span className={`flex h-14 w-14 items-center justify-center rounded-lg text-2xl text-white ${THEME_FIELD[theme.id]}`} aria-hidden="true">{theme.icon}</span>
                   <span>
                     <span className="block text-xs text-mist">0{index + 1}</span>
                     <span className="font-display block text-2xl tracking-[-0.02em] text-ink">{theme.title}</span>
