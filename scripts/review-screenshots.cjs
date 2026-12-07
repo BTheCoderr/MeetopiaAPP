@@ -49,8 +49,12 @@ async function makeUser(label, displayName) {
   return cookie
 }
 
-async function context(browser, cookie) {
+async function context(browser, cookie, tag = 'guest') {
   const ctx = await browser.newContext({ ...device, permissions: ['camera', 'microphone'] })
+  ctx.on('page', page => {
+    page.on('console', msg => { if (/error|warn|match|introduction|vibe|socket/i.test(msg.text())) log.push(`[${tag} console.${msg.type()}] ${msg.text().slice(0, 240)}`) })
+    page.on('pageerror', error => log.push(`[${tag} pageerror] ${error.message.slice(0, 240)}`))
+  })
   await ctx.addInitScript(() => { try { localStorage.setItem('meetopia_tutorial_v2_completed', 'true') } catch {} })
   if (cookie) await ctx.addCookies([{ name: 'meetopia_session', value: cookie, domain: '127.0.0.1', path: '/', httpOnly: true, sameSite: 'Lax' }])
   return ctx
@@ -93,8 +97,13 @@ async function main() {
       await visit(guest, route, `guest-${name}`)
     }
 
-    const a = await (await context(browser, await makeUser('a', 'Avery (CI test)'))).newPage()
-    const b = await (await context(browser, await makeUser('b', 'Jordan (CI test)'))).newPage()
+    const a = await (await context(browser, await makeUser('a', 'Avery (CI test)'), 'A')).newPage()
+    const b = await (await context(browser, await makeUser('b', 'Jordan (CI test)'), 'B')).newPage()
+    const describe = async (page, tag) => {
+      const buttons = await page.locator('button:visible').evaluateAll(els => els.map(e => `${e.innerText.trim() || e.getAttribute('aria-label')}${e.disabled ? '(disabled)' : ''}`).filter(Boolean).slice(0, 25)).catch(() => [])
+      const text = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)
+      log.push(`[${tag} state] url=${page.url().replace(BASE, '')} buttons=${JSON.stringify(buttons)} text=${text}`)
+    }
     for (const [route, name] of [['/start', 'start'], ['/chemistry/passport', 'passport'], ['/sessions', 'sessions'], ['/profile', 'account']]) {
       await visit(a, route, `member-${name}`)
     }
@@ -112,7 +121,7 @@ async function main() {
         log.push(`step ${step}: A=${doneA || '-'} B=${doneB || '-'}`)
         await capture(a, `flow-a-${step}`)
         await capture(b, `flow-b-${step}`)
-      } else idle++
+      } else { idle++; if (idle === 1 || idle === 8) { await describe(a, 'A'); await describe(b, 'B') } }
     }
     await capture(a, 'flow-a-final')
     await capture(b, 'flow-b-final')
