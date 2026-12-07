@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - design/meetopia-v3-refinement
   pull_request:
     branches:
       - main
+      - meetopia-staging-preflight
   # Lets the main-branch release gates run against a release branch before merging.
   workflow_dispatch:
 
