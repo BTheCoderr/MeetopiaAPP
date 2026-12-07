@@ -45,8 +45,8 @@ and https://developer.apple.com/app-store/review/guidelines/#4.3
 
 ## Known review-material problems and repairs
 
-- `docs/APP_STORE_METADATA.md` is an older beta/MVP draft with suggested profiles, simulated matchmaking and local-only storage statements. **Do not paste it into App Store Connect.**
-- `docs/APP_STORE_READINESS.md` describes old native implementation and commands that do not represent the current EAS-only release process. **Do not use as a current readiness checklist.**
+- `docs/archive/APP_STORE_METADATA.md` is an older beta/MVP draft with suggested profiles, simulated matchmaking and local-only storage statements. **Do not paste it into App Store Connect.**
+- `docs/archive/APP_STORE_READINESS.md` describes old native implementation and commands that do not represent the current EAS-only release process. **Do not use as a current readiness checklist.**
 - `apps/mobile/assets/README.md` previously incorrectly instructed a new EAS initialization despite the app already having a real project ID. Update it to match the existing EAS configuration and require verification of asset origin.
 - The current root README includes outdated public product-flow wording. App Store review material must describe the **exact tested iOS binary** and its companion service versions; do not claim draft features are live or available to testers until verified.
 
