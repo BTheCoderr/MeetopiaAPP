@@ -74,6 +74,10 @@ async function advance(page) {
     const button = page.getByRole('button', { name: re }).first()
     return (await button.count()) && (await button.isVisible()) && (await button.isEnabled()) ? button : null
   }
+  const agree = page.getByRole('checkbox', { name: /agree to follow these guidelines/i })
+  if ((await agree.count()) && (await agree.isVisible()) && !(await agree.isChecked())) {
+    await agree.check(); await page.getByRole('button', { name: /^I agree/ }).click(); return 'accept safety guidelines'
+  }
   for (const re of [/^Meet in the Vibe Room$/, /^Find an introduction$/]) {
     const b = await enabled(re); if (b) { await b.click(); return re.source }
   }
