@@ -181,7 +181,7 @@ export default function ConnectionsPage() {
           </div>
         </div>
 
-        {error && <div className="mb-6 rounded-xl bg-red-50 p-4 text-red-700">{error}</div>}
+        {error && <div className="mb-6 rounded-xl bg-red-500/10 p-4 text-red-300">{error}</div>}
 
         {isLoading ? (
           <div className="rounded-lg bg-paper-raised p-8 text-ink-soft ring-1 ring-line">
@@ -189,7 +189,7 @@ export default function ConnectionsPage() {
           </div>
         ) : connections.length === 0 ? (
           <div className="rounded-lg border border-dashed border-line bg-paper-raised p-10 text-center">
-            <div className="font-display text-4xl text-brand">♥</div>
+            <div className="font-display text-4xl text-signal">♥</div>
             <h2 className="font-display mt-3 text-3xl text-ink">No Connections yet</h2>
             <p className="mx-auto mt-2 max-w-md text-ink-soft">
               Talk to someone first. If you both Vibe, you will find each other here afterward.
@@ -281,7 +281,7 @@ export default function ConnectionsPage() {
                         </Link>
                         <button
                           onClick={() => void blockPerson(person)}
-                          className="inline-flex h-10 items-center rounded-md px-3 text-sm font-semibold text-danger hover:bg-paper"
+                          className="inline-flex h-10 items-center rounded-md px-3 text-sm font-semibold text-danger-text hover:bg-paper"
                         >
                           Block
                         </button>

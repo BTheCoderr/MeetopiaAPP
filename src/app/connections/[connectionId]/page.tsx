@@ -400,12 +400,12 @@ export default function ConnectionDetailPage() {
             </div>
 
             {(person.bio || person.interests.length > 0) && (
-              <div className="mt-5 rounded-2xl bg-gray-50 p-4">
-                {person.bio && <p className="text-sm leading-6 text-gray-700">{person.bio}</p>}
+              <div className="mt-5 rounded-2xl bg-night p-4">
+                {person.bio && <p className="text-sm leading-6 text-ink">{person.bio}</p>}
                 {person.interests.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {person.interests.map(interest => (
-                      <span key={interest} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-600 ring-1 ring-gray-200">
+                      <span key={interest} className="rounded-full bg-night-raised px-3 py-1 text-xs font-semibold text-ink-soft ring-1 ring-line">
                         {interest}
                       </span>
                     ))}
@@ -415,25 +415,25 @@ export default function ConnectionDetailPage() {
             )}
 
             {showSafety && (
-              <div className="mt-5 grid gap-2 rounded-2xl border border-gray-200 p-4 sm:grid-cols-3">
+              <div className="mt-5 grid gap-2 rounded-2xl border border-line p-4 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() => setShowReport(value => !value)}
-                  className="rounded-xl bg-gray-100 px-4 py-3 text-sm font-bold text-gray-800 hover:bg-gray-200"
+                  className="rounded-xl bg-night px-4 py-3 text-sm font-bold text-ink hover:bg-night"
                 >
                   Report
                 </button>
                 <button
                   type="button"
                   onClick={() => void removeConnection()}
-                  className="rounded-xl bg-gray-100 px-4 py-3 text-sm font-bold text-gray-800 hover:bg-gray-200"
+                  className="rounded-xl bg-night px-4 py-3 text-sm font-bold text-ink hover:bg-night"
                 >
                   Remove Connection
                 </button>
                 <button
                   type="button"
                   onClick={() => void blockPerson()}
-                  className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700 hover:bg-red-100"
+                  className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-bold text-red-300 hover:bg-red-500/10"
                 >
                   Block
                 </button>
@@ -441,15 +441,15 @@ export default function ConnectionDetailPage() {
             )}
 
             {showReport && (
-              <div className="mt-4 rounded-2xl border border-red-100 bg-red-50/50 p-4">
+              <div className="mt-4 rounded-2xl border border-red-400/30 bg-red-500/10 p-4">
                 {reportSent ? (
-                  <div className="text-sm font-semibold text-green-700">Report submitted. Thank you.</div>
+                  <div className="text-sm font-semibold text-success">Report submitted. Thank you.</div>
                 ) : (
                   <div className="space-y-3">
                     <select
                       value={reportReason}
                       onChange={event => setReportReason(event.target.value)}
-                      className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-line bg-night-raised px-3 py-2 text-sm"
                     >
                       {reportReasons.map(reason => <option key={reason}>{reason}</option>)}
                     </select>
@@ -458,7 +458,7 @@ export default function ConnectionDetailPage() {
                       onChange={event => setReportDetails(event.target.value)}
                       placeholder="Anything else we should know? (optional)"
                       rows={3}
-                      className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-line bg-night-raised px-3 py-2 text-sm"
                     />
                     <button
                       type="button"
@@ -479,7 +479,7 @@ export default function ConnectionDetailPage() {
             <div className="flex-1 space-y-3 overflow-y-auto bg-paper p-4 sm:p-6">
               {messages.length === 0 ? (
                 <div className="mx-auto max-w-md py-16 text-center">
-                  <div className="font-display text-4xl text-brand">♥</div>
+                  <div className="font-display text-4xl text-signal">♥</div>
                   <h2 className="font-display mt-3 text-3xl text-ink">You already broke the ice.</h2>
                   <p className="mt-2 text-sm leading-6 text-ink-soft">
                     You met live first and both chose to stay connected. Send the first message whenever you want.
@@ -515,7 +515,7 @@ export default function ConnectionDetailPage() {
             </div>
 
             <form onSubmit={sendMessage} className="border-t border-line bg-paper-raised p-3 sm:p-4">
-              {error && <div className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+              {error && <div className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</div>}
               <div className="flex items-end gap-2">
                 <textarea
                   value={draft}

@@ -77,21 +77,21 @@ export default function BlockedUsersPage() {
         </Link>
 
         <div className="mt-5">
-          <p className="text-sm text-danger">Safety</p>
+          <p className="text-sm text-danger-text">Safety</p>
           <h1 className="font-display mt-1 text-4xl tracking-[-0.03em] text-ink">Blocked users</h1>
           <p className="mt-3 text-sm leading-6 text-ink-soft">
             Blocked people will never be introduced to you again, and their saved Connection is removed.
           </p>
         </div>
 
-        {error && <div className="mt-6 rounded-md border border-danger/30 bg-white p-4 text-danger">{error}</div>}
+        {error && <div className="mt-6 rounded-md border border-danger/30 bg-night-raised p-4 text-danger-text">{error}</div>}
 
         <section className="mt-8 overflow-hidden rounded-lg bg-paper-raised ring-1 ring-line">
           {isLoading ? (
             <div className="p-8 text-ink-soft">Loading blocked users…</div>
           ) : blocks.length === 0 ? (
             <div className="p-10 text-center">
-              <div className="font-display text-3xl text-brand">✓</div>
+              <div className="font-display text-3xl text-signal">✓</div>
               <h2 className="font-display mt-3 text-3xl text-ink">Nobody blocked</h2>
               <p className="mt-2 text-sm text-ink-soft">People you block will appear here so you can manage them later.</p>
             </div>

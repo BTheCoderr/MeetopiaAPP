@@ -60,14 +60,14 @@ export default function SignUpPage() {
 
         {/* Error Message */}
         {error && (
-          <div role="alert" className="rounded-md border border-danger/30 bg-white px-4 py-3 text-sm text-danger">
+          <div role="alert" className="rounded-md border border-danger/30 bg-night-raised px-4 py-3 text-sm text-danger-text">
             {error}
           </div>
         )}
 
         {/* Success Message */}
         {success && (
-          <div className="rounded-md border border-success/30 bg-white px-4 py-3 text-sm text-success">
+          <div className="rounded-md border border-success/30 bg-night-raised px-4 py-3 text-sm text-success">
             {success}
           </div>
         )}

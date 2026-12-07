@@ -3,11 +3,11 @@
 @tailwind utilities;
 
 :root {
-  --ink: #1a1428;
-  --ink-soft: #4e4660;
-  --paper: #f3eee6;
-  --paper-raised: #fbf9f5;
-  --line: #e2d9cc;
+  --ink: #ffffff;
+  --ink-soft: #c4bdcf;
+  --paper: #121018;
+  --paper-raised: #1c1826;
+  --line: #40394c;
   --violet: #5b34d6;
   --violet-deep: #3e1fa8;
   --blue: #2c4bd6;
@@ -15,7 +15,7 @@
   --night-raised: #1c1826;
   --danger: #b42318;
   --success: #1b7a45;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
@@ -90,7 +90,7 @@ body.video-chat-active {
 }
 
 .field:focus {
-  outline: 2px solid var(--violet);
+  outline: 2px solid #baa7ff;
   outline-offset: 2px;
 }
 

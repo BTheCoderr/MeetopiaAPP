@@ -58,24 +58,24 @@ export default function ReportModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-md w-full p-6">
+      <div className="bg-night-raised rounded-lg max-w-md w-full p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-semibold text-ink">
             {reportedUserId ? 'Report User' : 'Send Feedback'}
           </h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-500"
+            className="text-ink-soft hover:text-ink-soft"
           >
             ✕
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
           {!reportedUserId && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Type
               </label>
               <div className="flex gap-4">
@@ -85,7 +85,7 @@ export default function ReportModal({
                   className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium ${
                     type === 'report'
                       ? 'bg-red-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      : 'bg-night text-ink hover:bg-night'
                   }`}
                 >
                   Report Issue
@@ -106,14 +106,14 @@ export default function ReportModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               {type === 'report' ? 'Reason for report' : 'Type of improvement'}
             </label>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Select a reason</option>
               {(type === 'report' ? reportReasons : improvementReasons).map((r) => (
@@ -123,7 +123,7 @@ export default function ReportModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Additional details
             </label>
             <textarea
@@ -131,7 +131,7 @@ export default function ReportModal({
               onChange={(e) => setDetails(e.target.value)}
               maxLength={2000}
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               placeholder="Please provide more information..."
             />
           </div>

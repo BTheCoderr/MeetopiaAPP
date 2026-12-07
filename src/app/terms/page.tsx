@@ -16,7 +16,7 @@ export default function TermsPage() {
       intro={
         <p>
           By using Meetopia, you agree to these Terms and our{' '}
-          <Link href="/community-guidelines" className="text-blue-600 hover:underline">
+          <Link href="/community-guidelines" className="text-violet-300 hover:underline">
             Community Guidelines
           </Link>
           .
@@ -78,7 +78,7 @@ export default function TermsPage() {
           body: (
             <p>
               Meetopia includes reporting, blocking, and leave controls. See our{' '}
-              <Link href="/safety" className="text-blue-600 hover:underline">
+              <Link href="/safety" className="text-violet-300 hover:underline">
                 Safety &amp; Reporting
               </Link>{' '}
               page for how reports are handled. We do not guarantee continuous monitoring of live

@@ -34,15 +34,15 @@ const SafetyGuidelines: React.FC<SafetyGuidelinesProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div className="bg-[#14141F] dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
         <div className="p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-gray-800 dark:text-white">
+            <h2 className="text-xl font-bold text-white/90 dark:text-white">
               Chat Safety Guidelines
             </h2>
             <button
               onClick={onClose}
-              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+              className="text-white/60 hover:text-white dark:text-white/45 dark:hover:text-gray-200"
               aria-label="Close"
             >
               ✕
@@ -50,13 +50,13 @@ const SafetyGuidelines: React.FC<SafetyGuidelinesProps> = ({
           </div>
 
           <div className="mb-6">
-            <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-lg mb-4">
-              <p className="text-blue-800 dark:text-blue-300 text-sm font-medium">
+            <div className="bg-violet-500/15 p-3 rounded-lg mb-4">
+              <p className="text-violet-200 text-sm font-medium">
                 Your safety is our priority. Please review these guidelines before chatting.
               </p>
             </div>
 
-            <ul className="space-y-3 text-gray-600 dark:text-gray-300">
+            <ul className="space-y-3 text-white/70 dark:text-gray-300">
               <li className="flex items-start">
                 <span className="mr-2 text-green-500">✓</span>
                 <span>Keep personal information private (name, address, phone, etc.)</span>
@@ -90,9 +90,9 @@ const SafetyGuidelines: React.FC<SafetyGuidelinesProps> = ({
                 type="checkbox"
                 checked={hasChecked}
                 onChange={() => setHasChecked(!hasChecked)}
-                className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                className="w-4 h-4 text-violet-300 rounded border-white/15 focus:ring-violet-400"
               />
-              <span className="ml-2 text-sm text-gray-600 dark:text-gray-300">
+              <span className="ml-2 text-sm text-white/70 dark:text-gray-300">
                 I have read and agree to follow these guidelines
               </span>
             </label>
@@ -102,7 +102,7 @@ const SafetyGuidelines: React.FC<SafetyGuidelinesProps> = ({
             <button
               onClick={handleAccept}
               disabled={!hasChecked}
-              className="px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white rounded-lg transition-colors"
+              className="px-4 py-2 bg-violet-500 hover:bg-violet-400 disabled:bg-gray-400 text-white rounded-lg transition-colors"
             >
               Continue to Chat
             </button>
