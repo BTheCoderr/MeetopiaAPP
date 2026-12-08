@@ -38,3 +38,6 @@ AccountMatchQueue replaces fixed fixture membership with server-signed session-b
 
 ## Browser-compatible private admission
 The local-only account-room Worker integrates authenticated queue and guarded rooms. An authorized HTTP request issues a random 256-bit ticket, stores only its hash, expires within 15 seconds and rotates the previous unused ticket. WebSocket uses the fixed protocol plus one opaque ticket subprotocol (not a URL or account token); only the fixed protocol is negotiated. Admission consumes the ticket once after fresh pair checks. The local Worker denies unapproved Origins and remains inaccessible publicly. Actual staging deployment and app transport integration are not yet enabled.
+
+## Platform transport adapters
+Shared EdgeTransport uses existing session token APIs, authenticated HTTP matchmaking, single-use admission tickets in subprotocols, consent + authorization lease gates, token renewal, and immediate media teardown. The web/native factories refuse production and require explicit staging flags; neither is called by current shipped screens. A staging pilot screen and actual device tests are still required. No production fallback or silent provider switch.
