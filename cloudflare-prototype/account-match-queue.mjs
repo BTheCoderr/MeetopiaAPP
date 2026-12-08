@@ -8,6 +8,8 @@ const sameSession=(a,b)=>Boolean(a&&b&&a.id===b.id&&a.accountVersion===b.account
 const denied=()=>({code:"not_available"});
 const initial=()=>({rev:0,queue:emptyQueue(),identities:[],grants:[]});
 const MAX_ACTIVE=20;
+const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+const digest=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
 export class AccountMatchQueue extends DurableObject {
  fetcher=(url,init)=>this.env.EDGE_TEST_ACCOUNT_API.fetch(url,init);
  #enabled(){return this.env.EDGE_ROOM_MODE==="local-test"&&!!this.env.EDGE_TEST_ACCOUNT_API;}
@@ -107,6 +109,34 @@ export class AccountMatchQueue extends DurableObject {
   const lease=await authorizeEdgePair(i,other,this.env,{fetcher:this.fetcher});
   if(!leaseValid(lease)||g.admissionExpiresAt<=Date.now())return denied();
   const next={...s,grants:s.grants.map(x=>x.id===g.id?{...x,claimed:[...x.claimed,i.id]}:x)};
+  if(!await this.#commit(next))return {code:"retry"};
+  return {code:"admitted",role:g.identities[0].id===i.id?"alpha":"beta",expires:g.expiresAt,identity:i};
+ }
+ // A browser cannot set an Authorization header on a WebSocket. Issue a
+ // short-lived, one-use opaque ticket through the authenticated HTTP API.
+ async issueTicket(token,roomId){
+  const i=await this.#identity(token);if(!i)return denied();
+  const s=this.#read(),g=s.grants.find(g=>g.id===roomId&&g.identities.some(x=>sameSession(x,i)));
+  if(!g||g.admissionExpiresAt<=Date.now()||g.claimed.includes(i.id))return denied();
+  const other=g.identities.find(x=>x.id!==i.id);
+  const lease=await authorizeEdgePair(i,other,this.env,{fetcher:this.fetcher});
+  if(!leaseValid(lease)||g.admissionExpiresAt<=Date.now())return denied();
+  const ticket=hex(crypto.getRandomValues(new Uint8Array(32))),hash=await digest(ticket);
+  const expiresAt=Math.min(Date.now()+15000,g.admissionExpiresAt,i.expiresAt,lease.validUntil);
+  if(expiresAt<=Date.now())return denied();
+  const next={...s,grants:s.grants.map(x=>x.id===g.id?{...x,tickets:[...(x.tickets??[]).filter(t=>t.identity.id!==i.id&&t.expiresAt>Date.now()),{hash,identity:i,expiresAt}]}:x)};
+  if(!await this.#commit(next))return {code:"retry"};
+  return {code:"ticket",ticket,expiresAt};
+ }
+ async redeemTicket(ticket,roomId){
+  if(!this.#enabled()||typeof ticket!=="string"||!/^[0-9a-f]{64}$/.test(ticket))return denied();
+  const hash=await digest(ticket),s=this.#read(),g=s.grants.find(g=>g.id===roomId);
+  const t=g?.tickets?.find(t=>t.hash===hash);
+  if(!g||!t||t.expiresAt<=Date.now()||g.admissionExpiresAt<=Date.now()||g.claimed.includes(t.identity.id)||!g.identities.some(i=>sameSession(i,t.identity)))return denied();
+  const i=t.identity,other=g.identities.find(x=>x.id!==i.id);
+  const lease=await authorizeEdgePair(i,other,this.env,{fetcher:this.fetcher});
+  if(!leaseValid(lease)||t.expiresAt<=Date.now()||g.admissionExpiresAt<=Date.now())return denied();
+  const next={...s,grants:s.grants.map(x=>x.id===g.id?{...x,claimed:[...x.claimed,i.id],tickets:(x.tickets??[]).filter(t=>t.identity.id!==i.id)}:x)};
   if(!await this.#commit(next))return {code:"retry"};
   return {code:"admitted",role:g.identities[0].id===i.id?"alpha":"beta",expires:g.expiresAt,identity:i};
  }

@@ -8,15 +8,21 @@ export class GuardedRoom extends DurableObject {
  state(s){return s.deserializeAttachment();}
  send(s,m){try{s.send(JSON.stringify(m));}catch{this.revoke("transport-error");}}
  fetcher=(url,init)=>this.env.EDGE_TEST_ACCOUNT_API.fetch(url,init);
+ socketHeaders(){return {};}
+ async admission(req,partition,roomId){
+  const token=req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);
+  if(!identity||!await edgeAccountState(identity,undefined,this.env,this.fetcher))return {};
+  const grant=await this.env.MATCH_QUEUE.getByName(partition).claimRoom(identity.id,roomId);
+  return {identity,grant};
+ }
+ queueAllowed(s){return this.env.MATCH_QUEUE.getByName(s.partition).roomAllowed(s.identity.id,s.roomId);}
  async fetch(req){
   if(this.env.EDGE_ROOM_MODE!=="local-test"||!this.env.EDGE_TEST_ACCOUNT_API||req.headers.get("Upgrade")!=="websocket")return new Response(null,{status:403});
   const u=new URL(req.url),partition=u.searchParams.get("partition"),roomId=u.searchParams.get("room");
   if(!partition||!roomId||this.env.GUARDED_ROOM.idFromName(partition+":"+roomId).toString()!==this.ctx.id.toString()||this.ctx.storage.kv.get("closed"))return new Response(null,{status:403});
-  const token=req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
-  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);
-  if(!identity)return Response.json({code:"invalid_token"},{status:403});
-  if(!await edgeAccountState(identity,undefined,this.env,this.fetcher))return Response.json({code:"account_denied"},{status:403});
-  const grant=await this.env.MATCH_QUEUE.getByName(partition).claimRoom(identity.id,roomId);
+  const {identity,grant}=await this.admission(req,partition,roomId);
+  if(!identity||!grant)return Response.json({code:"admission_denied"},{status:403});
   if(grant.code!=="admitted"||grant.expires<=Date.now()||identity.expiresAt<=Date.now()||this.ctx.storage.kv.get("closed"))return Response.json({code:"room_denied"},{status:403});
   const active=this.sockets();
   if(active.length>=2||active.some(s=>this.state(s).role===grant.role))return new Response(null,{status:409});
@@ -25,7 +31,7 @@ export class GuardedRoom extends DurableObject {
   ws.serializeAttachment({identity,partition,roomId,role:grant.role,accepted:false,roomExpires:grant.expires,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
   this.send(ws,{type:"waiting"});
   await this.recheck();
-  return new Response(null,{status:101,webSocket:p[0]});
+  return new Response(null,{status:101,webSocket:p[0],headers:this.socketHeaders()});
  }
  revoke(reason){
   this.ctx.storage.kv.put("closed",true);
@@ -45,7 +51,7 @@ export class GuardedRoom extends DurableObject {
   const epoch=(this.ctx.storage.kv.get("checkEpoch")??0)+1;
   this.ctx.storage.kv.put("checkEpoch",epoch);
   try{
-  const queues=await Promise.all(states.map(s=>this.env.MATCH_QUEUE.getByName(s.partition).roomAllowed(s.identity.id,s.roomId)));
+  const queues=await Promise.all(states.map(s=>this.queueAllowed(s)));
   let lease={allowed:false};
   if(queues.every(Boolean)){
    if(states.length===2)lease=await authorizeEdgePair(states[0].identity,states[1].identity,this.env,{fetcher:this.fetcher});
@@ -104,4 +110,16 @@ export class GuardedRoom extends DurableObject {
  }
  async webSocketClose(){this.revoke("peer-left");await this.ctx.storage.deleteAlarm();}
  async webSocketError(){this.revoke("transport-error");await this.ctx.storage.deleteAlarm();}
+}
+
+export class AccountGuardedRoom extends GuardedRoom {
+ socketHeaders(){return {"Sec-WebSocket-Protocol":"meetopia-edge-v1"};}
+ async admission(req,partition,roomId){
+  if(partition!=="staging-pilot")return {};
+  const protocols=(req.headers.get("Sec-WebSocket-Protocol")??"").split(",").map(x=>x.trim());
+  if(protocols.length!==2||protocols[0]!=="meetopia-edge-v1"||!/^ticket\.[0-9a-f]{64}$/.test(protocols[1]))return {};
+  const grant=await this.env.ACCOUNT_QUEUE.getByName(partition).redeemTicket(protocols[1].slice(7),roomId);
+  return {identity:grant.identity,grant};
+ }
+ queueAllowed(s){return this.env.ACCOUNT_QUEUE.getByName(s.partition).roomAllowed(s.identity,s.roomId);}
 }
