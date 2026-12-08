@@ -93,74 +93,19 @@ async function readRecentReports(limit = 50) {
   return readRecentReportsJsonl(limit);
 }
 
-function profileSummary(profile) {
-  if (!profile || typeof profile !== 'object') return '(none)';
-  const parts = [profile.name, profile.age, profile.city, profile.intent].filter(Boolean);
-  return parts.length ? parts.join(', ') : JSON.stringify(profile);
-}
+const { sendReportAlert, reportEmailConfig } = require('./reportEmail');
 
 async function notifyReportEmail(record) {
-  // Never send notifications to real recipients from staging test reports.
-  if (process.env.MEETOPIA_DEPLOY_ENV === 'staging') return;
-  const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.REPORT_NOTIFY_EMAIL;
-  const from = process.env.REPORT_FROM_EMAIL || 'Meetopia Reports <onboarding@resend.dev>';
-
-  if (!apiKey || !to) {
-    console.log('[Reports] email skipped (set RESEND_API_KEY and REPORT_NOTIFY_EMAIL)');
-    return;
-  }
-
-  const storage = supabaseConfigured() ? 'Supabase (primary)' : 'JSONL fallback only';
-
-  const body = [
-    `New Meetopia report: ${record.category}`,
-    '',
-    `Report ID: ${record.id}`,
-    `Storage: ${storage}`,
-    `Time: ${new Date(record.timestamp).toISOString()}`,
-    `Session: ${record.sessionId || '(unknown)'}`,
-    '',
-    `Reporter socket: ${record.reporterSocketId}`,
-    `Reporter profile: ${profileSummary(record.reporterProfile)}`,
-    '',
-    `Reported socket: ${record.reportedSocketId}`,
-    `Reported profile: ${profileSummary(record.reportedProfile)}`,
-    '',
-    'Review: Supabase table mobile_reports, or GET /admin/reports',
-    'Process: https://meetopia-live.netlify.app/safety',
-  ].join('\n');
-
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: `[Meetopia] Report: ${record.category}`,
-        text: body,
-      }),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      console.error('[Reports] email failed', res.status, errText);
-      return;
-    }
-    console.log('[Reports] email sent to', to);
-  } catch (err) {
-    console.error('[Reports] email error', err);
-  }
+  const config = reportEmailConfig();
+  if (!config) return;
+  const ok = await sendReportAlert(config, record.id, supabaseConfigured());
+  if (!ok) console.warn('[Reports] alert delivery not confirmed');
 }
 
 function getReportBackendStatus() {
   return {
     supabase: supabaseConfigured(),
-    email: Boolean(process.env.RESEND_API_KEY && process.env.REPORT_NOTIFY_EMAIL),
+    email: Boolean(reportEmailConfig()),
     jsonlFallback: true,
   };
 }
