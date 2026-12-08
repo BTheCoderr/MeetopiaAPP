@@ -75,7 +75,7 @@ jobs:
       - name: Verify paired relays, consent introductions and Vibe Room sessions
         run: cd server && node --test activePeerRelay.test.cjs consentIntroductions.test.cjs vibeRoomSessions.test.cjs
       - name: Verify shared content policy
-        run: node --test server/contentPolicy.test.cjs
+        run: node --test server/contentPolicy.test.cjs server/reportEmail.test.cjs
       - name: Verify web production dependency audit
         run: npm audit --omit=dev --audit-level=high
       - name: Verify signaling production dependency audit
