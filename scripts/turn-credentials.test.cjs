@@ -31,7 +31,8 @@ const staticEnv = { TURN_URLS: 'turn:relay.example.invalid:3478,turn:relay.examp
 test('static fallback is used only when no shared secret is configured', () => {
   const result = issueTurnCredentials('user', staticEnv, 1800000000000)
   assert.equal(result.mode, 'static')
-  assert.deepEqual(result.iceServers, [{ urls: staticEnv.TURN_URLS.split(','), username: '000000000000', credential: 'ci-only-static+value/=' }])
+  // Compare as JSON: objects built inside the vm context have a different prototype.
+  assert.equal(JSON.stringify(result.iceServers), JSON.stringify([{ urls: staticEnv.TURN_URLS.split(','), username: '000000000000', credential: 'ci-only-static+value/=' }]))
   assert.equal(issueTurnCredentials('user', { ...env, ...staticEnv }, 1800000000000).mode, 'temporary')
 })
 test('static fallback fails closed on missing, malformed or unsafe values', () => {
