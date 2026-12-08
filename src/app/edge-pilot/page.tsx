@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { createWebEdgePilot } from '@/lib/edgeClient'
+import VibeRounds from '@/components/video-chat/VibeRounds'
 import { getIceConfiguration } from '@/lib/iceServers'
 import { createEdgePilot, type PilotState } from '../../../shared/edgePilot'
 
@@ -42,12 +43,14 @@ export default function EdgePilotPage() {
   },[])
   return <main className="min-h-screen bg-slate-950 text-white p-6"><div className="mx-auto max-w-3xl space-y-5">
     <p className="text-sm text-violet-300">MEETOPIA · STAGING ONLY</p><h1 className="text-3xl font-semibold">Edge video pilot</h1>
-    <p className="text-sm text-slate-300">Controlled test accounts only. No public matchmaking, chat, Vibe activities or saved Connections. Relay-only connectivity test; approved TURN configuration required.</p>
+    <p className="text-sm text-slate-300">Controlled test accounts only. No public matchmaking, chat or saved Connections. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</p>
     <p role="status">{state.message}</p>
     {enabled&&state.phase==='idle'&&themes.map(([id,label])=><button key={id} className="rounded-lg bg-violet-700 p-3 mr-2" onClick={()=>void controller.current?.start(id)}>{label}</button>)}
     {state.phase==='offered'&&state.invitation&&<div className="space-y-3"><p>Shared interests: {state.invitation.sharedInterests.join(', ')}</p><button disabled={state.invitation.accepted} onClick={()=>void controller.current?.answer(true)} className="rounded bg-violet-700 p-3">{state.invitation.accepted?'Accepted':'Accept introduction'}</button><button onClick={()=>void controller.current?.answer(false)} className="ml-3 p-3">Decline</button></div>}
     {state.phase==='introduced'&&<button className="rounded bg-violet-700 p-3" onClick={()=>controller.current?.confirm()}>Start video when both agree</button>}
     <div className="grid grid-cols-2 gap-3"><video ref={local} muted autoPlay playsInline className="bg-black w-full aspect-video rounded"/><video ref={remote} autoPlay playsInline className="bg-black w-full aspect-video rounded"/></div>
+    {state.vibe&&<VibeRounds room={state.vibe} roomError={state.vibeError} onAnswer={choice=>controller.current?.answerVibe(choice)} onNext={()=>controller.current?.nextVibe()} onContribute={choice=>controller.current?.contributeVibe(choice)} onApprove={()=>controller.current?.approveVibe()}/>}
+    {state.vibe?.completed&&<p>Both participants approved the shared creation. Saving Connections is not enabled in this pilot.</p>}
     {enabled&&state.phase!=='ended'&&<button className="rounded border p-3" onClick={()=>controller.current?.leave()}>End pilot</button>}
     <a className="block underline" href="/sessions">Return to regular Meetopia</a>
   </div></main>

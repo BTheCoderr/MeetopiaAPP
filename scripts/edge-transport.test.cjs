@@ -14,14 +14,14 @@ test('transport hides credentials from URL, requires consent and a lease, and cl
  const room=await client.openRoom(id,{getPeer:()=>({close:()=>events.push('peer')}),getStreams:()=>[{getTracks:()=>[{stop:()=>events.push('track')}]}],onEvent:e=>events.push(e.type),onTerminated:r=>events.push(r)});
  try {
  socket.readyState=1;socket.onopen();
- assert.equal(room.accept(),false);assert.equal(room.sendSignal('offer',{}),false);
+ assert.equal(room.sendVibe('vibe-room-next'),false);assert.equal(room.accept(),false);assert.equal(room.sendSignal('offer',{}),false);
  const emit=m=>socket.onmessage({data:JSON.stringify(m)});
  emit({type:'authorization-lease',validForMs:15000});emit({type:'introduction'});
  assert.equal(room.accept(),true);assert.equal(room.sendSignal('offer',{}),false);
- emit({type:'consented'});assert.equal(room.sendSignal('offer',{sdp:'synthetic'}),true);
- emit({type:'account-restricted'});assert.equal(room.sendSignal('ice',{}),false);
+ emit({type:'consented'});assert.equal(room.sendSignal('offer',{sdp:'synthetic'}),true);assert.equal(room.sendVibe('vibe-room-answer',{choice:'explore'}),true);assert.equal(frames.at(-1).sessionId,id);
+ emit({type:'account-restricted'});assert.equal(room.sendSignal('ice',{}),false);assert.equal(room.sendVibe('vibe-room-next'),false);
  assert.deepEqual(events.slice(-4),['peer','track','socket','account-restricted']);
- assert.deepEqual(frames.map(f=>f.type),['accept','offer']);
+ assert.deepEqual(frames.map(f=>f.type),['accept','offer','vibe-room-answer']);
  assert.equal(sent[0].op,'ticket');
  }finally{room.dispose()}
 });

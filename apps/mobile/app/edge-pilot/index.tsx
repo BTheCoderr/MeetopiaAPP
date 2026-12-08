@@ -3,6 +3,7 @@ import { AppState, View, Text, Pressable, ScrollView, StyleSheet, Platform } fro
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { createMobileEdgePilot } from '@/lib/edgeClient'
+import VibeRounds from '@/components/video/VibeRounds'
 import { getIceConfiguration } from '@/lib/iceServers'
 import { MediaStream, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, RTCView, mediaDevices } from '@/lib/webrtc'
 import { createEdgePilot, type PilotState } from '../../../../shared/edgePilot'
@@ -76,15 +77,16 @@ export default function EdgePilotScreen() {
  },[])
  return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
   <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
-  <Text style={styles.note}>Controlled test accounts only. No chat, activities or saved Connections. Relay-only connectivity test; approved TURN configuration required.</Text>
+  <Text style={styles.note}>Controlled test accounts only. No chat or saved Connections. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</Text>
   <Text accessibilityLiveRegion="polite" style={styles.text}>{state.message}</Text>
   {enabled&&state.phase==='idle'&&themes.map(([id,label])=><View key={id}><PilotButton label={label} onPress={()=>void controller.current?.start(id)}/></View>)}
   {state.phase==='offered'&&state.invitation&&<><Text style={styles.text}>{state.invitation.sharedInterests.join(', ')}</Text><PilotButton label={state.invitation.accepted?'Accepted':'Accept introduction'} onPress={()=>void controller.current?.answer(true)} disabled={state.invitation.accepted}/><PilotButton label="Decline" onPress={()=>void controller.current?.answer(false)}/></>}
   {state.phase==='introduced'&&<PilotButton label="Start video when both agree" onPress={()=>controller.current?.confirm()}/>}
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
   {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
+  {state.vibe?.completed&&<Text style={styles.text}>Both approved the shared creation. Saving Connections is not enabled in this pilot.</Text>}
   {enabled&&state.phase!=='ended'&&<PilotButton label="End pilot" onPress={()=>controller.current?.leave()}/>}
   <PilotButton label="Return to regular Meetopia" onPress={()=>router.replace('/sessions')}/>
- </ScrollView></SafeAreaView>
+ </ScrollView>{state.vibe&&<VibeRounds room={state.vibe} roomError={state.vibeError} onAnswer={choice=>controller.current?.answerVibe(choice)} onNext={()=>controller.current?.nextVibe()} onContribute={choice=>controller.current?.contributeVibe(choice)} onApprove={()=>controller.current?.approveVibe()}/>}</SafeAreaView>
 }
 const styles=StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:20,gap:14},title:{fontSize:28,fontWeight:'700',color:colors.textPrimary},note:{color:colors.textSecondary,fontSize:13},text:{color:colors.textPrimary,fontSize:16},button:{backgroundColor:colors.brandPurple,padding:14,borderRadius:12},video:{height:220,width:'100%',backgroundColor:'#000'}})
