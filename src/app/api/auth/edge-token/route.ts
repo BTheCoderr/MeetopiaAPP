@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth/session'
 import { parseChemistryPassport } from '@/lib/chemistryPassport'
-import { edgeSecret, bindEdgeSession, issueEdgeToken } from '@/lib/edgeAuth'
+import { edgeSecret, bindEdgeSession, issueEdgeToken, edgeAccountAllowlisted } from '@/lib/edgeAuth'
 const headers = { 'Cache-Control': 'no-store' }
 
 export async function GET(request: NextRequest) {
@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     const id = request.cookies.get('meetopia_session')?.value
     const session = id ? await getSession(id) : null
     if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401, headers })
+    if (!edgeAccountAllowlisted(session.userId)) return NextResponse.json({ error: 'Video unavailable' }, { status: 403, headers })
     const user = await prisma.user.findUnique({ where: { id: session.userId }, select: {
       id: true, moderationStatus: true, moderationVersion: true, adultConfirmedAt: true,
       chemistryIntent: true, chemistryStyle: true, chemistryInterests: true,
