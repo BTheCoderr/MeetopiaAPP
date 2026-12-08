@@ -150,6 +150,7 @@ async function main() {
       log.push(`MEDIA ${tag}: peerConnected=${m.connected} maxDecodedVideoWidth=${m.remoteVideo} states=${[...new Set(m.states)].join('>') || 'none'}`)
     }
     log.push(`MEDIA RESULT: ${media.A.connected && media.B.connected ? 'PASS both browsers reached a connected WebRTC peer connection' : 'NOT CONFIRMED'}`)
+    for (const line of log.filter(l => l.startsWith('MEDIA'))) console.log(line)
     await capture(a, 'flow-a-final')
     await capture(b, 'flow-b-final')
     await visit(a, '/connections', 'after-connections')
