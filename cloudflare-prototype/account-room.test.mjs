@@ -7,7 +7,7 @@ test("browser-style ticket admission through account matchmaking and private Web
  const secret=randomBytes(32).toString("hex"),sessions=Object.fromEntries(["alpha","beta","outsider"].map(id=>[id,randomBytes(32).toString("base64url")]));
  const passport={intent:"dating",style:"balanced",interests:["music","books"]},origin="https://staging.example.test";
  let blocked=false;
- const mf=new Miniflare({modules:true,scriptPath:fileURLToPath(new URL("./account-room-worker.mjs",import.meta.url)),compatibilityDate:"2026-07-30",cf:false,bindings:{EDGE_ROOM_MODE:"local-test",EDGE_AUTH_MODE:"staging",EDGE_AUTH_SECRET:secret,EDGE_ACCOUNT_API_ORIGIN:origin,EDGE_ALLOWED_STAGING_ORIGIN:origin},durableObjects:{ACCOUNT_QUEUE:{className:"AccountMatchQueue",useSQLite:true},GUARDED_ROOM:{className:"AccountGuardedRoom",useSQLite:true}},serviceBindings:{EDGE_TEST_ACCOUNT_API:async req=>{
+ const mf=new Miniflare({modules:true,scriptPath:fileURLToPath(new URL("./account-room-worker.mjs",import.meta.url)),compatibilityDate:"2026-07-30",cf:false,bindings:{EDGE_ROOM_MODE:"local-test",EDGE_VIBE_ENABLED:"true",EDGE_AUTH_MODE:"staging",EDGE_AUTH_SECRET:secret,EDGE_ACCOUNT_API_ORIGIN:origin,EDGE_ALLOWED_STAGING_ORIGIN:origin},durableObjects:{ACCOUNT_QUEUE:{className:"AccountMatchQueue",useSQLite:true},GUARDED_ROOM:{className:"AccountGuardedRoom",useSQLite:true}},serviceBindings:{EDGE_TEST_ACCOUNT_API:async req=>{
  const p=await req.json();return Response.json({active:req.headers.get("Authorization")==="Bearer "+secret&&sessions[p.userId]===p.sessionBinding&&p.version===3&&!(blocked&&p.peerId),passport,sessionExpiresAt:Date.now()+600000});
  }}});
  const sockets=[];t.after(async()=>{for(const s of sockets){try{s.close()}catch{}}await mf.dispose()});
@@ -34,6 +34,10 @@ test("browser-style ticket admission through account matchmaking and private Web
  A.send(offer);await until(()=>A.messages.some(m=>m.code==="not_allowed"));
  A.send({type:"accept"});B.send({type:"accept"});await until(()=>A.messages.some(m=>m.type==="consented"));
  A.send(offer);await until(()=>B.messages.some(m=>m.type==="offer"));
+ await until(()=>A.messages.some(m=>m.type==="vibe-room-state")&&B.messages.some(m=>m.type==="vibe-room-state"));
+ A.send({type:"vibe-room-next",sessionId:inv});B.send({type:"vibe-room-next",sessionId:inv});await until(()=>A.messages.some(m=>m.type==="vibe-room-state"&&m.payload.index===1));
+ A.send({type:"vibe-room-answer",sessionId:inv,choice:"explore"});await until(()=>A.messages.some(m=>m.type==="vibe-room-state"&&m.payload.myChoice==="explore"));assert.ok(!B.messages.some(m=>m.type==="vibe-room-state"&&m.payload.reveal));
+ B.send({type:"vibe-room-answer",sessionId:inv,choice:"cozy"});await until(()=>B.messages.some(m=>m.type==="vibe-room-state"&&m.payload.revealed));
  blocked=true;await until(()=>A.closed===1008&&B.closed===1008,25000);
  t.diagnostic("PASS browser subprotocol ticket rotation and replay rejection, authenticated consent, signaling, live block revocation");
 });

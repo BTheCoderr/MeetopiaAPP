@@ -1,3 +1,4 @@
+import {startVibe,applyVibe,vibeSnapshot} from "./vibe-state.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { accountMode, accountFetch, localMode } from "./pilot-config.mjs";
 import { verifyEdgeToken, edgeAccountState, authorizeEdgePair, refreshEdgeIdentity, leaseValid } from "./account-auth.mjs";
@@ -30,7 +31,7 @@ export class GuardedRoom extends DurableObject {
   if(active.length>=2||active.some(s=>this.state(s).role===grant.role))return new Response(null,{status:409});
   const p=new WebSocketPair(),ws=p[1],now=Date.now();
   this.ctx.acceptWebSocket(ws);
-  ws.serializeAttachment({identity,partition,roomId,role:grant.role,accepted:false,roomExpires:grant.expires,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
+  ws.serializeAttachment({identity,partition,roomId,role:grant.role,themeId:grant.themeId,accepted:false,roomExpires:grant.expires,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
   this.send(ws,{type:"waiting"});
   await this.recheck();
   return new Response(null,{status:101,webSocket:p[0],headers:this.socketHeaders()});
@@ -38,6 +39,7 @@ export class GuardedRoom extends DurableObject {
  revoke(reason){
   this.ctx.storage.kv.put("closed",true);
   this.ctx.storage.kv.delete("lease");
+  this.ctx.storage.kv.delete("vibe");
   for(const s of this.sockets()){
    s.serializeAttachment({...this.state(s),expires:0,accepted:false});
    try{s.send(JSON.stringify({type:"account-restricted",reason}));s.close(1008,"access ended");}catch{}
@@ -104,12 +106,26 @@ export class GuardedRoom extends DurableObject {
   const peer=this.sockets().find(s=>s!==ws),ps=peer?this.state(peer):null;
   if(m.type==="accept"&&ps){
    const accepted={...next,accepted:true};ws.serializeAttachment(accepted);
-   if(canRelay(accepted,ps,now)){this.send(ws,{type:"consented",offerer:accepted.role==="alpha"});this.send(peer,{type:"consented",offerer:ps.role==="alpha"});}
+   if(canRelay(accepted,ps,now)){
+    if(next.accepted)return;
+    this.send(ws,{type:"consented",offerer:accepted.role==="alpha"});this.send(peer,{type:"consented",offerer:ps.role==="alpha"});
+    if(this.env.EDGE_VIBE_ENABLED==="true"&&accepted.themeId===ps.themeId){
+     const vibe=startVibe(accepted.roomId,accepted.themeId);
+     if(vibe){this.ctx.storage.kv.put("vibe",vibe);this.broadcastVibe(vibe);}
+    }
+   }
    return;
+  }
+  if(typeof m.type==="string"&&m.type.startsWith("vibe-room-")){
+   if(this.env.EDGE_VIBE_ENABLED!=="true"||!canRelay(next,ps,now))return this.send(ws,{type:"error",code:"not_allowed"});
+   const updated=applyVibe(this.ctx.storage.kv.get("vibe"),next.role,m);
+   if(!updated)return this.send(ws,{type:"error",code:"invalid_vibe_action"});
+   this.ctx.storage.kv.put("vibe",updated);this.broadcastVibe(updated);return;
   }
   if(validSignal(m)&&canRelay(next,ps,now))return this.send(peer,{type:m.type,payload:m.payload});
   this.send(ws,{type:"error",code:"not_allowed"});
  }
+ broadcastVibe(vibe){for(const s of this.sockets())this.send(s,{type:"vibe-room-state",payload:vibeSnapshot(vibe,this.state(s).role)});}
  async webSocketClose(){this.revoke("peer-left");await this.ctx.storage.deleteAlarm();}
  async webSocketError(){this.revoke("transport-error");await this.ctx.storage.deleteAlarm();}
 }

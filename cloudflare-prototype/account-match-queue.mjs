@@ -89,7 +89,7 @@ export class AccountMatchQueue extends DurableObject {
   const updated={...s,queue:next.queue,identities};
   if(next.result.code==="approved"){
    const now=Date.now();
-   updated.grants=[...s.grants,{id:inv.id,identities:inv.members.map(id=>identities.find(x=>x.id===id)),admissionExpiresAt:now+30000,expiresAt:now+600000,claimed:[]}];
+   updated.grants=[...s.grants,{id:inv.id,themeId:inv.themeId,identities:inv.members.map(id=>identities.find(x=>x.id===id)),admissionExpiresAt:now+30000,expiresAt:now+600000,claimed:[]}];
   }
   if(!await this.#commit(updated))return {code:"retry"};
   return next.result.code==="approved"?{code:"approved",roomId:inv.id}: {code:next.result.code};
@@ -111,7 +111,7 @@ export class AccountMatchQueue extends DurableObject {
   if(!leaseValid(lease)||g.admissionExpiresAt<=Date.now())return denied();
   const next={...s,grants:s.grants.map(x=>x.id===g.id?{...x,claimed:[...x.claimed,i.id]}:x)};
   if(!await this.#commit(next))return {code:"retry"};
-  return {code:"admitted",role:g.identities[0].id===i.id?"alpha":"beta",expires:g.expiresAt,identity:i};
+  return {code:"admitted",role:g.identities[0].id===i.id?"alpha":"beta",expires:g.expiresAt,themeId:g.themeId,identity:i};
  }
  // A browser cannot set an Authorization header on a WebSocket. Issue a
  // short-lived, one-use opaque ticket through the authenticated HTTP API.
@@ -139,7 +139,7 @@ export class AccountMatchQueue extends DurableObject {
   if(!leaseValid(lease)||t.expiresAt<=Date.now()||g.admissionExpiresAt<=Date.now())return denied();
   const next={...s,grants:s.grants.map(x=>x.id===g.id?{...x,claimed:[...x.claimed,i.id],tickets:(x.tickets??[]).filter(t=>t.identity.id!==i.id)}:x)};
   if(!await this.#commit(next))return {code:"retry"};
-  return {code:"admitted",role:g.identities[0].id===i.id?"alpha":"beta",expires:g.expiresAt,identity:i};
+  return {code:"admitted",role:g.identities[0].id===i.id?"alpha":"beta",expires:g.expiresAt,themeId:g.themeId,identity:i};
  }
  async roomAllowed(identity,roomId){
   if(!this.#enabled())return false;
