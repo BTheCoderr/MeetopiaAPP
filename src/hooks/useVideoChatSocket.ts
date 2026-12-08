@@ -78,6 +78,7 @@ export function useVideoChatSocket({
   const [callStatus, setCallStatus] = useState<string | null>(null)
   const [introduction, setIntroduction] = useState<IntroductionState | null>(null)
   const [room, setRoom] = useState<VibeRoomState | null>(null)
+  const [roomError, setRoomError] = useState<string | null>(null)
 
   const socketRef = useRef<Socket | null>(null)
   const currentPeerRef = useRef<string | null>(null)
@@ -113,6 +114,7 @@ export function useVideoChatSocket({
     setCallStatus(null)
     setIntroduction(null)
     setRoom(null)
+    setRoomError(null)
     restartConnection()
   }, [restartConnection])
 
@@ -260,10 +262,10 @@ export function useVideoChatSocket({
       newSocket.on('introduction-expired', ended)
       newSocket.on('introduction-cancelled', ended)
       newSocket.on('introduction-approved', () => { setIntroduction(null); setError(null) })
-      newSocket.on('vibe-room-state', (next: VibeRoomState) => setRoom(next))
-      newSocket.on('vibe-room-ended', () => setRoom(null))
+      newSocket.on('vibe-room-state', (next: VibeRoomState) => { setRoom(next); setRoomError(null) })
+      newSocket.on('vibe-room-ended', () => { setRoom(null); setRoomError(null) })
       newSocket.on('vibe-room-error', ({ message }: { message?: string }) => {
-        setError(message || 'Unable to advance the Vibe Room.')
+        setRoomError(message || 'Unable to advance the Vibe Room.')
       })
 
       newSocket.on(
@@ -880,6 +882,7 @@ export function useVideoChatSocket({
     isSocketConnected,
     introduction,
     room,
+    roomError,
     answerRound,
     nextRound,
     contribute,
