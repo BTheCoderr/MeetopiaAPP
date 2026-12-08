@@ -34,7 +34,7 @@ function comparePassports(a, b) {
  * No WebRTC authorization is granted here. Only onApproved may call pairUsers,
  * after both authenticated sockets explicitly accept the same live invitation.
  */
-function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, now = Date.now }) {
+function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, searchTtlMs = 90000, now = Date.now }) {
   const waiting = new Map()
   const pending = new Map()
   const bySocket = new Map()
@@ -53,8 +53,14 @@ function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, n
     return true
   }
 
-  function cancel(socketId) {
+  function removeWaiting(socketId) {
+    const entry = waiting.get(socketId)
+    if (entry) clearTimeout(entry.timer)
     waiting.delete(socketId)
+  }
+
+  function cancel(socketId) {
+    removeWaiting(socketId)
     const id = bySocket.get(socketId), invite = id && pending.get(id)
     if (invite) resolve(invite, 'introduction-cancelled', 'A participant left the introduction.')
   }
@@ -74,6 +80,11 @@ function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, n
       socket.emit('match-error', { code: 'PASSPORT_REQUIRED', message: 'Complete your Chemistry Passport before meeting someone.' })
       return false
     }
+    // One search per authenticated account; do not silently queue duplicate tabs.
+    if ([...waiting.values()].some(entry => entry.socket.connected && entry.socket.data.userId === socket.data.userId) || [...pending.values()].some(invite => [invite.a, invite.b].some(peer => peer.connected && peer.data.userId === socket.data.userId))) {
+      socket.emit('match-error', { code: 'ACCOUNT_ALREADY_SEARCHING', message: 'Your account is already searching in another window or device. Stop that search, or use a different account for testing.' })
+      return false
+    }
     let best = null
     for (const entry of waiting.values()) {
       const candidate = entry.socket
@@ -84,12 +95,19 @@ function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, n
       if (!best || comparison.score > best.comparison.score) best = { candidate, comparison }
     }
     if (!best) {
-      waiting.set(socket.id, { socket, themeId: theme.id })
+      const entry = { socket, themeId: theme.id, timer: null }
+      entry.timer = setTimeout(() => {
+        if (waiting.get(socket.id) !== entry) return
+        removeWaiting(socket.id)
+        if (socket.connected) socket.emit('match-error', { code: 'SEARCH_TIMEOUT', message: 'No compatible member is available in this Vibe Session right now. Try again or choose another session.' })
+      }, searchTtlMs)
+      entry.timer.unref?.()
+      waiting.set(socket.id, entry)
       socket.emit('introduction-searching', { themeId: theme.id, themeTitle: theme.title, message: 'Looking for someone who chose this Vibe Session.' })
       return true
     }
     const candidate = best.candidate
-    waiting.delete(candidate.id)
+    removeWaiting(candidate.id)
     const id = randomUUID()
     const invite = {
       id, a: socket, b: candidate, themeId: theme.id, accepted: new Set(),

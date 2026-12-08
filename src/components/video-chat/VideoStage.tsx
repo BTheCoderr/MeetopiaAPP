@@ -83,7 +83,7 @@ export default function VideoStage({
   const overlayMessage =
     mode === 'connecting'
       ? 'Opening your Vibe Room…'
-      : 'Looking for someone who shares your common ground…'
+      : 'Looking for another compatible member in this session…'
 
   useEffect(() => {
     const el = localVideoRef.current
