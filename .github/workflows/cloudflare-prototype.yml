@@ -2,7 +2,7 @@ name: Cloudflare prototype policy tests
 on:
   push:
     branches: [prototype/cloudflare-signaling]
-    paths: ['cloudflare-prototype/**', '.github/workflows/cloudflare-prototype.yml']
+    paths: ['cloudflare-prototype/**', '.github/workflows/cloudflare-prototype.yml', 'src/lib/edgeAuth.ts', 'src/app/api/auth/edge-token/**', 'src/app/api/internal/signaling/edge-account/**', 'scripts/edge-auth.test.cjs']
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check cloudflare-prototype/worker.mjs && node --test cloudflare-prototype/policy.test.mjs cloudflare-prototype/matchmaking.test.mjs cloudflare-prototype/account-auth.test.mjs
+      - run: node --check cloudflare-prototype/worker.mjs && node --test cloudflare-prototype/policy.test.mjs cloudflare-prototype/matchmaking.test.mjs cloudflare-prototype/account-auth.test.mjs cloudflare-prototype/edge-account.test.mjs
   runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -25,3 +25,17 @@ jobs:
           node-version: '22'
       - run: npm install --prefix cloudflare-prototype --no-audit --no-fund
       - run: node --test cloudflare-prototype/runtime.test.mjs cloudflare-prototype/match-queue.test.mjs cloudflare-prototype/matched-room.test.mjs cloudflare-prototype/guarded-room.test.mjs
+  web-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meetopia
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/meetopia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund
+      - run: npx tsc --noEmit
+      - run: node --test scripts/edge-auth.test.cjs

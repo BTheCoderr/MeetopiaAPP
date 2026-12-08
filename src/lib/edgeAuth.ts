@@ -1,0 +1,26 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import type { ChemistryPassport } from './chemistryPassport'
+
+export function edgeSecret() {
+  const key = process.env.EDGE_AUTH_SECRET
+  return process.env.MEETOPIA_DEPLOY_ENV === 'staging' && process.env.EDGE_AUTH_ENABLED === 'true' &&
+    key && key.length >= 32 && key !== process.env.SOCKET_AUTH_SECRET ? key : null
+}
+
+export function sameSecret(a: string, b: string) {
+  const x = Buffer.from(a), y = Buffer.from(b)
+  return x.length === y.length && timingSafeEqual(x, y)
+}
+
+// Non-reusable as a login cookie. Domain separated from the token signature.
+export function bindEdgeSession(key: string, userId: string, sessionId: string) {
+  return createHmac('sha256', key).update(JSON.stringify(['meetopia-edge-session-v1', userId, sessionId])).digest('base64url')
+}
+
+export function issueEdgeToken(key: string, payload: {
+  sub: string; accountVersion: number; sessionBinding: string; passport: ChemistryPassport; blocked: string[]
+}, sessionExpiry: number, now = Date.now()) {
+  const exp = Math.min(now + 5 * 60 * 1000, sessionExpiry)
+  const body = Buffer.from(JSON.stringify({ ...payload, aud: 'meetopia-edge-staging', adultConfirmed: true, exp })).toString('base64url')
+  return { token: body + '.' + createHmac('sha256', key).update(body).digest('base64url'), expiresAt: exp }
+}
