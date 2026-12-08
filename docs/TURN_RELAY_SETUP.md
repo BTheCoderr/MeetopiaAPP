@@ -11,3 +11,6 @@ ExpressTURN's free plan does not offer a shared secret, so shared-secret mode ca
 - `TURN_STATIC_CREDENTIAL` = the dashboard TURN password
 
 `/api/auth/turn` returns these only to signed-in, age-confirmed, unrestricted members. The credential is long-lived: anyone who extracts it from a session can use the relay quota until it is rotated with ExpressTURN's "Refresh Credentials". Watch usage in the ExpressTURN dashboard, and move to shared-secret mode (`TURN_SHARED_SECRET`, which takes precedence automatically) before broad launch. Remove the legacy `NEXT_PUBLIC_TURN_*` variables after the v3 cutover; v3 code does not read them.
+
+## Direct Netlify cutover candidate
+Set MEETOPIA_TURN_PROVIDER=cloudflare, CLOUDFLARE_TURN_USER_IDS to exactly two approved account IDs, and CLOUDFLARE_TURN_KEY_ID / CLOUDFLARE_TURN_KEY_API_TOKEN in server-side environment only. This opt-in replaces relay issuance for the pilot, not signaling. Legacy environment values remain available for rollback by removing the provider switch. No automatic fallback to legacy credentials in Cloudflare mode. Verify quota, rotate the partially exposed key, test physical-device relay connectivity before widening access. The existing Socket.IO signaling remains in place until Cloudflare implements equivalent Vibe Room and Connections behavior.
