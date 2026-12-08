@@ -8,9 +8,20 @@ permissions:
 jobs:
   policy:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --check cloudflare-prototype/worker.mjs && node --test cloudflare-prototype/policy.test.mjs
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix cloudflare-prototype --no-audit --no-fund
+      - run: node --test cloudflare-prototype/runtime.test.mjs
