@@ -66,6 +66,11 @@ export class SyntheticMatchQueue extends DurableObject {
    return {queue:q,grants:grants.map(x=>x.id===g.id?{...x,claimed:[...x.claimed,id]}:x),result:{code:"admitted",role:g.members[0]===id?"alpha":"beta",expires:g.expiresAt}};
   });
  }
+ // Internal lease check; cancellation invalidates all subsequent renewals.
+ async roomAllowed(id,roomId){
+  const g=(this.#read().grants??[]).find(x=>x.id===roomId&&x.members.includes(id));
+  return Boolean(g&&g.expiresAt>Date.now()&&g.claimed.includes(id)&&canIntroduce(...g.members));
+ }
  // Test-only diagnostic: no user details, no mutating clock override.
  async counts(){
   const q=this.#read();
