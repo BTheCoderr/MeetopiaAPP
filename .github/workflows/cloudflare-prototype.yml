@@ -2,7 +2,7 @@ name: Cloudflare prototype policy tests
 on:
   push:
     branches: [prototype/cloudflare-signaling]
-    paths: ['cloudflare-prototype/**', '.github/workflows/cloudflare-prototype.yml', 'src/lib/edgeAuth.ts', 'src/app/api/auth/edge-token/**', 'src/app/api/internal/signaling/edge-account/**', 'scripts/edge-auth.test.cjs', 'shared/**', 'scripts/edge-media-lease.test.cjs', 'scripts/edge-transport.test.cjs', 'src/lib/edgeClient.ts', 'apps/mobile/src/lib/edgeClient.ts']
+    paths: ['cloudflare-prototype/**', '.github/workflows/cloudflare-prototype.yml', 'src/lib/edgeAuth.ts', 'src/app/api/auth/edge-token/**', 'src/app/api/internal/signaling/edge-account/**', 'scripts/edge-auth.test.cjs', 'shared/**', 'scripts/edge-media-lease.test.cjs', 'scripts/edge-transport.test.cjs', 'src/lib/edgeClient.ts', 'apps/mobile/src/lib/edgeClient.ts', 'src/app/edge-pilot/**', 'apps/mobile/app/edge-pilot/**']
 permissions:
   contents: read
 jobs:

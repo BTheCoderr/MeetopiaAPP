@@ -102,7 +102,7 @@ export class GuardedRoom extends DurableObject {
   const peer=this.sockets().find(s=>s!==ws),ps=peer?this.state(peer):null;
   if(m.type==="accept"&&ps){
    const accepted={...next,accepted:true};ws.serializeAttachment(accepted);
-   if(canRelay(accepted,ps,now)){this.send(ws,{type:"consented"});this.send(peer,{type:"consented"});}
+   if(canRelay(accepted,ps,now)){this.send(ws,{type:"consented",offerer:accepted.role==="alpha"});this.send(peer,{type:"consented",offerer:ps.role==="alpha"});}
    return;
   }
   if(validSignal(m)&&canRelay(next,ps,now))return this.send(peer,{type:m.type,payload:m.payload});

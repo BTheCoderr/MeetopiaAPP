@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from 'react'
+import { AppState, View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native'
+import { useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { createMobileEdgePilot } from '@/lib/edgeClient'
+import { MediaStream, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, RTCView, mediaDevices } from '@/lib/webrtc'
+import { createEdgePilot, type PilotState } from '../../../../shared/edgePilot'
+import { colors } from '@/theme/theme'
+
+const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
+export default function EdgePilotScreen() {
+ const router=useRouter(), controller=useRef<ReturnType<typeof createEdgePilot>|null>(null)
+ const [state,setState]=useState<PilotState>({phase:'idle',message:'Checking staging access…'})
+ const [enabled,setEnabled]=useState(false),[local,setLocal]=useState<MediaStream|null>(null),[remote,setRemote]=useState<MediaStream|null>(null)
+ useEffect(()=>{
+  let alive=true
+  try{
+   if(Platform.OS==='web')throw new Error('Native pilot only')
+   const client=createMobileEdgePilot()
+   const pilot=createEdgePilot({client,onState:s=>{if(alive){setState(s);if(s.phase==='ended'){setLocal(null);setRemote(null)}}},prepareMedia:async callbacks=>{
+    const stream=await mediaDevices.getUserMedia({audio:true,video:true})
+    let pc:RTCPeerConnection
+    try{pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+    let other:MediaStream|null=null
+    try{
+     stream.getTracks().forEach(t=>pc.addTrack(t,stream))
+     if(alive)setLocal(stream)
+     pc.addEventListener('track',e=>{other=e.streams[0]??null;if(alive)setRemote(other)})
+     pc.addEventListener('icecandidate',e=>{if(e.candidate)callbacks.ice(e.candidate.toJSON())})
+     pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='connected')callbacks.connected();if(['failed','closed'].includes(pc.connectionState))callbacks.failed()})
+     return {peer:pc,streams:()=>[stream,other],
+      offer:async()=>{const o=await pc.createOffer({});await pc.setLocalDescription(o);return {type:o.type,sdp:o.sdp}},
+      answer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]));const a=await pc.createAnswer();await pc.setLocalDescription(a);return {type:a.type,sdp:a.sdp}},
+      receiveAnswer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]))},
+      ice:async value=>{await pc.addIceCandidate(new RTCIceCandidate(value as ConstructorParameters<typeof RTCIceCandidate>[0]))},
+     }
+    }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
+   }})
+   controller.current=pilot;setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
+  }catch{setState({phase:'ended',message:'Edge pilot is disabled.'})}
+  const sub=AppState.addEventListener('change',s=>{if(s==='active')controller.current?.onForeground();else controller.current?.onBackground()})
+  return()=>{alive=false;sub.remove();controller.current?.dispose();controller.current=null}
+ },[])
+ const btn=(label:string,onPress:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button,disabled&&{opacity:.5}]}><Text style={styles.text}>{label}</Text></Pressable>
+ return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
+  <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
+  <Text style={styles.note}>Controlled test accounts only. No chat, activities or saved Connections. Direct/STUN connectivity only.</Text>
+  <Text accessibilityLiveRegion="polite" style={styles.text}>{state.message}</Text>
+  {enabled&&state.phase==='idle'&&themes.map(([id,label])=><View key={id}>{btn(label,()=>void controller.current?.start(id))}</View>)}
+  {state.phase==='offered'&&state.invitation&&<><Text style={styles.text}>{state.invitation.sharedInterests.join(', ')}</Text>{btn(state.invitation.accepted?'Accepted':'Accept introduction',()=>void controller.current?.answer(true),state.invitation.accepted)}{btn('Decline',()=>void controller.current?.answer(false))}</>}
+  {state.phase==='introduced'&&btn('Start video when both agree',()=>controller.current?.confirm())}
+  {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
+  {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
+  {enabled&&state.phase!=='ended'&&btn('End pilot',()=>controller.current?.leave())}
+  {btn('Return to regular Meetopia',()=>router.replace('/sessions'))}
+ </ScrollView></SafeAreaView>
+}
+const styles=StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:20,gap:14},title:{fontSize:28,fontWeight:'700',color:colors.textPrimary},note:{color:colors.textSecondary,fontSize:13},text:{color:colors.textPrimary,fontSize:16},button:{backgroundColor:colors.brandPurple,padding:14,borderRadius:12},video:{height:220,width:'100%',backgroundColor:'#000'}})
