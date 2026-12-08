@@ -101,12 +101,15 @@ export function createEdgeClient(options: {
         exp = pendingExpiry; pendingExpiry = 0; clearTimeout(ack); schedule()
       }
       if (['offer', 'answer', 'ice'].includes(m.type) && !watchdog.canUseMedia()) return
+      if (m.type === 'vibe-room-state' && !watchdog.canUseMedia()) return
       media.onEvent(m)
     }
     return {
       accept: () => introduced && send({ type: 'accept' }),
       sendSignal: (type: 'offer' | 'answer' | 'ice', payload: unknown) =>
         watchdog.canUseMedia() && send({ type, payload }),
+      sendVibe: (type: 'vibe-room-next' | 'vibe-room-answer' | 'vibe-room-contribute' | 'vibe-room-approve', fields: { choice?: string; revision?: number; share?: boolean } = {}) =>
+        watchdog.canUseMedia() && send({ ...fields, type, sessionId: roomId }),
       canUseMedia: watchdog.canUseMedia, onForeground: watchdog.onForeground,
       leave: () => { send({ type: 'leave' }); stop(); void rpc('leave').catch(() => {}) },
       dispose: stop,

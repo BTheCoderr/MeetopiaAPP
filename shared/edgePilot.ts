@@ -1,9 +1,10 @@
 import { type createEdgeClient, type EdgeEvent } from './edgeTransport'
 import type { MediaStreamLike, PeerLike } from './edgeMediaLease'
+import type { VibeRoomState } from './edgeVibeTypes'
 
 type Client = ReturnType<typeof createEdgeClient>
 type Room = Awaited<ReturnType<Client['openRoom']>>
-export type PilotState = { phase: 'idle'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
+export type PilotState = { phase: 'idle'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; vibe?: VibeRoomState; vibeError?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
 export type PilotMedia = {
   peer: PeerLike; streams: () => (MediaStreamLike | null)[]
   offer: () => Promise<unknown>; answer: (offer: unknown) => Promise<unknown>
@@ -53,7 +54,7 @@ export function createEdgePilot(options: {
         if (!room?.canUseMedia()) throw new Error('authorization expired')
         const local = await options.prepareMedia({
           ice: candidate => { if (active(g) && room?.canUseMedia()) room.sendSignal('ice', candidate) },
-          connected: () => { if (active(g) && room?.canUseMedia()) publish({ phase: 'live', message: 'Video connected.' }) },
+          connected: () => { if (active(g) && room?.canUseMedia()) publish({ ...state, phase: 'live', message: 'Video connected.' }) },
           failed: () => { if (active(g)) end('Video connection failed.') },
         })
         if (!active(g) || !room?.canUseMedia()) { clean(local); if (active(g)) end('Authorization expired.'); return }
@@ -75,6 +76,11 @@ export function createEdgePilot(options: {
       } else if (remoteReady) await media.ice(m.payload)
       else { if (pendingIce.length >= 100) throw new Error('too many candidates'); pendingIce.push(m.payload) }
     })
+    if (m.type === 'vibe-room-state' && room?.canUseMedia()) {
+      const v = m.payload as VibeRoomState | undefined
+      if (v && v.sessionId === currentRoom && Number.isInteger(v.index) && v.index >= 0 && v.index <= 3 && v.total === 4 && typeof v.completed === 'boolean') publish({ ...state, vibe: v, vibeError: undefined })
+    }
+    if (m.type === 'error' && m.code === 'invalid_vibe_action') publish({ ...state, vibeError: 'That activity action is no longer available.' })
     if (m.type === 'error' && m.code === 'authorization_required') end('Video authorization expired.')
   }
   async function apply(result: Record<string, unknown>, g: number) {
@@ -128,6 +134,10 @@ export function createEdgePilot(options: {
     confirm() {
       if (state.phase === 'introduced' && room?.accept()) publish({ phase: 'accepted', message: 'Waiting for the other participant…' })
     },
+    nextVibe: () => { if (state.vibe && !state.vibe.completed) room?.sendVibe('vibe-room-next') },
+    answerVibe: (choice: string) => { if (state.vibe?.index === 1) room?.sendVibe('vibe-room-answer', { choice }) },
+    contributeVibe: (choice: string) => { if (state.vibe?.index === 3) room?.sendVibe('vibe-room-contribute', { choice }) },
+    approveVibe: () => { if (state.vibe?.bridge?.proposal && !state.vibe.completed) room?.sendVibe('vibe-room-approve', { revision: state.vibe.bridge.revision, share: true }) },
     leave: () => end(), dispose: () => end('Session closed.'),
     onForeground: () => room?.onForeground(),
     onBackground: () => { if (state.phase !== 'idle' && state.phase !== 'ended') end('Pilot closed while in background.') },
