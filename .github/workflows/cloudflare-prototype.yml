@@ -1,0 +1,16 @@
+name: Cloudflare prototype policy tests
+on:
+  push:
+    branches: [prototype/cloudflare-signaling]
+    paths: ['cloudflare-prototype/**', '.github/workflows/cloudflare-prototype.yml']
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check cloudflare-prototype/worker.mjs && node --test cloudflare-prototype/policy.test.mjs
