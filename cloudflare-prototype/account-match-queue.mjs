@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { accountMode, accountFetch } from "./pilot-config.mjs";
 import { verifyEdgeToken, edgeAccountState, authorizeEdgePair, leaseValid } from "./account-auth.mjs";
 import { emptyQueue, prune, search, respond, cancel, THEMES } from "./matchmaking.mjs";
 
@@ -11,8 +12,8 @@ const MAX_ACTIVE=20;
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 const digest=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
 export class AccountMatchQueue extends DurableObject {
- fetcher=(url,init)=>this.env.EDGE_TEST_ACCOUNT_API.fetch(url,init);
- #enabled(){return this.env.EDGE_ROOM_MODE==="local-test"&&!!this.env.EDGE_TEST_ACCOUNT_API;}
+ fetcher=(url,init)=>accountFetch(this.env,url,init);
+ #enabled(){return accountMode(this.env);}
  #read(now=Date.now()){
   const s=this.ctx.storage.kv.get("state")??initial();
   const live=s.identities.filter(x=>x.expiresAt>now), ids=new Set(live.map(x=>x.id));

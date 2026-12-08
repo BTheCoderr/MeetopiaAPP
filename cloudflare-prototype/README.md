@@ -47,3 +47,6 @@ Web `/edge-pilot` and native `/edge-pilot` are separate test-only routes behind 
 
 ## Explicit staging allowlist
 Set EDGE_PILOT_USER_IDS only on the isolated staging web server to a comma-separated list of 1–20 approved synthetic test user IDs. Missing, malformed, duplicate or oversized lists deny every account. The issuer and authoritative gateway both enforce this list, including the peer on every active pair check. Removing a user revokes future authorization renewals. Never use production user IDs. No accounts are approved by default.
+
+## Disabled-by-default staging runtime
+See STAGING-RUNBOOK.md. Exact pinned Worker/web origins, separate key, explicit enable flag, no mock binding in staging, no alternate account endpoint or redirect following. Existing synthetic tests remain isolated. No public deployment authorized by the code alone.

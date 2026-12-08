@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { accountMode, accountFetch, localMode } from "./pilot-config.mjs";
 import { verifyEdgeToken, edgeAccountState, authorizeEdgePair, refreshEdgeIdentity, leaseValid } from "./account-auth.mjs";
 import { validSignal, rateLimit, canRelay } from "./policy.mjs";
 
@@ -7,7 +8,8 @@ export class GuardedRoom extends DurableObject {
  sockets(){return this.ctx.getWebSockets().filter(s=>s.readyState===1&&s.deserializeAttachment()?.expires>0);}
  state(s){return s.deserializeAttachment();}
  send(s,m){try{s.send(JSON.stringify(m));}catch{this.revoke("transport-error");}}
- fetcher=(url,init)=>this.env.EDGE_TEST_ACCOUNT_API.fetch(url,init);
+ fetcher=(url,init)=>accountFetch(this.env,url,init);
+ enabled(){return localMode(this.env); }
  socketHeaders(){return {};}
  async admission(req,partition,roomId){
   const token=req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
@@ -18,7 +20,7 @@ export class GuardedRoom extends DurableObject {
  }
  queueAllowed(s){return this.env.MATCH_QUEUE.getByName(s.partition).roomAllowed(s.identity.id,s.roomId);}
  async fetch(req){
-  if(this.env.EDGE_ROOM_MODE!=="local-test"||!this.env.EDGE_TEST_ACCOUNT_API||req.headers.get("Upgrade")!=="websocket")return new Response(null,{status:403});
+  if(!this.enabled()||req.headers.get("Upgrade")!=="websocket")return new Response(null,{status:403});
   const u=new URL(req.url),partition=u.searchParams.get("partition"),roomId=u.searchParams.get("room");
   if(!partition||!roomId||this.env.GUARDED_ROOM.idFromName(partition+":"+roomId).toString()!==this.ctx.id.toString()||this.ctx.storage.kv.get("closed"))return new Response(null,{status:403});
   const {identity,grant}=await this.admission(req,partition,roomId);
@@ -113,6 +115,7 @@ export class GuardedRoom extends DurableObject {
 }
 
 export class AccountGuardedRoom extends GuardedRoom {
+ enabled(){return accountMode(this.env); }
  socketHeaders(){return {"Sec-WebSocket-Protocol":"meetopia-edge-v1"};}
  async admission(req,partition,roomId){
   if(partition!=="staging-pilot")return {};
