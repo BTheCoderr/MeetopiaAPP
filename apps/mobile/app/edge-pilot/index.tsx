@@ -7,6 +7,15 @@ import { MediaStream, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate,
 import { createEdgePilot, type PilotState } from '../../../../shared/edgePilot'
 import { colors } from '@/theme/theme'
 
+// react-native-webrtc implements EventTarget at runtime; its declarations omit these methods.
+type PilotPeerEvents = {
+ addEventListener(name:'track', listener:(event:{streams:readonly MediaStream[]})=>void):void
+ addEventListener(name:'icecandidate', listener:(event:{candidate:RTCIceCandidate|null})=>void):void
+ addEventListener(name:'connectionstatechange', listener:()=>void):void
+ removeEventListener(name:'track', listener:(event:{streams:readonly MediaStream[]})=>void):void
+ removeEventListener(name:'icecandidate', listener:(event:{candidate:RTCIceCandidate|null})=>void):void
+ removeEventListener(name:'connectionstatechange', listener:()=>void):void
+}
 const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
 export default function EdgePilotScreen() {
  const router=useRouter(), controller=useRef<ReturnType<typeof createEdgePilot>|null>(null)
@@ -25,10 +34,24 @@ export default function EdgePilotScreen() {
     try{
      stream.getTracks().forEach(t=>pc.addTrack(t,stream))
      if(alive)setLocal(stream)
-     pc.addEventListener('track',e=>{other=e.streams[0]??null;if(alive)setRemote(other)})
-     pc.addEventListener('icecandidate',e=>{if(e.candidate)callbacks.ice(e.candidate.toJSON())})
-     pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='connected')callbacks.connected();if(['failed','closed'].includes(pc.connectionState))callbacks.failed()})
-     return {peer:pc,streams:()=>[stream,other],
+     const events=pc as unknown as PilotPeerEvents
+     if(typeof events.addEventListener!=='function'||typeof events.removeEventListener!=='function')throw new Error('Native WebRTC events unavailable')
+     const onTrack=(e:{streams:readonly MediaStream[]})=>{other=e.streams[0]??null;if(alive)setRemote(other)}
+     const onIce=(e:{candidate:RTCIceCandidate|null})=>{if(e.candidate)callbacks.ice(e.candidate.toJSON())}
+     const onState=()=>{if(pc.connectionState==='connected')callbacks.connected();if(['failed','closed'].includes(pc.connectionState))callbacks.failed()}
+     events.addEventListener('track',onTrack)
+     events.addEventListener('icecandidate',onIce)
+     events.addEventListener('connectionstatechange',onState)
+     let closed=false
+     return {peer:{close:()=>{
+      if(closed)return
+      closed=true
+      try{
+       events.removeEventListener('track',onTrack)
+       events.removeEventListener('icecandidate',onIce)
+       events.removeEventListener('connectionstatechange',onState)
+      }finally{pc.close()}
+     }},streams:()=>[stream,other],
       offer:async()=>{const o=await pc.createOffer({});await pc.setLocalDescription(o);return {type:o.type,sdp:o.sdp}},
       answer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]));const a=await pc.createAnswer();await pc.setLocalDescription(a);return {type:a.type,sdp:a.sdp}},
       receiveAnswer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]))},
