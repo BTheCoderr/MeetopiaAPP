@@ -5,11 +5,11 @@ export const videoChatLayout = {
   header: 'fixed top-0 left-0 right-0 z-30',
   pip: 'fixed top-16 right-3 z-30 w-28 h-20 sm:w-36 sm:h-24 md:w-44 md:h-28 lg:w-52 lg:h-32 rounded-2xl overflow-hidden',
   messagePill:
-    'fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100vw-2rem)] max-w-md bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] md:bottom-28 pointer-events-none',
+    'relative w-full max-w-md pointer-events-none',
   controls:
-    'fixed inset-x-0 z-40 px-2 bottom-[calc(env(safe-area-inset-bottom)+1rem)] md:bottom-8 transition-all duration-300',
+    'relative w-full px-2 pointer-events-auto transition-all duration-300',
   controlRow:
-    'mx-auto flex w-full max-w-lg flex-wrap items-center justify-center gap-1.5 sm:gap-2.5',
+    'mx-auto flex w-full max-w-[44rem] flex-wrap items-center justify-center gap-1.5 sm:gap-2.5',
   controlButton: 'w-10 h-10 sm:w-[46px] sm:h-[46px] md:w-[54px] md:h-[54px]',
   controlButtonPrimary: 'w-12 h-12 sm:w-[52px] sm:h-[52px] md:w-[60px] md:h-[60px]',
   statusChips: 'fixed top-16 left-3 sm:left-4 z-20 flex flex-wrap gap-2 max-w-[calc(100vw-8rem)]',

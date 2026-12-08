@@ -27,13 +27,14 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
   const [remoteCameraOff, setRemoteCameraOff] = useState(false), [remoteMicOff, setRemoteMicOff] = useState(false)
   const [introduction, setIntroduction] = useState<ChemistryIntroduction | null>(null)
   const [room, setRoom] = useState<VibeRoomState | null>(null)
+  const [roomError, setRoomError] = useState<string | null>(null)
   const peerRef = useRef<string | null>(null), pcRef = useRef(peerConnection), pendingIce = useRef<Candidate[]>([]), directAttempt = useRef<string | null>(null), incomingAttempt = useRef<string | null>(null)
   const searchGeneration = useRef(0)
   const pendingNext = useRef<number | null>(null)
   const restartRef = useRef(restartConnection)
   useEffect(() => { restartRef.current = restartConnection }, [restartConnection])
   useEffect(() => { pcRef.current = peerConnection }, [peerConnection])
-  const clearPeer = useCallback(() => { peerRef.current = null; pendingIce.current = []; setPeerId(null); setPeerUserId(null); setRemoteStream(null); setPeerConnected(false); setHasVibed(false); setMutualVibe(null); setSearching(false); setCallStatus(null); setRemoteCameraOff(false); setRemoteMicOff(false); setIntroduction(null); setRoom(null) }, [])
+  const clearPeer = useCallback(() => { peerRef.current = null; pendingIce.current = []; setPeerId(null); setPeerUserId(null); setRemoteStream(null); setPeerConnected(false); setHasVibed(false); setMutualVibe(null); setSearching(false); setCallStatus(null); setRemoteCameraOff(false); setRemoteMicOff(false); setIntroduction(null); setRoom(null); setRoomError(null) }, [])
 
   useEffect(() => {
     let disposed = false
@@ -61,9 +62,9 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
         if (reason) setError(reason)
       }
       const onIntroApproved = () => { setIntroduction(null); setError(null) }
-      const onRoomState = (next: VibeRoomState) => setRoom(next)
-      const onRoomEnded = () => setRoom(null)
-      const onRoomError = ({ message }: { message?: string }) => setError(message || 'Unable to advance the Vibe Room.')
+      const onRoomState = (next: VibeRoomState) => { setRoom(next); setRoomError(null) }
+      const onRoomEnded = () => { setRoom(null); setRoomError(null) }
+      const onRoomError = ({ message }: { message?: string }) => setRoomError(message || 'Unable to advance the Vibe Room.')
       const onCallRinging = () => { setSearching(true); setCallStatus('Calling your Connection…') }
       const onCallAccepted = () => { setSearching(false); setCallStatus('Connecting…') }
       const onCallDeclined = () => { setSearching(false); setCallStatus(null); setError('Your Connection declined the call.') }
@@ -203,5 +204,5 @@ export function useCurrentMeetopiaSignaling({ stream, peerConnection, restartCon
     })
   }, [socket, themeId, peerConnection])
   const acceptIntroduction = useCallback(() => { if (socket?.connected && introduction && !introduction.accepted) socket.emit('introduction-response', { invitationId: introduction.invitationId, accept: true }) }, [socket, introduction]), declineIntroduction = useCallback(() => { if (socket?.connected && introduction) socket.emit('introduction-response', { invitationId: introduction.invitationId, accept: false }); setIntroduction(null); setSearching(false) }, [socket, introduction]), vibe = useCallback(() => { if (socket?.connected && peerRef.current && room?.completed && !hasVibed) { socket.emit('vibe-tap', { to: peerRef.current }); setHasVibed(true) } }, [socket, room, hasVibed]), leave = useCallback(() => { searchGeneration.current += 1; socket?.emit('leave-chat'); clearPeer(); restartConnection() }, [socket, clearPeer, restartConnection]), streamState = useCallback((type: 'audio' | 'video', state: boolean) => { if (socket?.connected && peerRef.current) socket.emit('stream-state-change', { type, state, to: peerRef.current }) }, [socket])
-  return { socket, connected, searching, introduction, acceptIntroduction, declineIntroduction, room, answerRound, nextRound, contribute, approveCreation, peerId, peerUserId, remoteStream, remoteCameraOff, remoteMicOff, peerConnected, hasVibed, mutualVibe, callStatus, error, start, cancel, next, vibe, leave, streamState, dismissMutualVibe: () => setMutualVibe(null) }
+  return { socket, connected, searching, introduction, acceptIntroduction, declineIntroduction, room, roomError, answerRound, nextRound, contribute, approveCreation, peerId, peerUserId, remoteStream, remoteCameraOff, remoteMicOff, peerConnected, hasVibed, mutualVibe, callStatus, error, start, cancel, next, vibe, leave, streamState, dismissMutualVibe: () => setMutualVibe(null) }
 }
