@@ -1,0 +1,37 @@
+name: Isolated Render edge pilot integration
+on:
+  push:
+    branches: [prototype/cloudflare-render-staging]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      MEETOPIA_DEPLOY_ENV: ci
+      MEETOPIA_DISPOSABLE_DB: 'yes'
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/meetopia
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/meetopia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund
+      - run: node --test scripts/render-staging-guard.test.cjs scripts/staging-config.test.cjs scripts/edge-auth.test.cjs scripts/edge-media-lease.test.cjs scripts/edge-transport.test.cjs
+      - run: npm run build
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
