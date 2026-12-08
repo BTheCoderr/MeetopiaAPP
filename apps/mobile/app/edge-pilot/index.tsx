@@ -3,6 +3,7 @@ import { AppState, View, Text, Pressable, ScrollView, StyleSheet, Platform } fro
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { createMobileEdgePilot } from '@/lib/edgeClient'
+import { getIceConfiguration } from '@/lib/iceServers'
 import { MediaStream, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, RTCView, mediaDevices } from '@/lib/webrtc'
 import { createEdgePilot, type PilotState } from '../../../../shared/edgePilot'
 import { colors } from '@/theme/theme'
@@ -36,7 +37,7 @@ export default function EdgePilotScreen() {
    const pilot=createEdgePilot({client,onState:s=>{if(alive){setState(s);if(s.phase==='ended'){setLocal(null);setRemote(null)}}},prepareMedia:async callbacks=>{
     const stream=await mediaDevices.getUserMedia({audio:true,video:true})
     let pc:RTCPeerConnection
-    try{pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+    try{pc=new RTCPeerConnection(await getIceConfiguration(true))}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
     let other:MediaStream|null=null
     try{
      stream.getTracks().forEach(t=>pc.addTrack(t,stream))
@@ -75,7 +76,7 @@ export default function EdgePilotScreen() {
  },[])
  return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
   <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
-  <Text style={styles.note}>Controlled test accounts only. No chat, activities or saved Connections. Direct/STUN connectivity only.</Text>
+  <Text style={styles.note}>Controlled test accounts only. No chat, activities or saved Connections. Relay-only connectivity test; approved TURN configuration required.</Text>
   <Text accessibilityLiveRegion="polite" style={styles.text}>{state.message}</Text>
   {enabled&&state.phase==='idle'&&themes.map(([id,label])=><View key={id}><PilotButton label={label} onPress={()=>void controller.current?.start(id)}/></View>)}
   {state.phase==='offered'&&state.invitation&&<><Text style={styles.text}>{state.invitation.sharedInterests.join(', ')}</Text><PilotButton label={state.invitation.accepted?'Accepted':'Accept introduction'} onPress={()=>void controller.current?.answer(true)} disabled={state.invitation.accepted}/><PilotButton label="Decline" onPress={()=>void controller.current?.answer(false)}/></>}

@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-fund
-      - run: node --test scripts/render-staging-guard.test.cjs scripts/staging-config.test.cjs scripts/edge-auth.test.cjs scripts/edge-media-lease.test.cjs scripts/edge-transport.test.cjs
+      - run: node --test scripts/render-staging-guard.test.cjs scripts/staging-config.test.cjs scripts/edge-auth.test.cjs scripts/edge-media-lease.test.cjs scripts/edge-transport.test.cjs scripts/turn-credentials.test.cjs scripts/edge-turn-route.test.cjs
       - run: npm run build
   native:
     runs-on: ubuntu-latest

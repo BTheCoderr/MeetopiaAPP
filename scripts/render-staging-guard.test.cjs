@@ -26,3 +26,11 @@ test('CI exception is restricted to its disposable local database', () => {
   assert.equal(assertBranchMode(ci), 'ci')
   assert.throws(() => assertBranchMode({ ...ci, DATABASE_URL: db }))
 })
+
+test('staging TURN is disabled by default and accepts only explicit isolated pilot settings', () => {
+  const stage = {...webEnv, EDGE_AUTH_ENABLED:'true', EDGE_AUTH_SECRET:'e'.repeat(40), EDGE_PILOT_USER_IDS:'alpha,beta', EDGE_PILOT_TURN_APPROVED:'true', EDGE_PILOT_TURN_MODE:'static', TURN_URLS:'turn:relay.example.invalid:3478', TURN_STATIC_USERNAME:'pilot', TURN_STATIC_CREDENTIAL:'fixture-password'}
+  assert.doesNotThrow(() => assertRenderStagingWeb(stage))
+  assert.doesNotThrow(() => assertRenderStagingWeb({...stage, EDGE_PILOT_TURN_MODE:'shared', TURN_STATIC_USERNAME:undefined, TURN_STATIC_CREDENTIAL:undefined, TURN_ACCOUNT_USERNAME:'pilot', TURN_SHARED_SECRET:'fixture-shared-secret'}))
+  for (const bad of [{EDGE_PILOT_TURN_APPROVED:'false'}, {EDGE_PILOT_USER_IDS:'alpha'}, {EDGE_AUTH_SECRET:''}, {TURN_SHARED_SECRET:'mixed'}, {TURN_STATIC_CREDENTIAL:stage.SOCKET_AUTH_SECRET}, {TURN_URLS:'https://bad.invalid'}, {NEXT_PUBLIC_TURN_CREDENTIAL:'public'}, {EXPO_PUBLIC_TURN_PASSWORD:'public'}, {REPORT_EMAIL_ENABLED:'true'}, {DATABASE_URL:'postgresql://prod:fake@db.example.invalid/postgres'}]) assert.throws(() => assertRenderStagingWeb({...stage,...bad}))
+  assert.throws(() => assertRenderStagingWeb({...webEnv, TURN_SHARED_SECRET:'unapproved'}))
+})
