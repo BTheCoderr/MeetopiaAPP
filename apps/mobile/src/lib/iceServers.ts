@@ -6,14 +6,15 @@ const STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ]
 
-export async function getIceConfiguration(): Promise<RTCConfiguration> {
+export async function getIceConfiguration(relayOnly = false): Promise<RTCConfiguration> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 5000)
   try {
     const data = await api<{ iceServers: RTCIceServer[] }>('/api/auth/turn', { signal: controller.signal })
-    if (Array.isArray(data.iceServers) && data.iceServers.length) return { iceServers: [...STUN_SERVERS, ...data.iceServers], iceCandidatePoolSize: 0 }
+    if (Array.isArray(data.iceServers) && data.iceServers.length) return { iceServers: relayOnly ? data.iceServers : [...STUN_SERVERS, ...data.iceServers], iceCandidatePoolSize: 0, iceTransportPolicy: relayOnly ? 'relay' : 'all' }
   } catch { /* Direct connectivity remains possible without relay. */ }
   finally { clearTimeout(timer) }
+  if (relayOnly) throw new Error('Approved staging relay unavailable')
   return { iceServers: STUN_SERVERS, iceCandidatePoolSize: 0 }
 }
 

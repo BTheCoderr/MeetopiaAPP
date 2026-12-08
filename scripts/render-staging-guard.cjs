@@ -50,11 +50,34 @@ function stageOrigin(value, kind) {
   return url.origin
 }
 
+function assertStagingTurn(env) {
+  if (Object.keys(env).some(key => /^(NEXT_PUBLIC_|EXPO_PUBLIC_).*TURN/i.test(key) && env[key])) {
+    throw new Error('Temporary staging refuses public TURN configuration.')
+  }
+  const configured = ['TURN_URLS', 'TURN_ACCOUNT_USERNAME', 'TURN_SHARED_SECRET', 'TURN_STATIC_USERNAME', 'TURN_STATIC_CREDENTIAL', 'EDGE_PILOT_TURN_MODE', 'EDGE_PILOT_TURN_APPROVED'].some(key => env[key])
+  if (!configured) return
+  const ids = (env.EDGE_PILOT_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean)
+  if (env.EDGE_PILOT_TURN_APPROVED !== 'true' || env.EDGE_AUTH_ENABLED !== 'true' ||
+      (env.EDGE_AUTH_SECRET || '').length < 32 || env.EDGE_AUTH_SECRET === env.SOCKET_AUTH_SECRET ||
+      ids.length !== 2 || new Set(ids).size !== 2 || !ids.every(id => /^[a-zA-Z0-9_-]{1,80}$/.test(id))) {
+    throw new Error('Staging TURN requires explicit approval and exactly two pilot accounts.')
+  }
+  const urls = (env.TURN_URLS || '').split(',').map(url => url.trim()).filter(Boolean)
+  if (!urls.length || urls.length > 8 || urls.some(url => !/^turns?:[a-zA-Z0-9.-]+(?::[0-9]{1,5})?(?:\?transport=(?:udp|tcp))?$/.test(url))) throw new Error('Invalid staging TURN URLs.')
+  const distinct = value => Boolean(value && value.trim() && value !== env.SOCKET_AUTH_SECRET && value !== env.EDGE_AUTH_SECRET)
+  if (env.EDGE_PILOT_TURN_MODE === 'static') {
+    if (env.TURN_SHARED_SECRET || env.TURN_ACCOUNT_USERNAME || !/^[a-zA-Z0-9_.@-]{1,100}$/.test((env.TURN_STATIC_USERNAME || '').trim()) || !distinct(env.TURN_STATIC_CREDENTIAL) || env.TURN_STATIC_CREDENTIAL.length > 512) throw new Error('Invalid staging static TURN configuration.')
+  } else if (env.EDGE_PILOT_TURN_MODE === 'shared') {
+    if (env.TURN_STATIC_USERNAME || env.TURN_STATIC_CREDENTIAL || !/^[a-zA-Z0-9_.-]{1,100}$/.test((env.TURN_ACCOUNT_USERNAME || '').trim()) || !distinct(env.TURN_SHARED_SECRET?.trim())) throw new Error('Invalid staging shared TURN configuration.')
+  } else throw new Error('Staging TURN requires an explicit authentication mode.')
+}
+
 function assertRenderStagingWeb(env) {
   if (assertBranchMode(env) === 'ci') return
   assertRenderStagingDatabase(env)
   // No real email or unverified provider credentials from the temporary stage.
-  if (env.REPORT_EMAIL_ENABLED === 'true' || env.REPORT_NOTIFY_EMAIL || env.RESEND_API_KEY || env.SMTP2GO_API_KEY || env.TURN_SHARED_SECRET || env.NEXT_PUBLIC_TURN_CREDENTIAL) throw new Error('Temporary staging refuses mail and unapproved relay credentials.')
+  if (env.REPORT_EMAIL_ENABLED === 'true' || env.REPORT_NOTIFY_EMAIL || env.RESEND_API_KEY || env.SMTP2GO_API_KEY) throw new Error('Temporary staging refuses mail credentials.')
+  assertStagingTurn(env)
   const web = stageOrigin(env.MEETOPIA_STAGING_WEB_URL, 'web')
   stageOrigin(env.NEXT_PUBLIC_SOCKET_URL, 'signal')
   if (env.RENDER_EXTERNAL_URL !== web || env.NEXT_PUBLIC_APP_URL !== web ||

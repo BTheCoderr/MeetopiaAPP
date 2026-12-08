@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { createWebEdgePilot } from '@/lib/edgeClient'
+import { getIceConfiguration } from '@/lib/iceServers'
 import { createEdgePilot, type PilotState } from '../../../shared/edgePilot'
 
 const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
@@ -16,7 +17,7 @@ export default function EdgePilotPage() {
       const pilot = createEdgePilot({client,onState:s=>{if(alive)setState(s)},prepareMedia:async callbacks=>{
         const stream = await navigator.mediaDevices.getUserMedia({video:true,audio:true})
         let pc: RTCPeerConnection
-        try { pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}) }
+        try { pc = new RTCPeerConnection(await getIceConfiguration(true)) }
         catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
         let other: MediaStream | null = null
         try {
@@ -41,7 +42,7 @@ export default function EdgePilotPage() {
   },[])
   return <main className="min-h-screen bg-slate-950 text-white p-6"><div className="mx-auto max-w-3xl space-y-5">
     <p className="text-sm text-violet-300">MEETOPIA · STAGING ONLY</p><h1 className="text-3xl font-semibold">Edge video pilot</h1>
-    <p className="text-sm text-slate-300">Controlled test accounts only. No public matchmaking, chat, Vibe activities or saved Connections. Direct/STUN connectivity only.</p>
+    <p className="text-sm text-slate-300">Controlled test accounts only. No public matchmaking, chat, Vibe activities or saved Connections. Relay-only connectivity test; approved TURN configuration required.</p>
     <p role="status">{state.message}</p>
     {enabled&&state.phase==='idle'&&themes.map(([id,label])=><button key={id} className="rounded-lg bg-violet-700 p-3 mr-2" onClick={()=>void controller.current?.start(id)}>{label}</button>)}
     {state.phase==='offered'&&state.invitation&&<div className="space-y-3"><p>Shared interests: {state.invitation.sharedInterests.join(', ')}</p><button disabled={state.invitation.accepted} onClick={()=>void controller.current?.answer(true)} className="rounded bg-violet-700 p-3">{state.invitation.accepted?'Accepted':'Accept introduction'}</button><button onClick={()=>void controller.current?.answer(false)} className="ml-3 p-3">Decline</button></div>}

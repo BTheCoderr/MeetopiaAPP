@@ -26,3 +26,17 @@ test('temporary credential is HMAC-signed, expires and omits raw account identit
   assert.equal(issueTurnCredentials('private-user-id',env,now+1000).iceServers[0].credential,server.credential)
   assert.notEqual(issueTurnCredentials('different-user',env,now).iceServers[0].credential,server.credential)
 })
+
+const stage = { MEETOPIA_DEPLOY_ENV:'staging', MEETOPIA_STAGING_DB_PROVIDER:'render', EDGE_AUTH_ENABLED:'true', EDGE_PILOT_TURN_APPROVED:'true', EDGE_PILOT_TURN_MODE:'static', EDGE_PILOT_USER_IDS:'alpha,beta', TURN_URLS:env.TURN_URLS, TURN_STATIC_USERNAME:'test-relay', TURN_STATIC_CREDENTIAL:'not-a-real-password' }
+test('static relay is restricted to two explicitly approved staging accounts', () => {
+  const result = issueTurnCredentials('alpha', stage)
+  assert.equal(result.expiresAt, null)
+  assert.equal(result.iceServers[0].credential, stage.TURN_STATIC_CREDENTIAL)
+  assert.equal(issueTurnCredentials('beta', stage).iceServers[0].username, 'test-relay')
+  for (const bad of [{MEETOPIA_DEPLOY_ENV:'production'}, {EDGE_PILOT_TURN_APPROVED:'false'}, {EDGE_PILOT_USER_IDS:'alpha,alpha'}, {EDGE_PILOT_USER_IDS:'alpha,beta,gamma'}, {EDGE_AUTH_ENABLED:'false'}, {TURN_STATIC_CREDENTIAL:''}, {TURN_SHARED_SECRET:'mixed'}, {EDGE_AUTH_SECRET:stage.TURN_STATIC_CREDENTIAL}]) assert.equal(issueTurnCredentials('alpha', {...stage,...bad}), null)
+  assert.equal(issueTurnCredentials('other', stage), null)
+  assert.equal(issueTurnCredentials('alpha', {...env, MEETOPIA_DEPLOY_ENV:'staging'}), null)
+  const shared = {...stage,...env,EDGE_PILOT_TURN_MODE:'shared',TURN_STATIC_USERNAME:undefined,TURN_STATIC_CREDENTIAL:undefined}
+  assert.ok(issueTurnCredentials('alpha',shared).expiresAt > Date.now())
+  assert.equal(issueTurnCredentials('other',shared),null)
+})
