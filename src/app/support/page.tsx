@@ -56,6 +56,11 @@ export default function SupportPage() {
                 .
               </li>
               <li>
+                <strong>I didn&rsquo;t get the password reset email.</strong> It can take a few
+                minutes. Check your spam or junk folder and mark it &ldquo;Not spam&rdquo;. Links expire after
+                30 minutes, and only the newest one works.
+              </li>
+              <li>
                 <strong>How do I delete my account?</strong> In the app: Settings → Delete your
                 account. On the web: Account → Delete account. Both ask for your password and remove
                 your account, Chemistry Passport, Connections and messages.
