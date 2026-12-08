@@ -12,7 +12,7 @@ function decode64(s){
  if(canonical!==s)throw Error("noncanonical encoding");
  return bytes;
 }
-export async function verifyMeetopiaToken(token,secret,now=Date.now()){
+export async function verifyMeetopiaToken(token,secret,now=Date.now(),edge=false){
  if(typeof secret!=="string"||secret.length<32||typeof token!=="string"||token.length>MAX_TOKEN)return null;
  try{
   const parts=token.split(".");if(parts.length!==2)return null;
@@ -24,7 +24,8 @@ export async function verifyMeetopiaToken(token,secret,now=Date.now()){
     !Number.isSafeInteger(p.accountVersion)||p.accountVersion<0||!Number.isSafeInteger(p.exp)||p.exp<=now||p.exp>now+MAX_LIFETIME+CLOCK_SKEW||
     p.adultConfirmed!==true||!Array.isArray(p.blocked)||p.blocked.length>1000||!p.blocked.every(validId))return null;
   const passport=validatePassport(p.passport);if(!passport)return null;
-  return {id:p.sub,accountVersion:p.accountVersion,expiresAt:p.exp,adultConfirmed:true,blocked:[...new Set(p.blocked)],passport};
+  if(edge?(p.aud!=="meetopia-edge-staging"||typeof p.sessionBinding!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(p.sessionBinding)):(Object.hasOwn(p,"aud")||Object.hasOwn(p,"sessionBinding")))return null;
+  return {id:p.sub,accountVersion:p.accountVersion,expiresAt:p.exp,adultConfirmed:true,blocked:[...new Set(p.blocked)],passport,...(edge?{sessionBinding:p.sessionBinding}:{})};
  }catch{return null;}
 }
 function stageOrigin(env){
@@ -73,4 +74,36 @@ export async function refreshIdentity(previous,token,env,now=Date.now()){
  if(!stageOrigin(env))return null;
  const next=await verifyMeetopiaToken(token,env.SOCKET_AUTH_SECRET,now);
  return next&&previous&&next.id===previous.id&&next.accountVersion===previous.accountVersion?next:null;
+}
+
+export const verifyEdgeToken=(token,secret,now=Date.now())=>verifyMeetopiaToken(token,secret,now,true);
+function edgeOrigin(env){
+ if(typeof env?.EDGE_AUTH_SECRET!=="string"||env.EDGE_AUTH_SECRET.length<32||env.EDGE_AUTH_SECRET===env.SOCKET_AUTH_SECRET)return null;
+ return stageOrigin({...env,SOCKET_AUTH_SECRET:env.EDGE_AUTH_SECRET});
+}
+export async function edgeAccountState(identity,peerId,env,fetcher=fetch,now=Date.now){
+ const origin=edgeOrigin(env);
+ if(!origin||!identity||!validId(identity.id)||identity.expiresAt<=now()||!Number.isSafeInteger(identity.accountVersion)||identity.accountVersion<0||
+    typeof identity.sessionBinding!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(identity.sessionBinding)||
+    (peerId!==undefined&&(!validId(peerId)||peerId===identity.id)))return null;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ try{
+  const res=await fetcher(origin+"/api/internal/signaling/edge-account",{method:"POST",headers:{Authorization:"Bearer "+env.EDGE_AUTH_SECRET,"Content-Type":"application/json"},body:JSON.stringify({userId:identity.id,version:identity.accountVersion,sessionBinding:identity.sessionBinding,peerId}),redirect:"manual",signal:controller.signal});
+  if(res.status!==200)return null;
+  const p=await res.json(),passport=validatePassport(p.passport);
+  if(p.active!==true||!passport||!Number.isSafeInteger(p.sessionExpiresAt)||p.sessionExpiresAt<=now()||identity.expiresAt<=now())return null;
+  return {passport,sessionExpiresAt:p.sessionExpiresAt};
+ }catch{return null;}finally{clearTimeout(timer);}
+}
+export async function authorizeEdgePair(a,b,env,{fetcher=fetch,now=Date.now}={}){
+ if(!a||!b||a.id===b.id||a.adultConfirmed!==true||b.adultConfirmed!==true||a.expiresAt<=now()||b.expiresAt<=now())return {allowed:false};
+ const [x,y]=await Promise.all([edgeAccountState(a,b.id,env,fetcher,now),edgeAccountState(b,a.id,env,fetcher,now)]);
+ const checked=now();
+ if(!x||!y||!comparePassports(x.passport,y.passport)||a.expiresAt<=checked||b.expiresAt<=checked)return {allowed:false};
+ return {allowed:true,validUntil:Math.min(checked+15000,a.expiresAt,b.expiresAt,x.sessionExpiresAt,y.sessionExpiresAt)};
+}
+export async function refreshEdgeIdentity(previous,token,env,now=Date.now()){
+ if(!edgeOrigin(env))return null;
+ const next=await verifyEdgeToken(token,env.EDGE_AUTH_SECRET,now);
+ return next&&previous&&next.id===previous.id&&next.accountVersion===previous.accountVersion&&next.sessionBinding===previous.sessionBinding&&next.expiresAt>previous.expiresAt?next:null;
 }
