@@ -34,3 +34,9 @@ test('staging TURN is disabled by default and accepts only explicit isolated pil
   for (const bad of [{EDGE_PILOT_TURN_APPROVED:'false'}, {EDGE_PILOT_USER_IDS:'alpha'}, {EDGE_AUTH_SECRET:''}, {TURN_SHARED_SECRET:'mixed'}, {TURN_STATIC_CREDENTIAL:stage.SOCKET_AUTH_SECRET}, {TURN_URLS:'https://bad.invalid'}, {NEXT_PUBLIC_TURN_CREDENTIAL:'public'}, {EXPO_PUBLIC_TURN_PASSWORD:'public'}, {REPORT_EMAIL_ENABLED:'true'}, {DATABASE_URL:'postgresql://prod:fake@db.example.invalid/postgres'}]) assert.throws(() => assertRenderStagingWeb({...stage,...bad}))
   assert.throws(() => assertRenderStagingWeb({...webEnv, TURN_SHARED_SECRET:'unapproved'}))
 })
+
+test('Cloudflare TURN requires explicit staging approval and rejects mixed or public keys',()=>{
+ const e={...webEnv,EDGE_AUTH_ENABLED:'true',EDGE_AUTH_SECRET:'e'.repeat(40),EDGE_PILOT_USER_IDS:'alpha,beta',EDGE_PILOT_TURN_APPROVED:'true',EDGE_PILOT_TURN_MODE:'cloudflare',CLOUDFLARE_TURN_KEY_ID:'fixture-key-id-123456',CLOUDFLARE_TURN_KEY_API_TOKEN:'fixture-server-token-1234567890'}
+ assert.doesNotThrow(()=>assertRenderStagingWeb(e))
+ for(const bad of [{CLOUDFLARE_TURN_KEY_API_TOKEN:''},{EDGE_PILOT_USER_IDS:'alpha'},{TURN_URLS:'turn:relay.example.invalid:3478'},{NEXT_PUBLIC_CLOUDFLARE_TURN_KEY_API_TOKEN:'public'},{EDGE_PILOT_TURN_APPROVED:'false'}]) assert.throws(()=>assertRenderStagingWeb({...e,...bad}))
+})

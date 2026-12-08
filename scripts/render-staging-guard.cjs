@@ -54,7 +54,7 @@ function assertStagingTurn(env) {
   if (Object.keys(env).some(key => /^(NEXT_PUBLIC_|EXPO_PUBLIC_).*TURN/i.test(key) && env[key])) {
     throw new Error('Temporary staging refuses public TURN configuration.')
   }
-  const configured = ['TURN_URLS', 'TURN_ACCOUNT_USERNAME', 'TURN_SHARED_SECRET', 'TURN_STATIC_USERNAME', 'TURN_STATIC_CREDENTIAL', 'EDGE_PILOT_TURN_MODE', 'EDGE_PILOT_TURN_APPROVED'].some(key => env[key])
+  const configured = ['TURN_URLS', 'TURN_ACCOUNT_USERNAME', 'TURN_SHARED_SECRET', 'TURN_STATIC_USERNAME', 'TURN_STATIC_CREDENTIAL', 'CLOUDFLARE_TURN_KEY_ID', 'CLOUDFLARE_TURN_KEY_API_TOKEN', 'EDGE_PILOT_TURN_MODE', 'EDGE_PILOT_TURN_APPROVED'].some(key => env[key])
   if (!configured) return
   const ids = (env.EDGE_PILOT_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean)
   if (env.EDGE_PILOT_TURN_APPROVED !== 'true' || env.EDGE_AUTH_ENABLED !== 'true' ||
@@ -62,6 +62,14 @@ function assertStagingTurn(env) {
       ids.length !== 2 || new Set(ids).size !== 2 || !ids.every(id => /^[a-zA-Z0-9_-]{1,80}$/.test(id))) {
     throw new Error('Staging TURN requires explicit approval and exactly two pilot accounts.')
   }
+  if (env.EDGE_PILOT_TURN_MODE === 'cloudflare') {
+    const secret = env.CLOUDFLARE_TURN_KEY_API_TOKEN || ''
+    if (!/^[a-zA-Z0-9_-]{16,128}$/.test(env.CLOUDFLARE_TURN_KEY_ID || '') ||
+        !/^[a-zA-Z0-9_-]{24,512}$/.test(secret) || secret === env.EDGE_AUTH_SECRET || secret === env.SOCKET_AUTH_SECRET ||
+        ['TURN_URLS','TURN_ACCOUNT_USERNAME','TURN_SHARED_SECRET','TURN_STATIC_USERNAME','TURN_STATIC_CREDENTIAL'].some(key => env[key])) throw new Error('Invalid staging Cloudflare TURN configuration.')
+    return
+  }
+  if (env.CLOUDFLARE_TURN_KEY_ID || env.CLOUDFLARE_TURN_KEY_API_TOKEN) throw new Error('Mixed staging TURN providers.')
   const urls = (env.TURN_URLS || '').split(',').map(url => url.trim()).filter(Boolean)
   if (!urls.length || urls.length > 8 || urls.some(url => !/^turns?:[a-zA-Z0-9.-]+(?::[0-9]{1,5})?(?:\?transport=(?:udp|tcp))?$/.test(url))) throw new Error('Invalid staging TURN URLs.')
   const distinct = value => Boolean(value && value.trim() && value !== env.SOCKET_AUTH_SECRET && value !== env.EDGE_AUTH_SECRET)

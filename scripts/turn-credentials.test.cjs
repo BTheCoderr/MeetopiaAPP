@@ -5,7 +5,7 @@ const ts = require('typescript')
 const vm = require('node:vm')
 const { createHmac } = require('node:crypto')
 const exportsObj = {}
-vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/turnCredentials.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: exportsObj, require, process })
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/turnCredentials.ts','utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: exportsObj, require, process, AbortSignal })
 const { issueTurnCredentials } = exportsObj
 const env = { TURN_URLS: 'turn:relay.example.invalid:3478,turns:relay.example.invalid:5349?transport=tcp', TURN_ACCOUNT_USERNAME: 'ci-account', TURN_SHARED_SECRET: 'ci-only-not-a-real-secret' }
 test('missing or invalid relay configuration fails closed', () => {
@@ -39,4 +39,28 @@ test('static relay is restricted to two explicitly approved staging accounts', (
   const shared = {...stage,...env,EDGE_PILOT_TURN_MODE:'shared',TURN_STATIC_USERNAME:undefined,TURN_STATIC_CREDENTIAL:undefined}
   assert.ok(issueTurnCredentials('alpha',shared).expiresAt > Date.now())
   assert.equal(issueTurnCredentials('other',shared),null)
+})
+
+test('Cloudflare relay uses a pinned server API and returns only temporary TURN credentials', async () => {
+  const {issueCloudflareTurnCredentials} = exportsObj
+  const config = {...stage, EDGE_PILOT_TURN_MODE:'cloudflare', TURN_URLS:undefined, TURN_STATIC_USERNAME:undefined, TURN_STATIC_CREDENTIAL:undefined, CLOUDFLARE_TURN_KEY_ID:'fixture-key-id-123456', CLOUDFLARE_TURN_KEY_API_TOKEN:'fixture-server-token-1234567890'}
+  let calls = 0
+  const request = async (url,options) => {
+    calls++
+    assert.equal(url,'https://rtc.live.cloudflare.com/v1/turn/keys/fixture-key-id-123456/credentials/generate-ice-servers')
+    assert.equal(options.headers.Authorization,'Bearer '+config.CLOUDFLARE_TURN_KEY_API_TOKEN)
+    assert.equal(JSON.parse(options.body).ttl,900)
+    assert.equal(options.redirect,'error')
+    return {ok:true,json:async()=>({iceServers:[{urls:['stun:stun.cloudflare.com:3478']},{urls:['turn:turn.cloudflare.com:3478?transport=udp','turn:other.example.invalid:3478'],username:'temporary-user',credential:'temporary-password'}]})}
+  }
+  const result = await issueCloudflareTurnCredentials('alpha',config,request,1800000000000)
+  assert.equal(result.expiresAt,1800000900000)
+  assert.equal(result.iceServers[0].urls.length,1)
+  assert.equal(result.iceServers[0].credential,'temporary-password')
+  assert.ok(!JSON.stringify(result).includes(config.CLOUDFLARE_TURN_KEY_API_TOKEN))
+  for(const [id,bad] of [['gamma',{}],['alpha',{MEETOPIA_DEPLOY_ENV:'production'}],['alpha',{EDGE_PILOT_TURN_APPROVED:'false'}],['alpha',{TURN_SHARED_SECRET:'mixed'}],['alpha',{CLOUDFLARE_TURN_KEY_ID:'../bad'}]]) assert.equal(await issueCloudflareTurnCredentials(id,{...config,...bad},request),null)
+  assert.equal(calls,1)
+  assert.equal(await issueCloudflareTurnCredentials('alpha',config,async()=>({ok:false})),null)
+  assert.equal(await issueCloudflareTurnCredentials('alpha',config,async()=>{throw Error('network')}),null)
+  assert.equal(await issueCloudflareTurnCredentials('alpha',config,async()=>({ok:true,json:async()=>({iceServers:[{urls:['turn:other.invalid:3478'],username:'x',credential:'y'}]})})),null)
 })
