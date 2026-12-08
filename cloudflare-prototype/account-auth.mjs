@@ -39,12 +39,14 @@ function stageOrigin(env){
 export async function accountAllowed(identity,env,fetcher=fetch){
  const origin=stageOrigin(env);
  if(!origin||!identity||!validId(identity.id)||!Number.isSafeInteger(identity.accountVersion)||identity.accountVersion<0)return false;
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),5000);
  try{
   const response=await fetcher(origin+"/api/internal/signaling/account",{
    method:"POST",headers:{Authorization:"Bearer "+env.SOCKET_AUTH_SECRET,"Content-Type":"application/json"},
-   body:JSON.stringify({userId:identity.id,version:identity.accountVersion}),redirect:"error",signal:AbortSignal.timeout(5000)});
+   body:JSON.stringify({userId:identity.id,version:identity.accountVersion}),redirect:"error",signal:controller.signal});
   return response.ok&&(await response.json()).active===true;
- }catch{return false;}
+ }catch{return false;}finally{clearTimeout(timer);}
 }
 export function compatibleAccounts(a,b,now=Date.now()){
  return Boolean(a&&b&&a.id!==b.id&&a.adultConfirmed===true&&b.adultConfirmed===true&&a.expiresAt>now&&b.expiresAt>now&&

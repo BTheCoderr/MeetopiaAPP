@@ -7,16 +7,17 @@ export class GuardedRoom extends DurableObject {
  sockets(){return this.ctx.getWebSockets().filter(s=>s.readyState===1&&s.deserializeAttachment()?.expires>0);}
  state(s){return s.deserializeAttachment();}
  send(s,m){try{s.send(JSON.stringify(m));}catch{this.revoke("transport-error");}}
- fetcher=(url,init)=>this.env.EDGE_TEST_ACCOUNT_API.fetch(new Request(url,init));
+ fetcher=(url,init)=>this.env.EDGE_TEST_ACCOUNT_API.fetch(url,init);
  async fetch(req){
   if(this.env.EDGE_ROOM_MODE!=="local-test"||!this.env.EDGE_TEST_ACCOUNT_API||req.headers.get("Upgrade")!=="websocket")return new Response(null,{status:403});
   const u=new URL(req.url),partition=u.searchParams.get("partition"),roomId=u.searchParams.get("room");
   if(!partition||!roomId||this.env.GUARDED_ROOM.idFromName(partition+":"+roomId).toString()!==this.ctx.id.toString()||this.ctx.storage.kv.get("closed"))return new Response(null,{status:403});
   const token=req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
   const identity=await verifyMeetopiaToken(token,this.env.SOCKET_AUTH_SECRET);
-  if(!identity||!await accountAllowed(identity,this.env,this.fetcher))return new Response(null,{status:403});
+  if(!identity)return Response.json({code:"invalid_token"},{status:403});
+  if(!await accountAllowed(identity,this.env,this.fetcher))return Response.json({code:"account_denied"},{status:403});
   const grant=await this.env.MATCH_QUEUE.getByName(partition).claimRoom(identity.id,roomId);
-  if(grant.code!=="admitted"||grant.expires<=Date.now()||identity.expiresAt<=Date.now()||this.ctx.storage.kv.get("closed"))return new Response(null,{status:403});
+  if(grant.code!=="admitted"||grant.expires<=Date.now()||identity.expiresAt<=Date.now()||this.ctx.storage.kv.get("closed"))return Response.json({code:"room_denied"},{status:403});
   const active=this.sockets();
   if(active.length>=2||active.some(s=>this.state(s).role===grant.role))return new Response(null,{status:409});
   const p=new WebSocketPair(),ws=p[1],now=Date.now();

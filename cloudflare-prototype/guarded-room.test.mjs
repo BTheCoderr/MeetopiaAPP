@@ -5,9 +5,10 @@ import {fileURLToPath} from "node:url";
 import {Miniflare,Response} from "miniflare";
 
 test("signed room admission, actual alarm rechecks, fail-closed moderation and outage",{timeout:100000},async t=>{
- const secret=randomBytes(32).toString("hex");let mode="active";
+ const secret=randomBytes(32).toString("hex");let mode="active";const requests=[];
  const mf=new Miniflare({modules:true,scriptPath:fileURLToPath(new URL("./guarded-room-harness.mjs",import.meta.url)),compatibilityDate:"2026-07-30",cf:false,bindings:{EDGE_ROOM_MODE:"local-test",EDGE_AUTH_MODE:"staging",EDGE_ACCOUNT_API_ORIGIN:"https://staging.example.test",EDGE_ALLOWED_STAGING_ORIGIN:"https://staging.example.test",SOCKET_AUTH_SECRET:secret},durableObjects:{MATCH_QUEUE:{className:"SyntheticMatchQueue",useSQLite:true},GUARDED_ROOM:{className:"GuardedRoom",useSQLite:true}},serviceBindings:{EDGE_TEST_ACCOUNT_API:async req=>{
-  assert.equal(req.headers.get("Authorization"),"Bearer "+secret);
+  requests.push({authMatches:req.headers.get("Authorization")==="Bearer "+secret,path:new URL(req.url).pathname});
+  assert.ok(req.headers.get("Authorization")==="Bearer "+secret,"mock authorization mismatch");
   assert.equal(new URL(req.url).pathname,"/api/internal/signaling/account");
   const p=await req.json();if(mode==="outage")return new Response("offline",{status:503});
   return Response.json({active:!(mode==="suspended"&&p.userId==="beta")&&p.version===3});
@@ -20,11 +21,11 @@ test("signed room admission, actual alarm rechecks, fail-closed moderation and o
   await rpc("join","alpha");const {invitation}=await rpc("join","beta");
   await rpc("answer","alpha",invitation.id);await rpc("answer","beta",invitation.id);return invitation.id;
  }
- function client(res){assert.equal(res.status,101);const ws=res.webSocket;assert.ok(ws);sockets.push(ws);const inbox=[];let closed=null;ws.addEventListener("message",e=>inbox.push(JSON.parse(e.data)));ws.addEventListener("close",e=>{closed=e.code});ws.accept();return {ws,inbox,get closed(){return closed},send:m=>ws.send(JSON.stringify(m))};}
+ async function client(res){assert.equal(res.status,101,res.status===101?"":await res.text());const ws=res.webSocket;assert.ok(ws);sockets.push(ws);const inbox=[];let closed=null;ws.addEventListener("message",e=>inbox.push(JSON.parse(e.data)));ws.addEventListener("close",e=>{closed=e.code});ws.accept();return {ws,inbox,get closed(){return closed},send:m=>ws.send(JSON.stringify(m))};}
  async function until(fn,ms=5000){const deadline=Date.now()+ms;while(Date.now()<deadline){if(fn())return;await new Promise(r=>setTimeout(r,30));}assert.fail("timeout");}
  const offer={type:"offer",payload:{type:"offer",sdp:"synthetic"}};
  async function pair(id,overrides={}){
-  const A=client(await room(id,token("alpha",overrides))),B=client(await room(id,token("beta",overrides)));
+  const A=await client(await room(id,token("alpha",overrides))),B=await client(await room(id,token("beta",overrides)));
   await until(()=>A.inbox.some(m=>m.type==="introduction")&&B.inbox.some(m=>m.type==="introduction"));
   A.send({type:"accept"});B.send({type:"accept"});
   await until(()=>A.inbox.some(m=>m.type==="consented")&&B.inbox.some(m=>m.type==="consented"));
@@ -35,7 +36,7 @@ test("signed room admission, actual alarm rechecks, fail-closed moderation and o
  assert.equal((await room(id,token("gamma"))).status,403);
  assert.equal((await room(id,token("alpha",{adultConfirmed:false}))).status,403);
  assert.equal((await room(id,token("alpha",{accountVersion:2}))).status,403);
- let [A,B]=await pair(id);
+ let A,B;try{[A,B]=await pair(id);}catch(e){t.diagnostic("mock calls: "+JSON.stringify(requests));throw e;}
  mode="suspended";await until(()=>A.closed===1008&&B.closed===1008,25000);
  assert.ok(A.inbox.some(m=>m.type==="account-restricted"));
  await rpc("leave","alpha");mode="active";id=await create();[A,B]=await pair(id);
