@@ -52,5 +52,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|public/).*)'],
+  // Static files in /public (manifest, icons, brand images, robots) are fetched
+  // without the session cookie (browsers fetch manifests credential-less and the
+  // image optimizer fetches sources server-side), so they must never be redirected
+  // to the sign-in page. API routes keep their own auth.
+  matcher: ['/((?!_next/static|_next/image|favicon\\.ico|manifest\\.json|robots\\.txt|sitemap\\.xml|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt)$).*)'],
 }
