@@ -1,12 +1,13 @@
-// Local Workers runtime integration entry. Do not deploy to a public URL.
+// Disabled by default; explicit isolated staging configuration is required.
+import { allowedRequest, PILOT_ORIGIN, stagingMode } from "./pilot-config.mjs";
 export {AccountMatchQueue} from "./account-match-queue.mjs";
 export {AccountGuardedRoom} from "./guarded-room.mjs";
 const PROTOCOL="meetopia-edge-v1";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export default {async fetch(req,env){
  const url=new URL(req.url),origin=req.headers.get("Origin");
- if(url.hostname!=="localhost"||env.EDGE_ROOM_MODE!=="local-test"||!env.EDGE_TEST_ACCOUNT_API)return new Response(null,{status:404});
- if(origin&&origin!==env.EDGE_ALLOWED_STAGING_ORIGIN)return new Response(null,{status:403});
+ if(!allowedRequest(url,env))return new Response(null,{status:404});
+ if(origin&&origin!==env.EDGE_ALLOWED_STAGING_ORIGIN&&!(stagingMode(env)&&origin===PILOT_ORIGIN))return new Response(null,{status:403});
  const headers={"Cache-Control":"no-store","Vary":"Origin",...(origin?{"Access-Control-Allow-Origin":origin}:{})};
  const json=(body,status=200)=>Response.json(body,{status,headers});
  if(req.method==="OPTIONS"&&url.pathname==="/v1/match")return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"}});
