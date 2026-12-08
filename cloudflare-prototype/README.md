@@ -1,0 +1,11 @@
+# Cloudflare edge prototype (not production)
+ 
+Isolated from the v3 release. Native JSON WebSockets, not Socket.IO. One fixed synthetic two-seat room; distinct secret-authenticated alpha/beta seats, mutual consent, WebRTC offer/answer/ICE relay only, bounded messages, hibernating socket attachments and fail-closed disconnect. No account or database access, chat, media, TURN provisioning, reports or real user traffic. The two secrets must be configured separately as Worker secrets (minimum 32 characters, different values). Leave unset until controlled testing. Never use production secrets or pass them in URLs. Native/browser clients are unchanged.
+
+## Deploy
+Cloudflare API module upload, main_module worker.mjs, second module policy.mjs, compatibility date 2026-12-08, binding SYNTHETIC_ROOM (durable_object_namespace, class SyntheticRoom), initial SQLite migration new_sqlite_classes=["SyntheticRoom"], tag v1. No paid subscriptions, custom domain or TURN provisioning. Use the existing meetopia-edge-prototype only. Do not rerun initial migration after first upload.
+
+## Verify
+node --test cloudflare-prototype/policy.test.mjs checks pure protocol rules. It is not Workers runtime testing. Verify /health separately. For real synthetic socket testing, set distinct test secrets in Worker settings and use Node WebSocket clients with Authorization headers, never in URLs. Confirm duplicate seat rejected, offer before mutual consent denied, two accepts unlock relay, malformed/oversized/rate-limited frames denied, disconnect closes peer, expiration and hibernation. Disable test secrets when finished. Use Cloudflare runtime tests before feature parity work.
+
+Production gate: parity with existing authenticated Socket.IO protocol (vibe-room-hello, find-user, introduction-response, Vibe Room rounds/Bridge, direct connections, durable messages, report/block, moderation revalidation, recovery), web and native adapters, two-account Wi-Fi/cellular tests, quotas and rollback. Do not merge or migrate production.
