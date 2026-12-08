@@ -17,13 +17,14 @@ test("Node HMAC format interoperates with Web Crypto; invalid claims fail closed
 });
 test("authoritative account checks use existing API; error and invalid configuration deny",async()=>{
  const a=await identity("alpha");
- const fetcher=async(url,init)=>{assert.equal(url,env.EDGE_ACCOUNT_API_ORIGIN+"/api/internal/signaling/account");assert.equal(init.method,"POST");assert.equal(init.redirect,"error");assert.deepEqual(JSON.parse(init.body),{userId:"alpha",version:3});assert.equal(init.headers.Authorization,"Bearer "+secret);return Response.json({active:true})};
+ const fetcher=async(url,init)=>{assert.equal(url,env.EDGE_ACCOUNT_API_ORIGIN+"/api/internal/signaling/account");assert.equal(init.method,"POST");assert.equal(init.redirect,"manual");assert.deepEqual(JSON.parse(init.body),{userId:"alpha",version:3});assert.equal(init.headers.Authorization,"Bearer "+secret);return Response.json({active:true})};
  assert.equal(await accountAllowed(a,env,fetcher),true);
  assert.equal(await accountAllowed(a,env,async()=>Response.json({active:false})),false);
  assert.equal(await accountAllowed(a,env,async()=>{throw Error("network")}),false);
  assert.equal(await accountAllowed(a,{...env,EDGE_AUTH_MODE:"production"},ok),false);
  assert.equal(await accountAllowed(a,{...env,EDGE_ACCOUNT_API_ORIGIN:"https://meetopia-live.netlify.app",EDGE_ALLOWED_STAGING_ORIGIN:"https://meetopia-live.netlify.app"},ok),false);
  assert.equal(await accountAllowed(a,env,async()=>new Response("no",{status:401})),false);
+ assert.equal(await accountAllowed(a,env,async()=>new Response(null,{status:302,headers:{Location:"https://unexpected.example.test"}})),false);
 });
 test("pair lease requires both active accounts, two-way block check and compatible passports",async()=>{
  const a=await identity("alpha"),b=await identity("beta");
