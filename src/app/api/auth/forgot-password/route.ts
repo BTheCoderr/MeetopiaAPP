@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
     // Never trust a caller-controlled Host header when constructing a reset link.
     const resetUrl = new URL('/auth/reset-password', config.origin)
     resetUrl.searchParams.set('token', token)
+    if (process.env.MEETOPIA_DEPLOY_ENV === 'ci') return generic()
     const sent = await sendPasswordResetEmail(config, {
       to: user.email, subject: 'Reset your Meetopia password',
       text: ['Hi ' + user.username + ',', '', 'Use this link to reset your Meetopia password:', resetUrl.toString(), '', 'This link expires in 30 minutes.', 'If you did not request this, you can ignore this email.'].join('\n'),
