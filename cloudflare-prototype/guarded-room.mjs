@@ -40,6 +40,7 @@ export class GuardedRoom extends DurableObject {
   this.ctx.storage.kv.put("closed",true);
   this.ctx.storage.kv.delete("lease");
   this.ctx.storage.kv.delete("vibe");
+  this.ctx.storage.kv.delete("vibeVotes");
   for(const s of this.sockets()){
    s.serializeAttachment({...this.state(s),expires:0,accepted:false});
    try{s.send(JSON.stringify({type:"account-restricted",reason}));s.close(1008,"access ended");}catch{}
@@ -121,6 +122,32 @@ export class GuardedRoom extends DurableObject {
    const updated=applyVibe(this.ctx.storage.kv.get("vibe"),next.role,m);
    if(!updated)return this.send(ws,{type:"error",code:"invalid_vibe_action"});
    this.ctx.storage.kv.put("vibe",updated);this.broadcastVibe(updated);return;
+  }
+  if(m.type==="vibe-tap"){
+   if(this.env.EDGE_MUTUAL_VIBE_ENABLED!=="true"||!canRelay(next,ps,now)||m.sessionId!==next.roomId)return this.send(ws,{type:"error",code:"not_allowed"});
+   const vibe=this.ctx.storage.kv.get("vibe");
+   if(!vibe?.completed||!vibe.finalCreation)return this.send(ws,{type:"error",code:"invalid_vibe_action"});
+   const votes=[...new Set([...(this.ctx.storage.kv.get("vibeVotes")??[]),next.role])];
+   this.ctx.storage.kv.put("vibeVotes",votes);
+   this.send(ws,{type:"vibe-recorded"});
+   const saved=this.ctx.storage.kv.get("savedConnection");
+   if(saved)return this.send(ws,{type:"mutual-vibe",connectionId:saved});
+   if(votes.length!==2||this.ctx.storage.kv.get("savingConnection"))return;
+   this.ctx.storage.kv.put("savingConnection",true);
+   try{
+    const pair=[next.identity,ps.identity], lease=await authorizeEdgePair(...pair,this.env,{fetcher:this.fetcher});
+    if(this.ctx.storage.kv.get("closed")||!leaseValid(lease)||!this.sockets().includes(ws)||!this.sockets().includes(peer))return;
+    const res=await this.fetcher(this.env.EDGE_ACCOUNT_API_ORIGIN+"/api/internal/signaling/edge-mutual-vibe",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+this.env.EDGE_AUTH_SECRET,"Content-Type":"application/json"},body:JSON.stringify({members:pair.map(({id,accountVersion,sessionBinding})=>({id,accountVersion,sessionBinding})),creation:vibe.finalCreation}),signal:AbortSignal.timeout(5000)});
+    if(res.status!==200)throw Error("save failed");
+    const result=await res.json();
+    if(typeof result.connectionId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(result.connectionId))throw Error("invalid save result");
+    if(!this.ctx.storage.kv.get("closed")){
+     this.ctx.storage.kv.put("savedConnection",result.connectionId);
+     for(const s of this.sockets())this.send(s,{type:"mutual-vibe",connectionId:result.connectionId});
+    }
+   }catch{if(!this.ctx.storage.kv.get("closed"))for(const s of this.sockets())this.send(s,{type:"error",code:"connection_save_failed"});}
+   finally{this.ctx.storage.kv.delete("savingConnection");}
+   return;
   }
   if(validSignal(m)&&canRelay(next,ps,now))return this.send(peer,{type:m.type,payload:m.payload});
   this.send(ws,{type:"error",code:"not_allowed"});

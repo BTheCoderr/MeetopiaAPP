@@ -11,7 +11,7 @@ export function stagingMode(env){
 export function accountMode(env){return localMode(env)||stagingMode(env);}
 export async function accountFetch(env,url,init){
  if(localMode(env))return env.EDGE_TEST_ACCOUNT_API.fetch(url,init);
- if(!stagingMode(env)||url!==STAGING_WEB+"/api/internal/signaling/edge-account"||init?.redirect!=="manual")throw new Error("staging gateway unavailable");
+ if(!stagingMode(env)||![STAGING_WEB+"/api/internal/signaling/edge-account",...(env.EDGE_MUTUAL_VIBE_ENABLED==="true"?[STAGING_WEB+"/api/internal/signaling/edge-mutual-vibe"]:[])].includes(url)||init?.redirect!=="manual")throw new Error("staging gateway unavailable");
  return fetch(url,init);
 }
 export function allowedRequest(url,env){
