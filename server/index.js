@@ -3,13 +3,14 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const { checkContent, CONTENT_REJECTED } = require('./contentPolicy');
-const { accountAllowed } = require('./accountAccess');
+const { accountAllowed, accountState } = require('./accountAccess');
 const { validateConnection } = require('./connectionAccess');
 const { isActivePeerRelay } = require('./activePeerRelay');
 const { validatePassport, comparePassports, createConsentIntroductions } = require('./consentIntroductions');
 const { createVibeRoomSessions } = require('./vibeRoomSessions');
 const { randomUUID, timingSafeEqual } = require('crypto');
 const { saveReport, readRecentReports, sessionIdFor, getReportBackendStatus } = require('./reportsStore');
+const { attachEventLimit } = require('./eventRateLimit');
 const {
   verifySocketToken,
   createConnectionProof,
@@ -400,22 +401,35 @@ io.use(async (socket, next) => {
 
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
+  attachEventLimit(socket);
   if (socket.data.userId) {
     addActiveSocket(socket.data.userId, socket.id);
   }
 
   // Recheck established sockets; a restricted account cannot keep an old signed token alive.
-  // At most 15 seconds plus 5 seconds request timeout; network failure closes access.
+  // An explicit restriction ends access at the next check (at most ~20 s). If the
+  // check itself fails (timeout/network/5xx), retry once after 5 s; a second
+  // consecutive failure still closes access, so the worst case is ~35 s.
   let accountTimer;
+  let unknownStreak = 0;
+  const endAccess = () => {
+    leaveCurrentRoom(socket, { notifyVideoPeer: true });
+    socket.emit('account-restricted', { message: 'Video access ended. Sign in again or contact support.' });
+    socket.disconnect(true);
+  };
   const recheck = async () => {
     if (!socket.connected) return;
-    if (!(await accountAllowed(socket.data.userId, socket.data.accountVersion))) {
-      leaveCurrentRoom(socket, { notifyVideoPeer: true });
-      socket.emit('account-restricted', { message: 'Video access ended. Sign in again or contact support.' });
-      socket.disconnect(true);
+    const state = await accountState(socket.data.userId, socket.data.accountVersion);
+    if (!socket.connected) return;
+    if (state === 'restricted') return endAccess();
+    if (state === 'unknown') {
+      unknownStreak += 1;
+      if (unknownStreak >= 2) return endAccess();
+      accountTimer = setTimeout(recheck, 5000);
       return;
     }
-    if (socket.connected) accountTimer = setTimeout(recheck, 15000);
+    unknownStreak = 0;
+    accountTimer = setTimeout(recheck, 15000);
   };
   accountTimer = setTimeout(recheck, 15000);
 

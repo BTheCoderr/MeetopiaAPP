@@ -395,10 +395,37 @@ async function accountDeletionTest() {
   console.log('PASS: signed-in account deletion removes the account and every dependent row.')
 }
 
+
+// Per-account sign-in lockout: 10 wrong passwords lock the account for the
+// window even against the right password; a password reset lifts the lock.
+async function signinLockoutTest() {
+  const bcrypt = require('bcryptjs')
+  const username = `ci-signin-${randomUUID().slice(0, 6)}`
+  const password = 'ci-' + randomUUID()
+  const user = await prisma.user.create({ data: { email: `${username}@example.invalid`, username, password: await bcrypt.hash(password, 4), adultConfirmedAt: new Date() } })
+  createdUsers.push(user.id)
+  const signin = (pw) => fetch(API + '/api/auth/signin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: username, password: pw }) })
+  assert.equal((await signin(password)).status, 200)
+  for (let i = 0; i < 10; i++) assert.equal((await signin('wrong-' + i)).status, 401)
+  const locked = await signin(password)
+  assert.equal(locked.status, 429)
+  assert.equal((await locked.json()).code, 'SIGNIN_LOCKED')
+  assert.equal((await fetch(API + '/api/auth/signin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: 'nobody-' + randomUUID(), password: 'x' }) })).status, 401)
+  const { createHash, randomBytes } = require('node:crypto')
+  const token = randomBytes(32).toString('hex')
+  await prisma.user.update({ where: { id: user.id }, data: { resetPasswordTokenHash: createHash('sha256').update(token).digest('hex'), resetPasswordExpiresAt: new Date(Date.now() + 600000) } })
+  const newPassword = 'ci-new-' + randomUUID()
+  const reset = await fetch(API + '/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password: newPassword }) })
+  assert.equal(reset.status, 200, await reset.clone().text())
+  assert.equal((await signin(newPassword)).status, 200)
+  console.log('PASS: per-account sign-in lockout and lift after password reset.')
+}
+
 async function run() {
   try {
     await test()
     await accountDeletionTest()
+    await signinLockoutTest()
   }
   finally {
     for (const socket of sockets) socket.disconnect()

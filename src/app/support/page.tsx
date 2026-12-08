@@ -58,7 +58,7 @@ export default function SupportPage() {
               <li>
                 <strong>I didn&rsquo;t get the password reset email.</strong> It can take a few
                 minutes. Check your spam or junk folder and mark it &ldquo;Not spam&rdquo;. Links expire after
-                30 minutes, and only the newest one works.
+                30 minutes, and asking again within those 30 minutes doesn&rsquo;t send a second email.
               </li>
               <li>
                 <strong>How do I delete my account?</strong> In the app: Settings → Delete your
