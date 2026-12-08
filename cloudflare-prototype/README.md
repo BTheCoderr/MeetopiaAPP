@@ -44,3 +44,6 @@ Shared EdgeTransport uses existing session token APIs, authenticated HTTP matchm
 
 ## Opt-in pilot UI
 Web `/edge-pilot` and native `/edge-pilot` are separate test-only routes behind existing staging flags. Shared controller uses theme search, invitation consent, private room consent, deterministic offerer assignment, queued ICE, camera/mic only after consent, cleanup on restriction/leave/background. Uses STUN only; no TURN, existing Vibe activities, persistent chat, Connections, moderation report UI or general user rollout. Current production screens remain on Socket.IO. Before staging exposure require an explicit test-account allowlist and isolated staging web deployment.
+
+## Explicit staging allowlist
+Set EDGE_PILOT_USER_IDS only on the isolated staging web server to a comma-separated list of 1–20 approved synthetic test user IDs. Missing, malformed, duplicate or oversized lists deny every account. The issuer and authoritative gateway both enforce this list, including the peer on every active pair check. Removing a user revokes future authorization renewals. Never use production user IDs. No accounts are approved by default.

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { parseChemistryPassport } from '@/lib/chemistryPassport'
-import { edgeSecret, sameSecret, bindEdgeSession } from '@/lib/edgeAuth'
+import { edgeSecret, sameSecret, bindEdgeSession, edgeAccountAllowlisted } from '@/lib/edgeAuth'
 const headers = { 'Cache-Control': 'no-store' }
 const validId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128 && !/[\s\u0000-\u001f]/.test(v)
 const deny = () => NextResponse.json({ active: false }, { headers })
@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
     (b.peerId !== undefined && (!validId(b.peerId) || b.peerId === b.userId))) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400, headers })
   }
+  if (!edgeAccountAllowlisted(b.userId) || (b.peerId !== undefined && !edgeAccountAllowlisted(b.peerId))) return deny()
   try {
     const result = await prisma.$transaction(async tx => {
       const user = await tx.user.findUnique({ where: { id: b.userId }, select: {

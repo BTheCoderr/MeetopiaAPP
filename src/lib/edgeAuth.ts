@@ -24,3 +24,11 @@ export function issueEdgeToken(key: string, payload: {
   const body = Buffer.from(JSON.stringify({ ...payload, aud: 'meetopia-edge-staging', adultConfirmed: true, exp })).toString('base64url')
   return { token: body + '.' + createHmac('sha256', key).update(body).digest('base64url'), expiresAt: exp }
 }
+
+/** Explicit user-ID allowlist, empty or malformed config denies all access. */
+export function edgeAccountAllowlisted(id: string) {
+  const raw = process.env.EDGE_PILOT_USER_IDS || ''
+  const ids = raw.split(',').map(value => value.trim()).filter(Boolean)
+  return ids.length > 0 && ids.length <= 20 && ids.every(value => /^[a-zA-Z0-9_-]{1,80}$/.test(value)) &&
+    new Set(ids).size === ids.length && ids.includes(id)
+}
