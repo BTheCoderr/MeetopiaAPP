@@ -73,11 +73,42 @@ Record for each run: date, build number, commit, device model, iOS version, netw
 | D19 | Sign out, sign in | Works |
 | D20 | Delete account | Signed out; signing in again fails; Connections gone |
 | D21 | Signaling server idle more than 15 min, then match | First match still works (keep-alive) |
+| D22 | Wrong password 10 times, then the right one | 11th attempt says "Too many incorrect passwords"; works again after a reset or 15 min |
+| D23 | "Forgot password?" on the iOS sign-in screen | Opens the web reset page in the browser |
 
-Any failure in D5, D6, D10–D12, D16–D20 stops submission.
+**iPad rows** (the app declares iPad support, so App Review may test on an iPad):
+
+| # | Case | Expected |
+|---|---|---|
+| P1 | D1, D6, D9–D12, D20 on an iPad | Same results as iPhone |
+| P2 | Rotate to landscape on every main screen, including during a call | Nothing clipped or overlapping; video stays visible; controls reachable |
+| P3 | Split View / Stage Manager at narrow and wide sizes | Layout adapts; call keeps running |
+| P4 | Keyboard on the message screen (portrait and landscape) | Text field stays visible above the keyboard |
+| P5 | iPad ↔ iPhone call | Two-way video both ways |
+
+If any P row fails and can't be fixed before submission, set `ios.supportsTablet: false` instead. The iPhone build then runs on iPad in iPhone mode, so iPad 13-inch screenshots aren't required, but the reviewer may still open it on an iPad. Run P1 in that mode too.
+
+Any failure in D5, D6, D10–D12, D16–D20 or P1–P2 stops submission.
+
+## 5a. Getting build 18 onto test devices
+Every route below needs owner approval at the point marked.
+1. **Local Xcode install (no EAS credits):** on the Mac, from `apps/mobile`, run `npx expo prebuild --platform ios --clean`, then `npx expo run:ios --device --configuration Release`. This builds from `app.config.ts` (the generated `ios/` folder is not committed). It needs Xcode, the iPhone or iPad connected by cable and trusted, and signing with the Meetopia Apple team. Good for quick runs on your own devices; it's not the TestFlight binary. Before the cutover, point it at staging: `MEETOPIA_DEPLOY_ENV=staging EXPO_PUBLIC_STAGING=true EXPO_PUBLIC_API_URL=<staging web> EXPO_PUBLIC_SOCKET_URL=<staging signal>`. That builds the separate `com.meetopia.app.staging` app and refuses production URLs.
+2. **EAS build 18 → TestFlight (approval required):** after the cutover and the device pass above, run `eas build -p ios --profile production`, then `eas submit`. Add testers in TestFlight (internal testers need no Beta App Review). This is the binary Apple reviews; rerun the D and P tables on it.
+3. Record the exact commit, build number and install route in every test log row.
 
 ## 6. Password recovery via Brevo
-Production runs the old reset code (Resend) until the cutover, so the Brevo path can only be proven end to end after it. Order:
-1. **Now, without the app:** in Brevo → Transactional → Logs, or with a one-off API call from the owner's Mac (key typed at a hidden prompt), send a test message to the owner inbox and confirm a `messageId` comes back and the email arrives.
-2. **After the cutover:** request a reset at https://meetopia-live.netlify.app/auth/forgot-password for a reviewer account. Confirm the email arrives (check spam/junk), the link opens `/auth/reset-password`, the new password works, the link can't be reused, and Brevo's log shows Delivered.
-3. **Known deliverability limit:** the sender is a free `@gmail.com` address. Brevo can't authenticate free-mail domains and rewrites the sender to a Brevo-owned address, so resets are more likely to land in spam. The in-app spam/junk hint covers this for launch. The real fix is a domain Meetopia owns, authenticated in Brevo (DKIM/DMARC). That costs money, so it needs owner approval.
+Production runs the old reset code (Resend) until the cutover, so the Brevo path can only be proven end to end after it.
+1. **Now, without the app:** send one test through the Brevo API from the owner's Mac (the key is typed at a hidden prompt and not saved):
+   ```bash
+   read -rs BREVO_API_KEY; curl -sS https://api.brevo.com/v3/smtp/email \
+     -H "api-key: $BREVO_API_KEY" -H 'content-type: application/json' \
+     -d '{"sender":{"name":"Meetopia","email":"bferrell2123@gmail.com"},"to":[{"email":"bferrell2123@gmail.com"}],"subject":"Meetopia Brevo test","textContent":"Brevo delivery test."}'; unset BREVO_API_KEY
+   ```
+   Expect `{"messageId":"<…>"}`. In Gmail, open the message → ⋮ → **Show original** and record: the From address actually shown, SPF/DKIM/DMARC results, and whether it landed in Inbox or Spam.
+2. **After the cutover:** request a reset at https://meetopia-live.netlify.app/auth/forgot-password for a reviewer account. Confirm the email arrives, the link works once, the new password signs in, and Brevo → Transactional → Logs shows Delivered.
+
+### Using the verified Gmail sender without buying a domain
+- **Brevo itself:** Brevo can't authenticate free-mail domains. It sends transactional mail from a free address by **rewriting the sender** to a Brevo-owned address in the form `name@<id>.t-sender-sib.com`. Brevo calls this a stopgap and warns that recipients may not recognise the address and mark it as spam. So it **works for $0**, but the From line won't say `@gmail.com`, and some resets will land in spam. The in-app spam/junk hint covers this for launch.
+- **Gmail SMTP with an app password ($0, no domain):** mail is sent genuinely as `bferrell2123@gmail.com` and signed by Google, which usually gives the best free inbox placement. Limits: a personal Gmail account caps daily sending (about 500 recipients a day), needs 2-Step Verification plus an app password, and the app's email code would need an SMTP provider added (a new dependency and a code change). Treat it as a v3.0.1 option if the Brevo test lands in spam.
+- **A domain you already own (any brand):** a subdomain such as `mail.<your-domain>` can be authenticated in Brevo at no extra cost.
+- **Buying a Meetopia domain** is the long-term fix (DKIM/DMARC aligned), but it costs money, so it needs owner approval.
