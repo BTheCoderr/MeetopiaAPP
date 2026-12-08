@@ -24,4 +24,4 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --prefix cloudflare-prototype --no-audit --no-fund
-      - run: node --test cloudflare-prototype/runtime.test.mjs cloudflare-prototype/match-queue.test.mjs
+      - run: node --test cloudflare-prototype/runtime.test.mjs cloudflare-prototype/match-queue.test.mjs cloudflare-prototype/matched-room.test.mjs

@@ -36,7 +36,10 @@ test("SQLite-backed queue: persistence, partitions, concurrency, expiry scheduli
  assert.deepEqual((await rpc("status","beta")).invitation.accepted,["alpha"]);
  const decisions=await Promise.all([rpc("answer","beta",{invitationId,accept:true}),rpc("answer","beta",{invitationId,accept:true})]);
  assert.deepEqual(decisions.map(x=>x.code).sort(),["approved","not_available"]);
- assert.equal((await rpc("status","alpha")).code,"idle");
+ assert.equal((await rpc("status","alpha")).code,"room_active");
+ assert.equal((await rpc("join","alpha",{theme})).code,"room_active");
+ await rpc("leave","alpha");
+ assert.equal((await rpc("status","beta")).code,"idle");
  assert.equal((await rpc("leave","blocked")).code,"cancelled");
  counts=await rpc("counts");assert.equal(counts.waiting,0);assert.equal(counts.invitations,0);assert.equal(counts.nextAlarm,null);
  t.diagnostic("PASS atomic duplicate and replay rejection, partition isolation, persisted acceptance, alarm cleanup");
