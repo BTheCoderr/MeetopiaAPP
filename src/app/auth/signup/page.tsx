@@ -38,11 +38,12 @@ export default function SignUpPage() {
         throw new Error(data.error || 'Failed to sign up')
       }
 
-      setSuccess(`Account created successfully for ${username}! Next, set up your Chemistry Passport.`)
+      const data = await res.json()
+      setSuccess(`Account created successfully for ${username}! Next, set up your Meetopia account.`)
       
       // Wait 2 seconds before redirecting
       setTimeout(() => {
-        window.location.href = '/start'
+        window.location.href = data.emailVerificationAvailable ? '/auth/email?mode=verify' : '/start'
       }, 2000)
     } catch (err: any) {
       setError(err.message || 'Failed to sign up')

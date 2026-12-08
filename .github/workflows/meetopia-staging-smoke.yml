@@ -2,7 +2,7 @@ name: Meetopia ephemeral full-stack staging smoke
 
 on:
   push:
-    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement, design/meetopia-editorial-experience, safety/meetopia-guideline-12, release/meetopia-v3-build18-candidate]
+    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement, design/meetopia-editorial-experience, safety/meetopia-guideline-12, release/meetopia-v3-build18-candidate, auth/meetopia-brevo-email]
   workflow_dispatch:
 
 permissions:
@@ -51,7 +51,7 @@ jobs:
       - name: Install web dependencies and generate Prisma client
         run: npm ci --no-fund
       - name: Test password recovery provider configuration and mocked delivery
-        run: node --test scripts/password-reset-email.test.cjs scripts/turn-credentials.test.cjs
+        run: node --test scripts/password-reset-email.test.cjs scripts/turn-credentials.test.cjs scripts/email-auth.test.cjs
       - name: Validate staging environment cannot reference production
         run: node --test scripts/staging-config.test.cjs
       - name: Verify signaling authorization, Encore privacy and shared-creation security

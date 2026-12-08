@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     const consumed = await prisma.$transaction(async (tx) => {
       const updated = await tx.user.updateMany({
         where: { id: user.id, resetPasswordTokenHash: tokenHash, resetPasswordExpiresAt: { gt: new Date() } },
-        data: { password: passwordHash, resetPasswordTokenHash: null, resetPasswordExpiresAt: null },
+        data: { password: passwordHash, resetPasswordTokenHash: null, resetPasswordExpiresAt: null, emailAuthLinkHash: null, emailAuthCodeHash: null, emailAuthExpiresAt: null, emailAuthPurpose: null, emailAuthSessionHash: null, emailAuthVersion: null, emailAuthAttempts: 0 },
       })
       if (updated.count !== 1) return false
       await tx.session.deleteMany({ where: { userId: user.id } })

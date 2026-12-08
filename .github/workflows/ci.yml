@@ -8,6 +8,7 @@ on:
       - design/meetopia-editorial-experience
       - safety/meetopia-guideline-12
       - release/meetopia-v3-build18-candidate
+      - auth/meetopia-brevo-email
   pull_request:
     branches:
       - main

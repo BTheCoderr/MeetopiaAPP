@@ -40,6 +40,7 @@ export default function SignInScreen() {
     <Pressable accessibilityRole="button" disabled={working || !identifier.trim() || !password} onPress={() => void signIn()} style={[styles.button, working && styles.dimmed]}>
       {working ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Sign in</Text>}
     </Pressable>
+    <Pressable onPress={() => router.push('/auth/email')} style={styles.link}><Text style={styles.linkText}>Sign in with email code</Text></Pressable>
     <Pressable onPress={() => router.push('/auth/signup')} style={styles.link}><Text style={styles.linkText}>New to Meetopia? Create an account</Text></Pressable>
   </Screen>
 }
