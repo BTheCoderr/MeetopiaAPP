@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check cloudflare-prototype/worker.mjs && node --test cloudflare-prototype/policy.test.mjs
+      - run: node --check cloudflare-prototype/worker.mjs && node --test cloudflare-prototype/policy.test.mjs cloudflare-prototype/matchmaking.test.mjs
   runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 8
