@@ -44,8 +44,10 @@ export async function accountAllowed(identity,env,fetcher=fetch){
  try{
   const response=await fetcher(origin+"/api/internal/signaling/account",{
    method:"POST",headers:{Authorization:"Bearer "+env.SOCKET_AUTH_SECRET,"Content-Type":"application/json"},
-   body:JSON.stringify({userId:identity.id,version:identity.accountVersion}),redirect:"error",signal:controller.signal});
-  return response.ok&&(await response.json()).active===true;
+   body:JSON.stringify({userId:identity.id,version:identity.accountVersion}),redirect:"manual",signal:controller.signal});
+  // Older workerd does not support redirect:"error". Manual mode never follows
+  // a redirect, and the explicit status check rejects every redirect response.
+  return response.status===200&&(await response.json()).active===true;
  }catch{return false;}finally{clearTimeout(timer);}
 }
 export function compatibleAccounts(a,b,now=Date.now()){

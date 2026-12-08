@@ -11,6 +11,7 @@ test("signed room admission, actual alarm rechecks, fail-closed moderation and o
   assert.ok(req.headers.get("Authorization")==="Bearer "+secret,"mock authorization mismatch");
   assert.equal(new URL(req.url).pathname,"/api/internal/signaling/account");
   const p=await req.json();if(mode==="outage")return new Response("offline",{status:503});
+  if(mode==="redirect")return new Response(null,{status:302,headers:{Location:"https://unexpected.example.test"}});
   return Response.json({active:!(mode==="suspended"&&p.userId==="beta")&&p.version===3});
  }}});
  const sockets=[];t.after(async()=>{for(const ws of sockets){try{ws.close(1000,"done")}catch{}}await mf.dispose()});
@@ -32,6 +33,7 @@ test("signed room admission, actual alarm rechecks, fail-closed moderation and o
   A.send(offer);await until(()=>B.inbox.some(m=>m.type==="offer"));return [A,B];
  }
  let id=await create();
+ mode="redirect";assert.equal((await room(id,token("alpha"))).status,403);mode="active";
  assert.equal((await room(id,"invalid")).status,403);
  assert.equal((await room(id,token("gamma"))).status,403);
  assert.equal((await room(id,token("alpha",{adultConfirmed:false}))).status,403);
