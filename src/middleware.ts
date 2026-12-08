@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server'
 const PUBLIC_PATHS = [
   '/',
   '/auth/signin',
+  '/auth/email',
   '/auth/signup',
   '/auth/forgot-password',
   '/auth/reset-password',

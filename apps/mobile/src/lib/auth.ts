@@ -20,7 +20,7 @@ export const accountAuth = {
   signIn: (identifier: string, password: string) =>
     api('/api/auth/signin', { method: 'POST', body: JSON.stringify({ identifier: identifier.trim(), password }) }),
   signUp: (username: string, email: string, password: string) =>
-    api('/api/auth/signup', { method: 'POST', body: JSON.stringify({ username: username.trim(), email: email.trim(), password }) }),
+    api<{ emailVerificationAvailable?: boolean }>('/api/auth/signup', { method: 'POST', body: JSON.stringify({ username: username.trim(), email: email.trim(), password }) }),
   confirmAdult: () => api<{ confirmed: boolean }>('/api/auth/adult-confirmation', { method: 'POST' }),
   signOut: () => api<{ success: boolean }>('/api/auth/signout', { method: 'POST' }),
   deleteAccount: (password: string) => api<{ success: boolean }>('/api/auth/account', { method: 'DELETE', body: JSON.stringify({ password }) }),

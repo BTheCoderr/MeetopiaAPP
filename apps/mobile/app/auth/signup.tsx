@@ -19,9 +19,10 @@ export default function SignUpScreen() {
     setWorking(true)
     setError(null)
     try {
-      await accountAuth.signUp(username, email, password)
+      const result = await accountAuth.signUp(username, email, password)
       await accountStatus()
-      router.replace('/onboarding/age-gate')
+      if (result.emailVerificationAvailable) router.replace({ pathname: '/auth/email', params: { mode: 'verify' } })
+      else router.replace('/onboarding/age-gate')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not create your account.')
     } finally {
