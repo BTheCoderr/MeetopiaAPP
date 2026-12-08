@@ -32,3 +32,6 @@ The guarded room now uses the edge-specific session-bound token and authoritativ
 
 ## Shared media watchdog
 `shared/edgeMediaLease.ts` is a platform-neutral client safety primitive: authenticated lease + consent required to use media, bounded duration with a safety margin, renewal, explicit revocation and disconnection teardown, foreground recheck, idempotent peer/socket/track cleanup. It is intentionally not enabled in the existing Socket.IO web/mobile screens; integrating it into the new native WebSocket transport and verifying actual device teardown remain separate gates.
+
+## Account-backed staging queue prototype
+AccountMatchQueue replaces fixed fixture membership with server-signed session-bound identities and fresh authoritative account checks. One bounded 20-member pilot coordinator prevents duplicate searches across all three themes; optimistic storage revision checks prevent stale async pair decisions from overwriting concurrent state. Match and approval recheck both accounts and blocks. Room grants bind both seats to the issuing login sessions and allow single-use claims. This is still local-test only and the account queue is not yet connected to the guarded room; production sharding, recent-peer policy, and a secure browser admission handshake remain open.
