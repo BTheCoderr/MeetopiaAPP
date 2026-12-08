@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {Miniflare} from "miniflare";
+
+test("SQLite-backed queue: persistence, partitions, concurrency, expiry scheduling",{timeout:60000},async t=>{
+ const dir=await mkdtemp(join(tmpdir(),"meetopia-edge-"));
+ const options={modules:true,scriptPath:fileURLToPath(new URL("./match-queue-harness.mjs",import.meta.url)),compatibilityDate:"2026-07-30",cf:false,durableObjects:{MATCH_QUEUE:{className:"SyntheticMatchQueue",useSQLite:true}},durableObjectsPersist:dir};
+ let mf=new Miniflare(options);
+ t.after(async()=>{await mf?.dispose();await rm(dir,{recursive:true,force:true});});
+ const rpc=async(op,id,extra={})=>{
+  const res=await mf.dispatchFetch("http://localhost/queue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,id,...extra})});
+  assert.equal(res.status,200);return res.json();
+ };
+ const theme="music-memories";
+ assert.equal((await rpc("join","restricted",{theme})).code,"invalid_member_or_theme");
+ assert.equal((await rpc("join","not-a-fixture",{theme})).code,"invalid_member_or_theme");
+ const joined=await Promise.all([rpc("join","alpha",{theme}),rpc("join","alpha",{theme})]);
+ assert.deepEqual(joined.map(x=>x.code).sort(),["already_searching","searching"]);
+ let counts=await rpc("counts");assert.equal(counts.waiting,1);assert.ok(counts.nextAlarm>Date.now());
+ assert.equal((await rpc("status","alpha",{partition:"other"})).code,"idle");
+ await mf.dispose();mf=new Miniflare(options);
+ assert.equal((await rpc("status","alpha")).code,"searching");
+ assert.equal((await rpc("counts")).nextAlarm,counts.nextAlarm);
+ t.diagnostic("PASS queue and alarm persisted across full runtime restart");
+ assert.equal((await rpc("join","blocked",{theme})).code,"searching");
+ const offer=await rpc("join","beta",{theme});assert.equal(offer.code,"offered");
+ const invitationId=offer.invitation.id;
+ assert.deepEqual(offer.invitation.members,["beta","alpha"]);
+ assert.equal((await rpc("answer","gamma",{invitationId,accept:true})).code,"not_available");
+ assert.equal((await rpc("answer","alpha",{invitationId,accept:true})).code,"recorded");
+ await mf.dispose();mf=new Miniflare(options);
+ assert.deepEqual((await rpc("status","beta")).invitation.accepted,["alpha"]);
+ const decisions=await Promise.all([rpc("answer","beta",{invitationId,accept:true}),rpc("answer","beta",{invitationId,accept:true})]);
+ assert.deepEqual(decisions.map(x=>x.code).sort(),["approved","not_available"]);
+ assert.equal((await rpc("status","alpha")).code,"idle");
+ assert.equal((await rpc("leave","blocked")).code,"cancelled");
+ counts=await rpc("counts");assert.equal(counts.waiting,0);assert.equal(counts.invitations,0);assert.equal(counts.nextAlarm,null);
+ t.diagnostic("PASS atomic duplicate and replay rejection, partition isolation, persisted acceptance, alarm cleanup");
+});
