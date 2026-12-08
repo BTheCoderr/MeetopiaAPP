@@ -16,6 +16,9 @@ type PilotPeerEvents = {
  removeEventListener(name:'icecandidate', listener:(event:{candidate:RTCIceCandidate|null})=>void):void
  removeEventListener(name:'connectionstatechange', listener:()=>void):void
 }
+function PilotButton({label,onPress,disabled=false}:{label:string;onPress:()=>void;disabled?:boolean}){
+ return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button,disabled&&{opacity:.5}]}><Text style={styles.text}>{label}</Text></Pressable>
+}
 const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
 export default function EdgePilotScreen() {
  const router=useRouter(), controller=useRef<ReturnType<typeof createEdgePilot>|null>(null)
@@ -23,6 +26,10 @@ export default function EdgePilotScreen() {
  const [enabled,setEnabled]=useState(false),[local,setLocal]=useState<MediaStream|null>(null),[remote,setRemote]=useState<MediaStream|null>(null)
  useEffect(()=>{
   let alive=true
+  const initialize=async()=>{
+  // Publish readiness after this effect has registered its lifecycle cleanup.
+  await Promise.resolve()
+  if(!alive)return
   try{
    if(Platform.OS==='web')throw new Error('Native pilot only')
    const client=createMobileEdgePilot()
@@ -60,22 +67,23 @@ export default function EdgePilotScreen() {
     }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
    }})
    controller.current=pilot;setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
-  }catch{setState({phase:'ended',message:'Edge pilot is disabled.'})}
+  }catch{if(alive)setState({phase:'ended',message:'Edge pilot is disabled.'})}
+  }
+  void initialize()
   const sub=AppState.addEventListener('change',s=>{if(s==='active')controller.current?.onForeground();else controller.current?.onBackground()})
   return()=>{alive=false;sub.remove();controller.current?.dispose();controller.current=null}
  },[])
- const btn=(label:string,onPress:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button,disabled&&{opacity:.5}]}><Text style={styles.text}>{label}</Text></Pressable>
  return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
   <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
   <Text style={styles.note}>Controlled test accounts only. No chat, activities or saved Connections. Direct/STUN connectivity only.</Text>
   <Text accessibilityLiveRegion="polite" style={styles.text}>{state.message}</Text>
-  {enabled&&state.phase==='idle'&&themes.map(([id,label])=><View key={id}>{btn(label,()=>void controller.current?.start(id))}</View>)}
-  {state.phase==='offered'&&state.invitation&&<><Text style={styles.text}>{state.invitation.sharedInterests.join(', ')}</Text>{btn(state.invitation.accepted?'Accepted':'Accept introduction',()=>void controller.current?.answer(true),state.invitation.accepted)}{btn('Decline',()=>void controller.current?.answer(false))}</>}
-  {state.phase==='introduced'&&btn('Start video when both agree',()=>controller.current?.confirm())}
+  {enabled&&state.phase==='idle'&&themes.map(([id,label])=><View key={id}><PilotButton label={label} onPress={()=>void controller.current?.start(id)}/></View>)}
+  {state.phase==='offered'&&state.invitation&&<><Text style={styles.text}>{state.invitation.sharedInterests.join(', ')}</Text><PilotButton label={state.invitation.accepted?'Accepted':'Accept introduction'} onPress={()=>void controller.current?.answer(true)} disabled={state.invitation.accepted}/><PilotButton label="Decline" onPress={()=>void controller.current?.answer(false)}/></>}
+  {state.phase==='introduced'&&<PilotButton label="Start video when both agree" onPress={()=>controller.current?.confirm()}/>}
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
   {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
-  {enabled&&state.phase!=='ended'&&btn('End pilot',()=>controller.current?.leave())}
-  {btn('Return to regular Meetopia',()=>router.replace('/sessions'))}
+  {enabled&&state.phase!=='ended'&&<PilotButton label="End pilot" onPress={()=>controller.current?.leave()}/>}
+  <PilotButton label="Return to regular Meetopia" onPress={()=>router.replace('/sessions')}/>
  </ScrollView></SafeAreaView>
 }
 const styles=StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:20,gap:14},title:{fontSize:28,fontWeight:'700',color:colors.textPrimary},note:{color:colors.textSecondary,fontSize:13},text:{color:colors.textPrimary,fontSize:16},button:{backgroundColor:colors.brandPurple,padding:14,borderRadius:12},video:{height:220,width:'100%',backgroundColor:'#000'}})
