@@ -21,6 +21,14 @@ model User {
   chemistryStyle String?
   chemistryInterests String[] @default([])
   adultConfirmedAt        DateTime?
+  emailVerifiedAt DateTime?
+  emailAuthLinkHash String? @unique
+  emailAuthCodeHash String?
+  emailAuthExpiresAt DateTime?
+  emailAuthPurpose String?
+  emailAuthSessionHash String?
+  emailAuthVersion Int?
+  emailAuthAttempts Int @default(0)
   resetPasswordTokenHash   String?   @unique
   resetPasswordExpiresAt   DateTime?
   isFlagged                 Boolean   @default(false)

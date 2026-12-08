@@ -69,6 +69,7 @@ export default function SignInPage() {
             {isLoading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <Link href="/auth/email" className="btn-quiet mt-4 text-center">Sign in with an email link or code</Link>
         <p className="mt-8 text-center text-sm text-ink-soft">
           New here? <Link href="/auth/signup" className="font-semibold text-ink underline underline-offset-4">Create an account</Link>
         </p>

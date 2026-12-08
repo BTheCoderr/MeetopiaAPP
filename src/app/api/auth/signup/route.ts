@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { checkContent, CONTENT_REJECTED } from '@/lib/contentPolicy'
 import { prisma } from '@/lib/prisma'
+import { emailAuthConfig } from '@/lib/emailAuth'
 import { createSession } from '@/lib/auth/session'
 
 export async function POST(req: Request) {
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
 
     const session = await createSession(user.id)
     const response = NextResponse.json(
-      { message: 'Account created successfully', user: { id: user.id, username: user.username, email: user.email } },
+      { message: 'Account created successfully', emailVerificationAvailable: Boolean(emailAuthConfig()), user: { id: user.id, username: user.username, email: user.email } },
       { status: 201 }
     )
 

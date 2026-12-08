@@ -35,3 +35,18 @@ test('Resend is explicitly selected only; no automatic fallback',async()=>{
   const ok=await sendPasswordResetEmail(c,{to:'recipient@example.invalid',subject:'test',text:'body'},async(url)=>{calls++;assert.equal(url,'https://api.resend.com/emails');return new Response('{}',{status:403})})
   assert.equal(ok,false);assert.equal(calls,1)
 })
+
+test('Brevo uses Meetopia sender identity and accepts only a provider message ID',async()=>{
+  const c=passwordResetConfig({...env,PASSWORD_RESET_EMAIL_PROVIDER:'brevo',BREVO_API_KEY:'ci-only'})
+  assert.ok(c)
+  const message={to:'recipient@example.invalid',subject:'test',text:'body'}
+  assert.equal(await sendPasswordResetEmail(c,message,async(url,init)=>{
+    assert.equal(url,'https://api.brevo.com/v3/smtp/email')
+    assert.equal(init.headers['api-key'],'ci-only')
+    const body=JSON.parse(init.body)
+    assert.equal(body.sender.name,'Meetopia');assert.equal(body.sender.email,'test@example.invalid');assert.equal(body.to[0].email,message.to);assert.equal(body.textContent,'body')
+    return new Response(JSON.stringify({messageId:'ci-only'}),{status:201})
+  }),true)
+  assert.equal(await sendPasswordResetEmail(c,message,async()=>new Response('{}',{status:201})),false)
+  assert.equal(await sendPasswordResetEmail({...c,from:'Meetopia <bad@example.invalid>'},message,async()=>{throw Error('must not send')}),false)
+})
