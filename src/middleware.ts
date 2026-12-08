@@ -16,7 +16,11 @@ const PUBLIC_PATHS = [
   '/sessions',
 ]
 
+// Static files in public/ are served from the site root, not /public/.
+const PUBLIC_ASSETS = new Set(['/manifest.json', '/brandmark.png', '/icon-192.png', '/icon-512.png', '/icon.svg', '/apple-touch-icon.png', '/og-image.png', '/favicon.ico'])
+
 function isPublicPath(pathname: string) {
+  if (PUBLIC_ASSETS.has(pathname)) return true
   return PUBLIC_PATHS.some(path => {
     if (path === '/') return pathname === '/'
     return pathname === path || pathname.startsWith(`${path}/`)
