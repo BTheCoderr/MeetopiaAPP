@@ -167,7 +167,9 @@ async function notifyReportEmail(record) {
 function getReportBackendStatus() {
   return {
     supabase: supabaseConfigured(),
-    email: Boolean(process.env.RESEND_API_KEY && process.env.REPORT_NOTIFY_EMAIL),
+    email: Boolean(process.env.REPORT_NOTIFY_EMAIL && (process.env.REPORT_EMAIL_PROVIDER === 'brevo'
+      ? process.env.BREVO_API_KEY && process.env.REPORT_FROM_EMAIL
+      : process.env.RESEND_API_KEY)),
     jsonlFallback: true,
   };
 }
