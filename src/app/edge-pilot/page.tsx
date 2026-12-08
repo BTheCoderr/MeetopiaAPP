@@ -1,0 +1,53 @@
+'use client'
+import { useEffect, useRef, useState } from 'react'
+import { createWebEdgePilot } from '@/lib/edgeClient'
+import { createEdgePilot, type PilotState } from '../../../shared/edgePilot'
+
+const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
+export default function EdgePilotPage() {
+  const [state,setState] = useState<PilotState>({phase:'idle',message:'Checking staging access…'})
+  const [enabled,setEnabled] = useState(false)
+  const controller = useRef<ReturnType<typeof createEdgePilot> | null>(null)
+  const local = useRef<HTMLVideoElement>(null), remote = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    let alive = true
+    try {
+      const client = createWebEdgePilot()
+      const pilot = createEdgePilot({client,onState:s=>{if(alive)setState(s)},prepareMedia:async callbacks=>{
+        const stream = await navigator.mediaDevices.getUserMedia({video:true,audio:true})
+        let pc: RTCPeerConnection
+        try { pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}) }
+        catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+        let other: MediaStream | null = null
+        try {
+          stream.getTracks().forEach(t=>pc.addTrack(t,stream))
+          if(local.current)local.current.srcObject=stream
+          pc.ontrack=e=>{other=e.streams[0]??null;if(remote.current)remote.current.srcObject=other}
+          pc.onicecandidate=e=>{if(e.candidate)callbacks.ice(e.candidate.toJSON())}
+          pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')callbacks.connected();if(['failed','closed'].includes(pc.connectionState))callbacks.failed()}
+          return {peer:pc,streams:()=>[stream,other],
+            offer:async()=>{const offer=await pc.createOffer();await pc.setLocalDescription(offer);return {type:offer.type,sdp:offer.sdp}},
+            answer:async value=>{await pc.setRemoteDescription(value as RTCSessionDescriptionInit);const a=await pc.createAnswer();await pc.setLocalDescription(a);return {type:a.type,sdp:a.sdp}},
+            receiveAnswer:async value=>{await pc.setRemoteDescription(value as RTCSessionDescriptionInit)},
+            ice:async value=>{await pc.addIceCandidate(value as RTCIceCandidateInit)},
+          }
+        }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
+      }})
+      controller.current=pilot;setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
+    }catch{setState({phase:'ended',message:'Edge pilot is disabled.'})}
+    const visibility=()=>{if(document.hidden)controller.current?.onBackground();else controller.current?.onForeground()}
+    document.addEventListener('visibilitychange',visibility)
+    return ()=>{alive=false;controller.current?.dispose();controller.current=null;document.removeEventListener('visibilitychange',visibility)}
+  },[])
+  return <main className="min-h-screen bg-slate-950 text-white p-6"><div className="mx-auto max-w-3xl space-y-5">
+    <p className="text-sm text-violet-300">MEETOPIA · STAGING ONLY</p><h1 className="text-3xl font-semibold">Edge video pilot</h1>
+    <p className="text-sm text-slate-300">Controlled test accounts only. No public matchmaking, chat, Vibe activities or saved Connections. Direct/STUN connectivity only.</p>
+    <p role="status">{state.message}</p>
+    {enabled&&state.phase==='idle'&&themes.map(([id,label])=><button key={id} className="rounded-lg bg-violet-700 p-3 mr-2" onClick={()=>void controller.current?.start(id)}>{label}</button>)}
+    {state.phase==='offered'&&state.invitation&&<div className="space-y-3"><p>Shared interests: {state.invitation.sharedInterests.join(', ')}</p><button disabled={state.invitation.accepted} onClick={()=>void controller.current?.answer(true)} className="rounded bg-violet-700 p-3">{state.invitation.accepted?'Accepted':'Accept introduction'}</button><button onClick={()=>void controller.current?.answer(false)} className="ml-3 p-3">Decline</button></div>}
+    {state.phase==='introduced'&&<button className="rounded bg-violet-700 p-3" onClick={()=>controller.current?.confirm()}>Start video when both agree</button>}
+    <div className="grid grid-cols-2 gap-3"><video ref={local} muted autoPlay playsInline className="bg-black w-full aspect-video rounded"/><video ref={remote} autoPlay playsInline className="bg-black w-full aspect-video rounded"/></div>
+    {enabled&&state.phase!=='ended'&&<button className="rounded border p-3" onClick={()=>controller.current?.leave()}>End pilot</button>}
+    <a className="block underline" href="/sessions">Return to regular Meetopia</a>
+  </div></main>
+}

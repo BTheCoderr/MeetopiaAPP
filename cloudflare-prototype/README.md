@@ -41,3 +41,6 @@ The local-only account-room Worker integrates authenticated queue and guarded ro
 
 ## Platform transport adapters
 Shared EdgeTransport uses existing session token APIs, authenticated HTTP matchmaking, single-use admission tickets in subprotocols, consent + authorization lease gates, token renewal, and immediate media teardown. The web/native factories refuse production and require explicit staging flags; neither is called by current shipped screens. A staging pilot screen and actual device tests are still required. No production fallback or silent provider switch.
+
+## Opt-in pilot UI
+Web `/edge-pilot` and native `/edge-pilot` are separate test-only routes behind existing staging flags. Shared controller uses theme search, invitation consent, private room consent, deterministic offerer assignment, queued ICE, camera/mic only after consent, cleanup on restriction/leave/background. Uses STUN only; no TURN, existing Vibe activities, persistent chat, Connections, moderation report UI or general user rollout. Current production screens remain on Socket.IO. Before staging exposure require an explicit test-account allowlist and isolated staging web deployment.
