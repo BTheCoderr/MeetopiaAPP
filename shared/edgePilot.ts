@@ -4,7 +4,7 @@ import type { VibeRoomState } from './edgeVibeTypes'
 
 type Client = ReturnType<typeof createEdgeClient>
 type Room = Awaited<ReturnType<Client['openRoom']>>
-export type PilotState = { phase: 'idle'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; vibe?: VibeRoomState; vibeError?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
+export type PilotState = { phase: 'idle'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
 export type PilotMedia = {
   peer: PeerLike; streams: () => (MediaStreamLike | null)[]
   offer: () => Promise<unknown>; answer: (offer: unknown) => Promise<unknown>
@@ -80,6 +80,9 @@ export function createEdgePilot(options: {
       const v = m.payload as VibeRoomState | undefined
       if (v && v.sessionId === currentRoom && Number.isInteger(v.index) && v.index >= 0 && v.index <= 3 && v.total === 4 && typeof v.completed === 'boolean') publish({ ...state, vibe: v, vibeError: undefined })
     }
+    if (m.type === 'vibe-recorded' && state.vibe?.completed) publish({ ...state, vibeRecorded: true, vibeError: undefined })
+    if (m.type === 'mutual-vibe' && state.vibe?.completed && typeof m.connectionId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(m.connectionId)) publish({ ...state, connectionId: m.connectionId, vibeError: undefined })
+    if (m.type === 'error' && m.code === 'connection_save_failed') publish({ ...state, vibeRecorded: false, vibeError: 'Could not save your Connection. Try Vibe again.' })
     if (m.type === 'error' && m.code === 'invalid_vibe_action') publish({ ...state, vibeError: 'That activity action is no longer available.' })
     if (m.type === 'error' && m.code === 'authorization_required') end('Video authorization expired.')
   }
@@ -138,6 +141,7 @@ export function createEdgePilot(options: {
     answerVibe: (choice: string) => { if (state.vibe?.index === 1) room?.sendVibe('vibe-room-answer', { choice }) },
     contributeVibe: (choice: string) => { if (state.vibe?.index === 3) room?.sendVibe('vibe-room-contribute', { choice }) },
     approveVibe: () => { if (state.vibe?.bridge?.proposal && !state.vibe.completed) room?.sendVibe('vibe-room-approve', { revision: state.vibe.bridge.revision, share: true }) },
+    tapVibe: () => { if (state.vibe?.completed && !state.connectionId) room?.tapVibe() },
     leave: () => end(), dispose: () => end('Session closed.'),
     onForeground: () => room?.onForeground(),
     onBackground: () => { if (state.phase !== 'idle' && state.phase !== 'ended') end('Pilot closed while in background.') },

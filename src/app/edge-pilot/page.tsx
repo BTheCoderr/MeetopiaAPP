@@ -50,7 +50,10 @@ export default function EdgePilotPage() {
     {state.phase==='introduced'&&<button className="rounded bg-violet-700 p-3" onClick={()=>controller.current?.confirm()}>Start video when both agree</button>}
     <div className="grid grid-cols-2 gap-3"><video ref={local} muted autoPlay playsInline className="bg-black w-full aspect-video rounded"/><video ref={remote} autoPlay playsInline className="bg-black w-full aspect-video rounded"/></div>
     {state.vibe&&<VibeRounds room={state.vibe} roomError={state.vibeError} onAnswer={choice=>controller.current?.answerVibe(choice)} onNext={()=>controller.current?.nextVibe()} onContribute={choice=>controller.current?.contributeVibe(choice)} onApprove={()=>controller.current?.approveVibe()}/>}
-    {state.vibe?.completed&&<p>Both participants approved the shared creation. Saving Connections is not enabled in this pilot.</p>}
+    {state.vibe?.completed&&<p>Both participants approved the shared creation.</p>}
+    {state.vibe?.completed&&!state.connectionId&&<button onClick={()=>controller.current?.tapVibe()} className="rounded bg-violet-700 p-3">{state.vibeRecorded?'Vibe recorded · waiting for mutual interest':'Vibe privately'}</button>}
+    {state.vibeError&&<p role="status">{state.vibeError}</p>}
+    {state.connectionId&&<a href={'/connections/'+state.connectionId}>Connection saved · Open Connection</a>}
     {enabled&&state.phase!=='ended'&&<button className="rounded border p-3" onClick={()=>controller.current?.leave()}>End pilot</button>}
     <a className="block underline" href="/sessions">Return to regular Meetopia</a>
   </div></main>

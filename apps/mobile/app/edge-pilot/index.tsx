@@ -84,7 +84,10 @@ export default function EdgePilotScreen() {
   {state.phase==='introduced'&&<PilotButton label="Start video when both agree" onPress={()=>controller.current?.confirm()}/>}
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
   {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
-  {state.vibe?.completed&&<Text style={styles.text}>Both approved the shared creation. Saving Connections is not enabled in this pilot.</Text>}
+  {state.vibe?.completed&&<Text style={styles.text}>Both approved the shared creation.</Text>}
+  {state.vibe?.completed&&!state.connectionId&&<PilotButton label={state.vibeRecorded?'Vibe recorded · waiting for mutual interest':'Vibe privately'} onPress={()=>controller.current?.tapVibe()}/>}
+  {state.vibeError&&<Text style={styles.note}>{state.vibeError}</Text>}
+  {state.connectionId&&<PilotButton label="Connection saved · Open Connection" onPress={()=>router.push({pathname:'/connections/[connectionId]',params:{connectionId:state.connectionId!}})}/>}
   {enabled&&state.phase!=='ended'&&<PilotButton label="End pilot" onPress={()=>controller.current?.leave()}/>}
   <PilotButton label="Return to regular Meetopia" onPress={()=>router.replace('/sessions')}/>
  </ScrollView>{state.vibe&&<VibeRounds room={state.vibe} roomError={state.vibeError} onAnswer={choice=>controller.current?.answerVibe(choice)} onNext={()=>controller.current?.nextVibe()} onContribute={choice=>controller.current?.contributeVibe(choice)} onApprove={()=>controller.current?.approveVibe()}/>}</SafeAreaView>
