@@ -34,6 +34,11 @@ jobs:
       WEB_APP_URL: http://127.0.0.1:3100
       CORS_ORIGINS: http://127.0.0.1:3100
       NEXT_PUBLIC_SOCKET_URL: http://127.0.0.1:3103
+      MEETOPIA_EMAIL_AUTH_ENABLED: 'true'
+      PASSWORD_RESET_EMAIL_PROVIDER: brevo
+      PASSWORD_RESET_BASE_URL: https://meetopia-live.netlify.app
+      PASSWORD_RESET_FROM_EMAIL: ci@example.invalid
+      BREVO_API_KEY: ci-not-a-real-provider-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,6 +53,9 @@ jobs:
           admin="$(openssl rand -hex 32)"
           echo "::add-mask::$admin"
           printf 'MODERATION_ADMIN_TOKEN=%s\n' "$admin" >> "$GITHUB_ENV"
+          emailSecret="$(openssl rand -hex 32)"
+          echo "::add-mask::$emailSecret"
+          printf 'MEETOPIA_EMAIL_AUTH_SECRET=%s\n' "$emailSecret" >> "$GITHUB_ENV"
       - name: Install web dependencies and generate Prisma client
         run: npm ci --no-fund
       - name: Test password recovery provider configuration and mocked delivery
@@ -82,6 +90,8 @@ jobs:
         run: |
           nohup npm run dev:next -- --hostname 127.0.0.1 --port 3100 > /tmp/meetopia-ci-next.log 2>&1 &
           nohup env PORT=3103 node server/index.js > /tmp/meetopia-ci-signaling.log 2>&1 &
+      - name: Run verified email authentication integration (synthetic challenges, no outbound email)
+        run: node scripts/email-auth-integration.cjs
       - name: Run real two-user API, signed WebSocket and persisted Co-Create scenario
         run: node scripts/staging-e2e-smoke.cjs
       - name: Capture iPhone-sized web review screenshots (evidence only, never gates release)

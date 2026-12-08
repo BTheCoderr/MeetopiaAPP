@@ -110,6 +110,7 @@ export default function AccountPage() {
         <section className={card}>
           <h2 className="font-display text-xl">Chemistry Passport</h2>
           <p className="mt-1 text-sm text-white/60">Your intent, conversation style and interests decide who you can be introduced to. Only shared interests are ever shown to the other person.</p>
+          <Link href="/auth/email?mode=verify" className="btn-quiet mt-4 mr-2">Verify email</Link>
           <Link href="/chemistry/passport" className="btn-quiet mt-4">Edit Chemistry Passport</Link>
         </section>
 

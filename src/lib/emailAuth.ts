@@ -4,7 +4,7 @@ import { passwordResetConfig } from './passwordResetEmail'
 export function emailAuthConfig(env: NodeJS.ProcessEnv = process.env) {
   const secret = env.MEETOPIA_EMAIL_AUTH_SECRET?.trim()
   const mail = passwordResetConfig(env)
-  if (env.MEETOPIA_EMAIL_AUTH_ENABLED !== 'true' || !secret || secret.length < 32 || !mail || mail.provider !== 'brevo') return null
+  if (env.MEETOPIA_EMAIL_AUTH_ENABLED !== 'true' || !secret || secret.length < 32 || !mail || mail.provider !== 'brevo' || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(mail.from)) return null
   // Only the canonical production origin or an explicitly isolated environment.
   if (env.MEETOPIA_DEPLOY_ENV !== 'staging' && mail.origin !== 'https://meetopia-live.netlify.app') return null
   return { secret, mail }
