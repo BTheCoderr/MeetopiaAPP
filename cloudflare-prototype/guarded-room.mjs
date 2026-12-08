@@ -1,0 +1,128 @@
+import { DurableObject } from "cloudflare:workers";
+import { accountMode, accountFetch, localMode } from "./pilot-config.mjs";
+import { verifyEdgeToken, edgeAccountState, authorizeEdgePair, refreshEdgeIdentity, leaseValid } from "./account-auth.mjs";
+import { validSignal, rateLimit, canRelay } from "./policy.mjs";
+
+// Local test class only. The mock service binding is required, with no live network fallback.
+export class GuardedRoom extends DurableObject {
+ sockets(){return this.ctx.getWebSockets().filter(s=>s.readyState===1&&s.deserializeAttachment()?.expires>0);}
+ state(s){return s.deserializeAttachment();}
+ send(s,m){try{s.send(JSON.stringify(m));}catch{this.revoke("transport-error");}}
+ fetcher=(url,init)=>accountFetch(this.env,url,init);
+ enabled(){return localMode(this.env); }
+ socketHeaders(){return {};}
+ async admission(req,partition,roomId){
+  const token=req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);
+  if(!identity||!await edgeAccountState(identity,undefined,this.env,this.fetcher))return {};
+  const grant=await this.env.MATCH_QUEUE.getByName(partition).claimRoom(identity.id,roomId);
+  return {identity,grant};
+ }
+ queueAllowed(s){return this.env.MATCH_QUEUE.getByName(s.partition).roomAllowed(s.identity.id,s.roomId);}
+ async fetch(req){
+  if(!this.enabled()||req.headers.get("Upgrade")!=="websocket")return new Response(null,{status:403});
+  const u=new URL(req.url),partition=u.searchParams.get("partition"),roomId=u.searchParams.get("room");
+  if(!partition||!roomId||this.env.GUARDED_ROOM.idFromName(partition+":"+roomId).toString()!==this.ctx.id.toString()||this.ctx.storage.kv.get("closed"))return new Response(null,{status:403});
+  const {identity,grant}=await this.admission(req,partition,roomId);
+  if(!identity||!grant)return Response.json({code:"admission_denied"},{status:403});
+  if(grant.code!=="admitted"||grant.expires<=Date.now()||identity.expiresAt<=Date.now()||this.ctx.storage.kv.get("closed"))return Response.json({code:"room_denied"},{status:403});
+  const active=this.sockets();
+  if(active.length>=2||active.some(s=>this.state(s).role===grant.role))return new Response(null,{status:409});
+  const p=new WebSocketPair(),ws=p[1],now=Date.now();
+  this.ctx.acceptWebSocket(ws);
+  ws.serializeAttachment({identity,partition,roomId,role:grant.role,accepted:false,roomExpires:grant.expires,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
+  this.send(ws,{type:"waiting"});
+  await this.recheck();
+  return new Response(null,{status:101,webSocket:p[0],headers:this.socketHeaders()});
+ }
+ revoke(reason){
+  this.ctx.storage.kv.put("closed",true);
+  this.ctx.storage.kv.delete("lease");
+  for(const s of this.sockets()){
+   s.serializeAttachment({...this.state(s),expires:0,accepted:false});
+   try{s.send(JSON.stringify({type:"account-restricted",reason}));s.close(1008,"access ended");}catch{}
+  }
+ }
+ async recheck(){
+  if(this.ctx.storage.kv.get("closed"))return;
+  const sockets=this.sockets(),states=sockets.map(s=>this.state(s));
+  if(!states.length){await this.ctx.storage.deleteAlarm();return;}
+  const now=Date.now();
+  if(states.some(s=>s.expires<=now)){this.revoke("expired");await this.ctx.storage.deleteAlarm();return;}
+  // Stale async checks cannot overwrite a later check or token refresh.
+  const epoch=(this.ctx.storage.kv.get("checkEpoch")??0)+1;
+  this.ctx.storage.kv.put("checkEpoch",epoch);
+  try{
+  const queues=await Promise.all(states.map(s=>this.queueAllowed(s)));
+  let lease={allowed:false};
+  if(queues.every(Boolean)){
+   if(states.length===2)lease=await authorizeEdgePair(states[0].identity,states[1].identity,this.env,{fetcher:this.fetcher});
+   else {const account=await edgeAccountState(states[0].identity,undefined,this.env,this.fetcher);if(account)lease={allowed:true,validUntil:Math.min(Date.now()+15000,states[0].expires,account.sessionExpiresAt)};}
+  }
+  const current=this.sockets();
+  if(this.ctx.storage.kv.get("closed")||this.ctx.storage.kv.get("checkEpoch")!==epoch)return;
+  // Concurrent second admission triggers its own check. Never apply a stale snapshot.
+  if(current.length!==sockets.length||sockets.some(s=>!current.includes(s)))return;
+  const end=Math.min(lease.validUntil??0,...states.map(s=>s.expires));
+  if(!lease.allowed||end<=Date.now()){this.revoke("authorization-revoked");await this.ctx.storage.deleteAlarm();return;}
+  if(states.length===2){
+   this.ctx.storage.kv.put("lease",{allowed:true,validUntil:end});
+   for(const s of sockets)this.send(s,{type:"authorization-lease",validForMs:Math.max(0,end-Date.now())});
+   if(!this.ctx.storage.kv.get("introduced")){
+    this.ctx.storage.kv.put("introduced",true);
+    for(const s of sockets)this.send(s,{type:"introduction"});
+   }
+  }
+  // Renew ahead of expiry so a healthy client does not lose its lease during I/O.
+  await this.ctx.storage.setAlarm(end-Date.now()>6000?end-5000:end);
+  }catch{if(this.ctx.storage.kv.get("checkEpoch")===epoch){this.revoke("authorization-unavailable");await this.ctx.storage.deleteAlarm();}}
+ }
+ async alarm(){await this.recheck();}
+ async webSocketMessage(ws,raw){
+  if(this.ctx.storage.kv.get("closed"))return;
+  const state=this.state(ws),now=Date.now();
+  if(!state||state.expires<=now){this.revoke("expired");return;}
+  if(typeof raw!=="string"||raw.length>32000){this.revoke("invalid-message");return;}
+  const next=rateLimit(state,now);ws.serializeAttachment(next);
+  if(next.count>60){this.revoke("rate-limited");return;}
+  let m;try{m=JSON.parse(raw);}catch{return this.send(ws,{type:"error",code:"bad_json"});}
+  if(!m||typeof m!=="object"||Array.isArray(m))return this.send(ws,{type:"error",code:"invalid"});
+  if(m.type==="leave"||m.type==="decline"){this.revoke("peer-left");return;}
+  if(m.type==="refresh-token"){
+   if(next.refreshing||typeof m.token!=="string"){this.revoke("invalid-refresh");return;}
+   ws.serializeAttachment({...next,refreshing:true});
+   const identity=await refreshEdgeIdentity(next.identity,m.token,this.env);
+   const current=this.state(ws);
+   if(this.ctx.storage.kv.get("closed")||!current?.refreshing)return;
+   if(!identity||current.expires<=Date.now()){this.revoke("invalid-refresh");return;}
+   ws.serializeAttachment({...current,refreshing:false,identity,expires:Math.min(current.roomExpires,identity.expiresAt)});
+   await this.recheck();
+   if(!this.ctx.storage.kv.get("closed"))this.send(ws,{type:"token-renewed",expiresAt:identity.expiresAt});
+   return;
+  }
+  if(!leaseValid(this.ctx.storage.kv.get("lease"),now))return this.send(ws,{type:"error",code:"authorization_required"});
+  const peer=this.sockets().find(s=>s!==ws),ps=peer?this.state(peer):null;
+  if(m.type==="accept"&&ps){
+   const accepted={...next,accepted:true};ws.serializeAttachment(accepted);
+   if(canRelay(accepted,ps,now)){this.send(ws,{type:"consented",offerer:accepted.role==="alpha"});this.send(peer,{type:"consented",offerer:ps.role==="alpha"});}
+   return;
+  }
+  if(validSignal(m)&&canRelay(next,ps,now))return this.send(peer,{type:m.type,payload:m.payload});
+  this.send(ws,{type:"error",code:"not_allowed"});
+ }
+ async webSocketClose(){this.revoke("peer-left");await this.ctx.storage.deleteAlarm();}
+ async webSocketError(){this.revoke("transport-error");await this.ctx.storage.deleteAlarm();}
+}
+
+export class AccountGuardedRoom extends GuardedRoom {
+ enabled(){return accountMode(this.env); }
+ socketHeaders(){return {"Sec-WebSocket-Protocol":"meetopia-edge-v1"};}
+ async admission(req,partition,roomId){
+  if(partition!=="staging-pilot")return {};
+  const protocols=(req.headers.get("Sec-WebSocket-Protocol")??"").split(",").map(x=>x.trim());
+  if(protocols.length!==2||protocols[0]!=="meetopia-edge-v1"||!/^ticket\.[0-9a-f]{64}$/.test(protocols[1]))return {};
+  const grant=await this.env.ACCOUNT_QUEUE.getByName(partition).redeemTicket(protocols[1].slice(7),roomId);
+  return {identity:grant.identity,grant};
+ }
+ queueAllowed(s){return this.env.ACCOUNT_QUEUE.getByName(s.partition).roomAllowed(s.identity,s.roomId);}
+}
