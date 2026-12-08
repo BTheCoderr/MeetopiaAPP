@@ -40,6 +40,7 @@ export default function ForgotPasswordPage() {
         <h1 className="font-display mt-8 text-center text-4xl tracking-[-0.03em]">Reset your password</h1>
         <p className="mt-3 text-center text-sm text-ink-soft">Enter the email or username on your account.</p>
         {message && <div className="mt-6 rounded-md border border-success/30 bg-night-raised p-3 text-sm text-success">{message}</div>}
+        {message && <p className="mt-3 text-center text-sm text-ink-soft">Not in your inbox within a few minutes? Check your spam or junk folder, and mark the email &ldquo;Not spam&rdquo; so future Meetopia emails arrive normally. The link expires after 30 minutes, and only the newest link works.</p>}
         {error && <div role="alert" className="mt-6 rounded-md border border-danger/30 bg-night-raised p-3 text-sm text-danger-text">{error}</div>}
         <form onSubmit={submit} className="mt-6 space-y-5">
           <div>
