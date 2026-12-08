@@ -80,3 +80,5 @@ export class SyntheticRoom extends DurableObject {
   webSocketClose(ws){const s=this.state(ws);if(s&&s.expires>0)this.end(ws);}
   webSocketError(ws){const s=this.state(ws);if(s&&s.expires>0)this.end(ws);try{ws.close(1011,"error");}catch{}}
 }
+
+export { SyntheticMatchQueue } from "./match-queue.mjs";

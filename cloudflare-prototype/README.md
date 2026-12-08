@@ -12,3 +12,6 @@ Production gate: parity with existing authenticated Socket.IO protocol (vibe-roo
 
 ## Matchmaking policy port
 `matchmaking.mjs` is a pure, deterministic queue/invitation state machine ported from the current server's Chemistry Passport and theme catalog. It supports theme partitioning, score selection, caller-provided eligibility/block checks, duplicate prevention, bounded queues, search/invitation expiry, cancellation and mutual consent. It is not wired to the Worker or production auth; approval is not a signaling capability. Next step: atomic Durable Object storage and alarms, trusted account claims, revalidation and room-scoped authorization.
+
+## Durable matchmaking storage
+SyntheticMatchQueue is internal RPC only; fixed synthetic identities, SQLite-backed queue/invitation state, expiry alarms and partition isolation. The separate local harness must never be uploaded. An approved invitation is still not a signaling capability. Production needs a trusted account-level search lease across partitions, live moderation/block revalidation, server-owned room handoff, and disconnect/reconnect policy. The runtime test restarts the local runtime against the same storage directory and verifies persisted state, concurrency and alarm scheduling/cleanup; it does not force actual alarm delivery.
