@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { verifyMeetopiaToken, accountAllowed, authorizePair, leaseValid } from "./account-auth.mjs";
+import { verifyEdgeToken, edgeAccountState, authorizeEdgePair, refreshEdgeIdentity, leaseValid } from "./account-auth.mjs";
 import { validSignal, rateLimit, canRelay } from "./policy.mjs";
 
 // Local test class only. The mock service binding is required, with no live network fallback.
@@ -13,16 +13,16 @@ export class GuardedRoom extends DurableObject {
   const u=new URL(req.url),partition=u.searchParams.get("partition"),roomId=u.searchParams.get("room");
   if(!partition||!roomId||this.env.GUARDED_ROOM.idFromName(partition+":"+roomId).toString()!==this.ctx.id.toString()||this.ctx.storage.kv.get("closed"))return new Response(null,{status:403});
   const token=req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
-  const identity=await verifyMeetopiaToken(token,this.env.SOCKET_AUTH_SECRET);
+  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);
   if(!identity)return Response.json({code:"invalid_token"},{status:403});
-  if(!await accountAllowed(identity,this.env,this.fetcher))return Response.json({code:"account_denied"},{status:403});
+  if(!await edgeAccountState(identity,undefined,this.env,this.fetcher))return Response.json({code:"account_denied"},{status:403});
   const grant=await this.env.MATCH_QUEUE.getByName(partition).claimRoom(identity.id,roomId);
   if(grant.code!=="admitted"||grant.expires<=Date.now()||identity.expiresAt<=Date.now()||this.ctx.storage.kv.get("closed"))return Response.json({code:"room_denied"},{status:403});
   const active=this.sockets();
   if(active.length>=2||active.some(s=>this.state(s).role===grant.role))return new Response(null,{status:409});
   const p=new WebSocketPair(),ws=p[1],now=Date.now();
   this.ctx.acceptWebSocket(ws);
-  ws.serializeAttachment({identity,partition,roomId,role:grant.role,accepted:false,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
+  ws.serializeAttachment({identity,partition,roomId,role:grant.role,accepted:false,roomExpires:grant.expires,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
   this.send(ws,{type:"waiting"});
   await this.recheck();
   return new Response(null,{status:101,webSocket:p[0]});
@@ -41,31 +41,36 @@ export class GuardedRoom extends DurableObject {
   if(!states.length){await this.ctx.storage.deleteAlarm();return;}
   const now=Date.now();
   if(states.some(s=>s.expires<=now)){this.revoke("expired");await this.ctx.storage.deleteAlarm();return;}
-  // No lease until both currently connected identities pass the same check.
-  this.ctx.storage.kv.delete("lease");
+  // Stale async checks cannot overwrite a later check or token refresh.
+  const epoch=(this.ctx.storage.kv.get("checkEpoch")??0)+1;
+  this.ctx.storage.kv.put("checkEpoch",epoch);
+  try{
   const queues=await Promise.all(states.map(s=>this.env.MATCH_QUEUE.getByName(s.partition).roomAllowed(s.identity.id,s.roomId)));
   let lease={allowed:false};
   if(queues.every(Boolean)){
-   if(states.length===2)lease=await authorizePair(states[0].identity,states[1].identity,this.env,{fetcher:this.fetcher});
-   else if(await accountAllowed(states[0].identity,this.env,this.fetcher))lease={allowed:true,validUntil:Math.min(Date.now()+15000,states[0].expires)};
+   if(states.length===2)lease=await authorizeEdgePair(states[0].identity,states[1].identity,this.env,{fetcher:this.fetcher});
+   else {const account=await edgeAccountState(states[0].identity,undefined,this.env,this.fetcher);if(account)lease={allowed:true,validUntil:Math.min(Date.now()+15000,states[0].expires,account.sessionExpiresAt)};}
   }
   const current=this.sockets();
-  if(this.ctx.storage.kv.get("closed"))return;
+  if(this.ctx.storage.kv.get("closed")||this.ctx.storage.kv.get("checkEpoch")!==epoch)return;
   // Concurrent second admission triggers its own check. Never apply a stale snapshot.
   if(current.length!==sockets.length||sockets.some(s=>!current.includes(s)))return;
   const end=Math.min(lease.validUntil??0,...states.map(s=>s.expires));
   if(!lease.allowed||end<=Date.now()){this.revoke("authorization-revoked");await this.ctx.storage.deleteAlarm();return;}
   if(states.length===2){
    this.ctx.storage.kv.put("lease",{allowed:true,validUntil:end});
+   for(const s of sockets)this.send(s,{type:"authorization-lease",validForMs:Math.max(0,end-Date.now())});
    if(!this.ctx.storage.kv.get("introduced")){
     this.ctx.storage.kv.put("introduced",true);
     for(const s of sockets)this.send(s,{type:"introduction"});
    }
   }
-  await this.ctx.storage.setAlarm(end);
+  // Renew ahead of expiry so a healthy client does not lose its lease during I/O.
+  await this.ctx.storage.setAlarm(end-Date.now()>6000?end-5000:end);
+  }catch{if(this.ctx.storage.kv.get("checkEpoch")===epoch){this.revoke("authorization-unavailable");await this.ctx.storage.deleteAlarm();}}
  }
  async alarm(){await this.recheck();}
- webSocketMessage(ws,raw){
+ async webSocketMessage(ws,raw){
   if(this.ctx.storage.kv.get("closed"))return;
   const state=this.state(ws),now=Date.now();
   if(!state||state.expires<=now){this.revoke("expired");return;}
@@ -75,6 +80,18 @@ export class GuardedRoom extends DurableObject {
   let m;try{m=JSON.parse(raw);}catch{return this.send(ws,{type:"error",code:"bad_json"});}
   if(!m||typeof m!=="object"||Array.isArray(m))return this.send(ws,{type:"error",code:"invalid"});
   if(m.type==="leave"||m.type==="decline"){this.revoke("peer-left");return;}
+  if(m.type==="refresh-token"){
+   if(next.refreshing||typeof m.token!=="string"){this.revoke("invalid-refresh");return;}
+   ws.serializeAttachment({...next,refreshing:true});
+   const identity=await refreshEdgeIdentity(next.identity,m.token,this.env);
+   const current=this.state(ws);
+   if(this.ctx.storage.kv.get("closed")||!current?.refreshing)return;
+   if(!identity||current.expires<=Date.now()){this.revoke("invalid-refresh");return;}
+   ws.serializeAttachment({...current,refreshing:false,identity,expires:Math.min(current.roomExpires,identity.expiresAt)});
+   await this.recheck();
+   if(!this.ctx.storage.kv.get("closed"))this.send(ws,{type:"token-renewed",expiresAt:identity.expiresAt});
+   return;
+  }
   if(!leaseValid(this.ctx.storage.kv.get("lease"),now))return this.send(ws,{type:"error",code:"authorization_required"});
   const peer=this.sockets().find(s=>s!==ws),ps=peer?this.state(peer):null;
   if(m.type==="accept"&&ps){
