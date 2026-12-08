@@ -26,3 +26,18 @@ test('temporary credential is HMAC-signed, expires and omits raw account identit
   assert.equal(issueTurnCredentials('private-user-id',env,now+1000).iceServers[0].credential,server.credential)
   assert.notEqual(issueTurnCredentials('different-user',env,now).iceServers[0].credential,server.credential)
 })
+
+const staticEnv = { TURN_URLS: 'turn:relay.example.invalid:3478,turn:relay.example.invalid:3478?transport=tcp', TURN_STATIC_USERNAME: '000000000000', TURN_STATIC_CREDENTIAL: 'ci-only-static+value/=' }
+test('static fallback is used only when no shared secret is configured', () => {
+  const result = issueTurnCredentials('user', staticEnv, 1800000000000)
+  assert.equal(result.mode, 'static')
+  assert.deepEqual(result.iceServers, [{ urls: staticEnv.TURN_URLS.split(','), username: '000000000000', credential: 'ci-only-static+value/=' }])
+  assert.equal(issueTurnCredentials('user', { ...env, ...staticEnv }, 1800000000000).mode, 'temporary')
+})
+test('static fallback fails closed on missing, malformed or unsafe values', () => {
+  assert.equal(issueTurnCredentials('user', { ...staticEnv, TURN_STATIC_CREDENTIAL: '' }), null)
+  assert.equal(issueTurnCredentials('user', { ...staticEnv, TURN_STATIC_USERNAME: undefined }), null)
+  assert.equal(issueTurnCredentials('user', { ...staticEnv, TURN_STATIC_CREDENTIAL: 'has space' }), null)
+  assert.equal(issueTurnCredentials('user', { ...staticEnv, TURN_URLS: 'https://example.invalid' }), null)
+  assert.equal(issueTurnCredentials('user', { ...staticEnv, TURN_SHARED_SECRET: 'set', TURN_ACCOUNT_USERNAME: 'a:b' }), null)
+})
