@@ -41,7 +41,7 @@ export class SyntheticRoom extends DurableObject {
     if(active.length>=2||active.some(ws=>this.state(ws)?.role===role))return respond({error:"seat occupied"},409);
     const pair=new WebSocketPair(),client=pair[0],server=pair[1];
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({role,accepted:false,expires:now+600000,window:now,count:0});
+    server.serializeAttachment({role,accepted:false,expires:Math.min(now+600000,this.admissionExpiry??Infinity),window:now,count:0});
     this.send(server,{type:"waiting"});
     const both=this.openSockets();
     if(both.length===2)for(const ws of both)this.send(ws,{type:"introduction",theme:"synthetic-common-interest"});
@@ -82,3 +82,17 @@ export class SyntheticRoom extends DurableObject {
 }
 
 export { SyntheticMatchQueue } from "./match-queue.mjs";
+
+ // Internal synthetic matched-room DO. No public Worker route invokes it.
+ export class SyntheticMatchedRoom extends SyntheticRoom {
+  async fetch(request){
+   const u=new URL(request.url), roomId=u.searchParams.get("room"),partition=u.searchParams.get("partition"),id=u.searchParams.get("member");
+   if(request.headers.get("Upgrade")!=="websocket"||!roomId||!partition||!id||!this.env.MATCH_QUEUE||!this.env.MATCHED_ROOM)return respond({error:"not available"},403);
+   if(this.env.MATCHED_ROOM.idFromName(partition+":"+roomId).toString()!==this.ctx.id.toString())return respond({error:"not available"},403);
+   const grant=await this.env.MATCH_QUEUE.getByName(partition).claimRoom(id,roomId);
+   if(grant.code!=="admitted"||grant.expires<=Date.now())return respond({error:"not available"},403);
+   // Only the internal queue assigns seats; room consent remains a second opt-in.
+   this.admissionExpiry=grant.expires;
+   return super.fetch(new Request("https://internal.invalid/socket/"+grant.role,{headers:{Upgrade:"websocket"}}));
+  }
+ }
