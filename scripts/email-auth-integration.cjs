@@ -45,4 +45,4 @@ async function run(){
  assert.equal((await post('redeem',{purpose:'signin',token:challenge.token})).status,400)
  console.log('PASS: email verification session binding, verified-only sign-in, atomic replay rejection, session cookie, wrong-code lockout, expiry and suspension.')
 }
-run().catch(e=>{console.error(e.message);process.exitCode=1}).finally(async()=>{await prisma.user.deleteMany({where:{id:{in:ids}}});await prisma.$disconnect()})
+run().catch(e=>{console.error(e.message);process.exitCode=1}).finally(async()=>{try { await prisma.session.deleteMany({where:{userId:{in:ids}}}); await prisma.user.deleteMany({where:{id:{in:ids}}}) } finally { await prisma.$disconnect() }})
