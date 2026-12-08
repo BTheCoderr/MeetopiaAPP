@@ -103,6 +103,13 @@ async function test() {
     return response.ok
   }, 'temporary Next.js and Socket.IO services')
 
+  // Guests and the image optimizer must be able to fetch public assets without HTML redirects.
+  for (const path of ['/manifest.json','/brandmark.png','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/og-image.png']) {
+    const response = await fetch(API + path, { redirect: 'manual' })
+    assert.equal(response.status, 200, path)
+    if (path.endsWith('.json')) assert.equal((await response.json()).name, 'Meetopia')
+    else assert.match(response.headers.get('content-type') || '', /^image\/png/)
+  }
   const a = await makeUser('a')
   const b = await makeUser('b')
   const sa = await connect(a)
