@@ -42,6 +42,8 @@ export class GuardedRoom extends DurableObject {
   this.ctx.storage.kv.delete("lease");
   this.ctx.storage.kv.delete("vibe");
   this.ctx.storage.kv.delete("vibeVotes");
+  this.ctx.storage.kv.delete("savedConnection");
+  this.ctx.storage.kv.delete("savingConnection");
   for(const s of this.sockets()){
    s.serializeAttachment({...this.state(s),expires:0,accepted:false});
    try{s.send(JSON.stringify({type:"account-restricted",reason}));s.close(1008,"access ended");}catch{}
@@ -75,7 +77,7 @@ export class GuardedRoom extends DurableObject {
    for(const s of sockets)this.send(s,{type:"authorization-lease",validForMs:Math.max(0,end-Date.now())});
    if(!this.ctx.storage.kv.get("introduced")){
     this.ctx.storage.kv.put("introduced",true);
-    for(const s of sockets)this.send(s,{type:"introduction"});
+    for(const s of sockets){const peer=sockets.find(other=>other!==s);this.send(s,{type:"introduction",peerUserId:this.state(peer).identity.id});}
    }
   }
   // Renew ahead of expiry so a healthy client does not lose its lease during I/O.
