@@ -18,7 +18,7 @@ export default function VibeSessionsPage() {
       <ul className="mt-8 space-y-4">
         {VIBE_THEMES.map(theme => (
           <li key={theme.id}>
-            <Link href={`/chat/video?themeId=${encodeURIComponent(theme.id)}`} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-4 rounded-2xl border border-line bg-night-raised p-4 transition-colors hover:border-brand sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:p-5">
+            <Link href={process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'?`/edge-pilot?themeId=${encodeURIComponent(theme.id)}`:`/chat/video?themeId=${encodeURIComponent(theme.id)}`} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-4 rounded-2xl border border-line bg-night-raised p-4 transition-colors hover:border-brand sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:p-5">
               <span className={`flex h-16 w-16 items-center justify-center rounded-lg text-3xl text-white ${FIELD[theme.id]}`} aria-hidden="true">{theme.icon}</span>
               <span>
                 <span className="font-display block text-2xl tracking-[-0.02em]">{theme.title}</span>
