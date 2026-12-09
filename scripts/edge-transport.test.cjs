@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 function load(file,modules={}){
  const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../shared',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports,require:n=>modules[n],Date,setTimeout,clearTimeout,AbortController,fetch,JSON});return exports;
 }
-const {createEdgeClient,EDGE_PILOT_ORIGIN}=load('edgeTransport.ts',{'./edgeMediaLease':load('edgeMediaLease.ts')});
+const {createEdgeClient,EDGE_PILOT_ORIGIN,EDGE_PRODUCTION_ORIGIN}=load('edgeTransport.ts',{'./edgeMediaLease':load('edgeMediaLease.ts')});
 test('transport hides credentials from URL, requires consent and a lease, and closes media on revocation',async()=>{
  const id='12345678-1234-1234-1234-123456789abc', ticket='a'.repeat(64), events=[], frames=[], sent=[];
  const socket={readyState:0,protocol:'meetopia-edge-v1',onopen:null,onmessage:null,onerror:null,onclose:null,send:data=>frames.push(JSON.parse(data)),close(){this.readyState=3;events.push('socket');this.onclose?.()}};
@@ -27,4 +27,11 @@ test('transport hides credentials from URL, requires consent and a lease, and cl
 });
 test('production and arbitrary endpoints are rejected',()=>{
  assert.throws(()=>createEdgeClient({origin:'https://meetopia-live.netlify.app',getToken:async()=>{},socketFactory:()=>{}}));
+});
+
+test('production worker requires explicit production pilot mode',()=>{
+ const opts={getToken:async()=>{},socketFactory:()=>{}};
+ assert.throws(()=>createEdgeClient({...opts,origin:EDGE_PRODUCTION_ORIGIN}));
+ assert.throws(()=>createEdgeClient({...opts,origin:EDGE_PILOT_ORIGIN,productionPilot:true}));
+ assert.ok(createEdgeClient({...opts,origin:EDGE_PRODUCTION_ORIGIN,productionPilot:true}));
 });

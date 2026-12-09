@@ -1,7 +1,7 @@
 import {threadRpc} from "./connection-thread.mjs";
 import {connectionPeer,directLease} from "./direct-call.mjs";
 import { DurableObject } from "cloudflare:workers";
-import { accountMode, accountFetch } from "./pilot-config.mjs";
+import { accountMode, accountFetch ,edgeAudience} from "./pilot-config.mjs";
 import { verifyEdgeToken, edgeAccountState, authorizeEdgePair, leaseValid } from "./account-auth.mjs";
 import { emptyQueue, prune, search, respond, cancel, THEMES } from "./matchmaking.mjs";
 
@@ -36,7 +36,7 @@ export class AccountMatchQueue extends DurableObject {
  }
  async #identity(token){
   if(!this.#enabled())return null;
-  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);
+  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET,Date.now(),edgeAudience(this.env));
   if(!identity)return null;
   const state=await edgeAccountState(identity,undefined,this.env,this.fetcher);
   return state?{...identity,passport:state.passport,expiresAt:Math.min(identity.expiresAt,state.sessionExpiresAt)}:null;
@@ -78,7 +78,7 @@ export class AccountMatchQueue extends DurableObject {
  }
  async threadActivity(token,connectionId,typing){
   if(!this.#enabled()||this.env.EDGE_THREAD_ENABLED!=="true"||typeof typing!=="boolean"&&typing!==undefined)return denied();
-  const i=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);if(!i)return denied();
+  const i=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET,Date.now(),edgeAudience(this.env));if(!i)return denied();
   const verified=await threadRpc(token,{connectionId,action:"presence"},this.env,this.fetcher);
   if(verified.code!=="ok")return denied();
   const now=Date.now(),key="threadTyping",old=this.ctx.storage.kv.get(key)??[];

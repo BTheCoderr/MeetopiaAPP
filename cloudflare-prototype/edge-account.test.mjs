@@ -36,3 +36,10 @@ test("renewal bound to same user, session and moderation version and extends exp
  assert.ok(await refreshEdgeIdentity(a,signed(p),env,now));
  for(const change of [{sub:"beta"},{sessionBinding:b.sessionBinding},{accountVersion:4},{exp:a.expiresAt}])assert.equal(await refreshEdgeIdentity(a,signed({...p,...change}),env,now),null);
 });
+
+test("production and staging token audiences cannot cross even with the same test signing key",async()=>{
+ const p=payload("alpha",{aud:"meetopia-edge-production"});
+ assert.equal(await verifyEdgeToken(signed(p),secret,now),null);
+ assert.ok(await verifyEdgeToken(signed(p),secret,now,"meetopia-edge-production"));
+ assert.equal(await verifyEdgeToken(signed(payload("alpha")),secret,now,"meetopia-edge-production"),null);
+});
