@@ -37,8 +37,8 @@ export default function EdgePilotPage() {
         }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
       }})
       controller.current=pilot;pilot.watchCalls();setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
-      const requested=new URLSearchParams(window.location.search).get('connectionId')
-      if(requested&&/^[a-zA-Z0-9_-]{1,80}$/.test(requested)){setConnectionId(requested);void pilot.callConnection(requested)}
+      const params=new URLSearchParams(window.location.search), requested=params.get('connectionId'), theme=params.get('themeId')
+      if(requested&&/^[a-zA-Z0-9_-]{1,80}$/.test(requested)){setConnectionId(requested);void pilot.callConnection(requested)}else if(theme&&themes.some(([id])=>id===theme)){void pilot.start(theme)}
     }catch{setState({phase:'ended',message:'Edge pilot is disabled.'})}
     const visibility=()=>{if(document.hidden)controller.current?.onBackground();else controller.current?.onForeground()}
     document.addEventListener('visibilitychange',visibility)

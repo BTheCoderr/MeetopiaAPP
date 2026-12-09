@@ -15,7 +15,7 @@ export default function ChooseVibeSession() {
     <Text style={styles.title}>Choose your{ '\n' }kind of Vibe.</Text>
     <Text style={styles.copy}>Choose a theme you love. We look for an available adult with a compatible Chemistry Passport. Both of you decide whether to meet.</Text>
     <View style={styles.cards}>
-      {VIBE_THEMES.map((theme, index) => <ThemeExperience key={theme.id} theme={theme} index={index} onPress={() => router.push({ pathname: '/chat/video', params: { themeId: theme.id } })} />)}
+      {VIBE_THEMES.map((theme, index) => <ThemeExperience key={theme.id} theme={theme} index={index} onPress={() => process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'?router.push({pathname:'/edge-pilot',params:{themeId:theme.id}}):router.push({ pathname: '/chat/video', params: { themeId: theme.id } })} />)}
     </View>
     <View style={styles.bridge}><Text style={styles.bridgeTitle}>The Bridge</Text><Text style={styles.note}>The Spark, The Curveball and The Real Talk lead to a shared adventure you both approve. A Connection is saved only when the Vibe is mutual.</Text></View>
   </Screen>
