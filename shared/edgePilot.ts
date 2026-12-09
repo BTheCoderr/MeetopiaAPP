@@ -7,7 +7,7 @@ type Room = Awaited<ReturnType<Client['openRoom']>>
 export type RoomChatMessage = {id:string;content:string;mine:boolean;createdAt:number}
 export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; roomMessages?: RoomChatMessage[]; directCall?: boolean; peerUserId?: string; muted?: boolean; cameraOff?: boolean; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
 export type PilotMedia = {
-  setMuted?: (muted: boolean) => void; setCameraOff?: (off: boolean) => void
+  setMuted?: (muted: boolean) => void; setCameraOff?: (off: boolean) => void; switchCamera?: () => void | Promise<void>
   peer: PeerLike; streams: () => (MediaStreamLike | null)[]
   offer: () => Promise<unknown>; answer: (offer: unknown) => Promise<unknown>
   receiveAnswer: (answer: unknown) => Promise<void>; ice: (candidate: unknown) => Promise<void>
@@ -192,6 +192,10 @@ export function createEdgePilot(options: {
     toggleCamera() {
       if(!media?.setCameraOff||!room?.canUseMedia()||state.phase!=='live')return
       const cameraOff=!state.cameraOff;media.setCameraOff(cameraOff);publish({...state,cameraOff})
+    },
+    switchCamera() {
+      if(!media?.switchCamera||!room?.canUseMedia()||state.phase!=='live'||state.cameraOff)return
+      void Promise.resolve(media.switchCamera()).catch(()=>{})
     },
     async acceptIncoming(callId:string) {
       if(stopped||busy||state.phase!=='idle'||!/^[0-9a-f-]{36}$/.test(callId))return

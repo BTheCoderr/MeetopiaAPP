@@ -83,6 +83,7 @@ export default function EdgePilotScreen() {
        events.removeEventListener('connectionstatechange',onState)
       }finally{pc.close()}
      }},streams:()=>[stream,other],setMuted:muted=>stream.getAudioTracks().forEach(t=>{t.enabled=!muted}),setCameraOff:off=>stream.getVideoTracks().forEach(t=>{t.enabled=!off}),
+      switchCamera:()=>{const track=stream.getVideoTracks()[0] as {enabled?:boolean;_switchCamera?:()=>void}|undefined;if(track?.enabled!==false)track?._switchCamera?.()},
       offer:async()=>{const o=await pc.createOffer({});await pc.setLocalDescription(o);return {type:o.type,sdp:o.sdp}},
       answer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]));const a=await pc.createAnswer();await pc.setLocalDescription(a);return {type:a.type,sdp:a.sdp}},
       receiveAnswer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]))},
@@ -110,7 +111,7 @@ export default function EdgePilotScreen() {
   {state.phase==='introduced'&&<PilotButton label="Start video when both agree" onPress={()=>controller.current?.confirm()}/>}
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
   {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
-  {state.phase==='live'&&<><PilotButton label={state.muted?'Unmute':'Mute'} onPress={()=>controller.current?.toggleMute()}/><PilotButton label={state.cameraOff?'Turn camera on':'Turn camera off'} onPress={()=>controller.current?.toggleCamera()}/></>}
+  {state.phase==='live'&&<><PilotButton label={state.muted?'Unmute':'Mute'} onPress={()=>controller.current?.toggleMute()}/><PilotButton label={state.cameraOff?'Turn camera on':'Turn camera off'} onPress={()=>controller.current?.toggleCamera()}/><PilotButton label="Switch camera" disabled={!!state.cameraOff} onPress={()=>controller.current?.switchCamera()}/></>}
   {state.phase==='live'&&!state.directCall&&<View style={{gap:8,borderWidth:1,borderColor:colors.border,padding:12,borderRadius:12}}><Text style={styles.text}>Room chat</Text><Text style={styles.note}>Messages disappear when the call ends.</Text>{state.roomMessages?.slice(-10).map(m=><Text key={m.id} style={styles.text}>{m.mine?'You':'Your partner'}: {m.content}</Text>)}<TextInput accessibilityLabel="Room message" maxLength={1000} value={roomDraft} onChangeText={setRoomDraft} style={[styles.text,{borderWidth:1,borderColor:colors.border,padding:12}]}/><PilotButton label="Send" disabled={!roomDraft.trim()} onPress={()=>{if(controller.current?.sendRoomChat(roomDraft))setRoomDraft('')}}/></View>}
   {state.peerUserId&&<><PilotButton label="Report person" disabled={safetyBusy||reported} onPress={()=>setReportOpen(true)}/><PilotButton label="Block person" disabled={safetyBusy||blocked} onPress={()=>Alert.alert('Block this person?','Your Connection and conversation will be removed.',[{text:'Cancel',style:'cancel'},{text:'Block',style:'destructive',onPress:()=>void safetyAction('block')}])}/></>}
   <ReportModal visible={reportOpen} onClose={()=>setReportOpen(false)} onSubmit={reason=>void safetyAction('report',reason)}/>
