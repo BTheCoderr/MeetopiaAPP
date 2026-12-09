@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [prototype/cloudflare-signaling, migration/cloudflare-production-candidate]
-    paths: ['src/lib/iceServers.ts', 'apps/mobile/src/lib/iceServers.ts', 'src/lib/turnCredentials.ts', 'src/app/api/auth/turn/**', 'scripts/turn-credentials.test.cjs', 'cloudflare-prototype/**', '.github/workflows/cloudflare-prototype.yml', 'src/lib/edgeAuth.ts', 'src/app/api/auth/edge-token/**', 'src/app/api/internal/signaling/edge-account/**', 'scripts/edge-auth.test.cjs', 'shared/**', 'scripts/edge-media-lease.test.cjs', 'scripts/edge-transport.test.cjs', 'src/lib/edgeClient.ts', 'apps/mobile/src/lib/edgeClient.ts', 'src/app/edge-pilot/**', 'apps/mobile/app/edge-pilot/**']
+    paths: ['**']
 permissions:
   contents: read
 jobs:
@@ -53,3 +53,5 @@ jobs:
           node-version: '22'
       - run: npm ci --no-fund
       - run: npm run typecheck
+      - run: npx expo config --type public --json > /tmp/meetopia-expo-config.json
+      - run: node ../../scripts/verify-native-brand.cjs /tmp/meetopia-expo-config.json

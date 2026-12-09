@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Alert, AppState } from 'react-native'
+import * as SplashScreen from 'expo-splash-screen'
 import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -9,10 +10,13 @@ import { currentProduct } from '@/lib/currentProduct'
 import { createMobileEdgePilot } from '@/lib/edgeClient'
 import { getAuthenticatedSocket } from '@/lib/socket'
 
+// Native splash remains until the root navigator is mounted.
+void SplashScreen.preventAutoHideAsync().catch(()=>{})
 export default function RootLayout() {
   const router = useRouter()
   const path = usePathname()
   const latestInvite = useRef<string | null>(null)
+  useEffect(()=>{void SplashScreen.hideAsync().catch(()=>{})},[])
 
   useEffect(() => {
     if (path.startsWith('/auth/') || path === '/onboarding/age-gate') return
