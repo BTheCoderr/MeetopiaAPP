@@ -4,7 +4,7 @@ Set TURN_URLS (comma-separated turn:/turns: addresses), TURN_ACCOUNT_USERNAME (d
 Verify real iPhone-to-iPhone and web-to-iPhone calls on separate networks; inspect selected ICE candidate type without logging credentials. Confirm provider quotas and usage before enabling a live relay. Existing active relays may outlive account restriction until allocation expiry; signaling revocation closes honest clients, not a hostile P2P client. Do not purchase or enable paid relay service without approval.
 
 ## Cloudflare Realtime TURN (preferred when configured)
-Set `CLOUDFLARE_TURN_KEY_ID` (the "Turn Token ID") and `CLOUDFLARE_TURN_API_TOKEN` (secret) in Netlify. `/api/auth/turn` then asks Cloudflare for credentials that expire after 2 hours, still only for signed-in, 18+, unrestricted members. It drops port-53 URLs, which browsers block. If Cloudflare is unset, misconfigured or unreachable, the route falls back to the `TURN_*` modes below, so a Cloudflare outage doesn't stop calls.
+Set `CLOUDFLARE_TURN_KEY_ID` (the "Turn Token ID") and `CLOUDFLARE_TURN_KEY_API_TOKEN` (secret; the same name the Cloudflare migration branch uses) in Netlify. `/api/auth/turn` then asks Cloudflare for credentials that expire after 2 hours, still only for signed-in, 18+, unrestricted members. It drops port-53 URLs, which browsers block. If Cloudflare is unset, misconfigured or unreachable, the route falls back to the `TURN_*` modes below, so a Cloudflare outage doesn't stop calls.
 
 Current state: a `Meetopia-staging` key is configured for **Deploy Preview** only. Production still uses ExpressTURN. Switching production means setting the two variables for the Production context (ideally from a separate `Meetopia-production` key) and needs owner approval.
 

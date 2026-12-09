@@ -48,7 +48,7 @@ export async function issueCloudflareTurnCredentials(
   now = Date.now(),
 ) {
   const keyId = env.CLOUDFLARE_TURN_KEY_ID?.trim()
-  const token = env.CLOUDFLARE_TURN_API_TOKEN?.trim()
+  const token = env.CLOUDFLARE_TURN_KEY_API_TOKEN?.trim()
   if (!keyId || !token || !CF_KEY_ID.test(keyId) || !CF_TOKEN.test(token)) return null
   try {
     const response = await fetchImpl(`https://rtc.live.cloudflare.com/v1/turn/keys/${keyId}/credentials/generate-ice-servers`, {
