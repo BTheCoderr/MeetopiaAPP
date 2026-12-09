@@ -20,7 +20,7 @@ export function createEdgePilot(options: {
   let state: PilotState = { phase: 'idle', message: 'Select a theme to begin.' }
   let room: Room | null = null, media: PilotMedia | null = null
   let generation = 0, polling: ReturnType<typeof setTimeout> | undefined
-  let busy = false, stopped = false, currentRoom = '', preparing = false, directMode = false, watchingCalls = false
+  let busy = false, stopped = false, currentRoom = '', preparing = false, directMode = false, watchingCalls = false, background = false
   let work = Promise.resolve(), pendingIce: unknown[] = [], remoteReady = false
   const publish = (next: PilotState) => { state = next; options.onState(next) }
   function clean(m: PilotMedia | null) {
@@ -37,7 +37,7 @@ export function createEdgePilot(options: {
     else if (notify && !previous && state.phase !== 'idle') void options.client.leave().catch(() => {})
     publish({ phase: 'ended', message: reason, peerUserId: state.peerUserId })
   }
-  function active(g: number) { return g === generation && !stopped }
+  function active(g: number) { return g === generation && !stopped && !background }
   function enqueue(fn: () => Promise<void>) {
     const g = generation
     work = work.then(async () => { if (active(g)) await fn() }).catch(() => { if (active(g)) end('Media connection ended.') })
@@ -200,6 +200,7 @@ export function createEdgePilot(options: {
         const r=await options.client.directStatus()
         if(r.code!=='incoming'||r.callId!==callId)throw Error('call expired')
         await apply(r,g)
+        if(!active(g))return
         await apply(await options.client.directAnswer(callId,true),g)
       }catch{if(active(g))end('Incoming call is no longer available.',false)}finally{busy=false;poll(g)}
     },
@@ -214,7 +215,7 @@ export function createEdgePilot(options: {
     sendRoomChat: (content:string) => !directMode && state.phase==='live' && !!room?.sendRoomChat(content),
     safetyTarget: () => state.peerUserId ?? null,
     leave: () => end(), dispose: () => end('Session closed.'),
-    onForeground: () => { room?.onForeground(); if(watchingCalls&&state.phase==='idle'&&!stopped)poll(generation) },
-    onBackground: () => { clearTimeout(polling); if (state.phase !== 'idle' && state.phase !== 'ended') end('Pilot closed while in background.') },
+    onForeground: () => { background=false; room?.onForeground(); if(watchingCalls&&state.phase==='idle'&&!stopped)poll(generation) },
+    onBackground: () => { background=true; clearTimeout(polling); if (state.phase !== 'idle' && state.phase !== 'ended') end('Pilot closed while in background.') },
   }
 }
