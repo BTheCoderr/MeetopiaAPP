@@ -384,7 +384,7 @@ export default function ConnectionDetailPage() {
 
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Link
-                  href={`/chat/video?connection=${connection.id}`}
+                  href={process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'?`/edge-pilot?connectionId=${encodeURIComponent(connection.id)}`:`/chat/video?connection=${connection.id}`}
                   className="btn"
                 >
                   Video call again

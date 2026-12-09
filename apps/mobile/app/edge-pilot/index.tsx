@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppState, View, Text, Pressable, TextInput, ScrollView, StyleSheet, Platform } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { createMobileEdgePilot } from '@/lib/edgeClient'
 import VibeRounds from '@/components/video/VibeRounds'
@@ -23,6 +23,8 @@ function PilotButton({label,onPress,disabled=false}:{label:string;onPress:()=>vo
 }
 const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
 export default function EdgePilotScreen() {
+ const params=useLocalSearchParams<{connectionId?:string}>()
+ const requested=typeof params.connectionId==='string'?params.connectionId:''
  const router=useRouter(), controller=useRef<ReturnType<typeof createEdgePilot>|null>(null)
  const [state,setState]=useState<PilotState>({phase:'idle',message:'Checking staging access…'})
  const [connectionId,setConnectionId]=useState('')
@@ -70,12 +72,13 @@ export default function EdgePilotScreen() {
     }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
    }})
    controller.current=pilot;pilot.watchCalls();setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
+   if(/^[a-zA-Z0-9_-]{1,80}$/.test(requested)){setConnectionId(requested);void pilot.callConnection(requested)}
   }catch{if(alive)setState({phase:'ended',message:'Edge pilot is disabled.'})}
   }
   void initialize()
   const sub=AppState.addEventListener('change',s=>{if(s==='active')controller.current?.onForeground();else controller.current?.onBackground()})
   return()=>{alive=false;sub.remove();controller.current?.dispose();controller.current=null}
- },[])
+ },[requested])
  return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
   <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
   <Text style={styles.note}>Controlled test accounts only. No chat. Existing test Connections can call each other. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</Text>

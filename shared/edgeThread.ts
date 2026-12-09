@@ -11,6 +11,7 @@ export function watchEdgeThread(opts:{client:Client;connectionId:string;otherUse
   try{
    if(!opts.isForeground()){clear();return}
    if(Date.now()-lastBeat>=15000){const beat=await opts.client.threadHeartbeat(opts.connectionId);if(beat.code!=='ok')throw Error('unavailable');lastBeat=Date.now()}
+   if(stopped||!opts.isForeground())return
    const [snapshot,activity]=await Promise.all([opts.client.threadSnapshot(opts.connectionId),opts.client.threadActivity(opts.connectionId)])
    if(stopped||!opts.isForeground())return
    if(snapshot.code!=='ok'||snapshot.peerId!==opts.otherUserId||activity.code!=='ok'||!Array.isArray(snapshot.messages)){clear();opts.onUnavailable();return}
@@ -24,7 +25,7 @@ export function watchEdgeThread(opts:{client:Client;connectionId:string;otherUse
    while(seen.size>200){const first=seen.keys().next().value;if(first===undefined)break;seen.delete(first)}
    opts.onPresence(activity.online===true);opts.onTyping(activity.typing===true);opts.onConnected(true)
   }catch{if(!stopped)clear()}
-  finally{busy=false;if(!stopped)loop=setTimeout(()=>void tick(),2500)}
+  finally{busy=false;if(!stopped)loop=setTimeout(()=>tick(),2500)}
  }
  void tick()
  return {typing(value:boolean){if(stopped||!opts.isForeground()||value&&Date.now()-lastTyping<1000)return;lastTyping=Date.now();void opts.client.threadActivity(opts.connectionId,value).catch(()=>{})},dispose(){stopped=true;clearTimeout(loop);if(opts.isForeground())void opts.client.threadActivity(opts.connectionId,false).catch(()=>{});clear()}}
