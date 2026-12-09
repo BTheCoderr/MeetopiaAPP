@@ -1,18 +1,31 @@
 'use client'
+import { useState } from 'react'
 import type { VibeRoomState } from '@/lib/vibeRoom'
 
-export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApprove }: {
+type Props = {
   room: VibeRoomState | null
+  roomError?: string | null
   onAnswer: (choice: string) => void
   onNext: () => void
   onContribute: (choice: string) => void
   onApprove: () => void
-}) {
-  if (!room) return null
+}
+
+export default function VibeRounds(props: Props) {
+  if (!props.room || props.room.completed) return null
+  return <RoomPanel key={props.room.sessionId} {...props} room={props.room} />
+}
+
+function RoomPanel({ room, roomError, onAnswer, onNext, onContribute, onApprove }: Props & { room: VibeRoomState }) {
+  const [expanded, setExpanded] = useState(true)
+  if (!expanded) return <button type="button" onClick={() => setExpanded(true)} className="fixed left-3 top-16 z-[35] min-h-11 rounded-full border border-white/20 bg-night-raised/95 px-4 text-sm font-medium text-white shadow-lg">Vibe activities · Open</button>
   const options = room.round?.options || []
   const labelFor = (id: string) => options.find(o => o.id === id)?.label || 'Answered'
   const bridge = room.bridge
-  return <section aria-label="Meetopia Vibe Room" className="fixed left-4 right-4 top-20 z-[65] mx-auto max-w-md rounded-lg border border-white/15 bg-night-raised/95 p-5 text-white shadow-2xl backdrop-blur-xl sm:left-auto sm:right-6">
+  return <section aria-label="Meetopia Vibe Room" className="fixed left-4 right-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-[35] mx-auto max-w-md max-h-[calc(100dvh-17rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain rounded-lg border border-white/15 bg-night-raised/95 p-5 text-white shadow-2xl backdrop-blur-xl sm:left-auto sm:right-6">
+    <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-white/70">Conversation activities</span><button type="button" onClick={() => setExpanded(false)} className="min-h-11 rounded-md px-3 text-sm font-semibold text-violet-200 hover:bg-white/10" aria-label="Hide Vibe activities">Hide</button></div>
+    <p className="mb-2 text-xs text-white/65">You can keep talking while this panel is hidden.</p>
+    {roomError && <p role="status" className="mb-3 rounded-md bg-red-950/80 p-2 text-xs text-red-100">{roomError}</p>}
     <p className="text-sm font-medium text-white/65">{room.themeTitle} · {room.completed ? 'Shared' : `${room.index + 1} of ${room.total}`}</p>
     {room.completed ? <>
       <h2 className="font-display mt-2 text-3xl">You made something together.</h2>
@@ -24,7 +37,7 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
       {bridge ? <>
         <p className="mt-5 text-sm font-semibold text-[#9AA8F2]">Your contribution: {bridge.role === 'activity' ? 'the activity' : 'the setting'}</p>
         <div className="mt-3 space-y-2">{bridge.options.map(option =>
-          <button key={option.id} type="button" aria-pressed={bridge.myChoice === option.id} onClick={() => onContribute(option.id)} className={`min-h-12 w-full rounded-md border px-3 text-left text-sm font-semibold ${bridge.myChoice === option.id ? 'border-white/40 bg-white/15' : 'border-white/15 bg-white/5'}`}>{bridge.myChoice === option.id ? '✓ ' : '+ '}{option.label}</button>
+          <button key={option.id} type="button" aria-pressed={bridge.myChoice === option.id} disabled={bridge.myChoice === option.id} onClick={() => onContribute(option.id)} className={`min-h-12 w-full rounded-md border px-3 text-left text-sm font-semibold ${bridge.myChoice === option.id ? 'border-white/40 bg-white/15' : 'border-white/15 bg-white/5'}`}>{bridge.myChoice === option.id ? '✓ ' : '+ '}{option.label}</button>
         )}</div>
         {bridge.waitingForPartner && <p className="mt-3 text-sm text-white/70">Your idea is private until both participants contribute.</p>}
         {bridge.proposalLabels && <div className="mt-5 rounded-lg border border-white/15 bg-white/5 p-4">

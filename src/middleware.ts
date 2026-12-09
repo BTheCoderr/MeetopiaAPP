@@ -12,10 +12,15 @@ const PUBLIC_PATHS = [
   '/community-guidelines',
   '/support',
   '/safety',
+  '/moderation', // UI shell only; API requires a separate server-only administrator token.
   '/sessions',
 ]
 
+// Static files in public/ are served from the site root, not /public/.
+const PUBLIC_ASSETS = new Set(['/manifest.json', '/brandmark.png', '/icon-192.png', '/icon-512.png', '/icon.svg', '/apple-touch-icon.png', '/og-image.png', '/favicon.ico'])
+
 function isPublicPath(pathname: string) {
+  if (PUBLIC_ASSETS.has(pathname)) return true
   return PUBLIC_PATHS.some(path => {
     if (path === '/') return pathname === '/'
     return pathname === path || pathname.startsWith(`${path}/`)
@@ -51,5 +56,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|public/).*)'],
+  // Static files in /public (manifest, icons, brand images, robots) are fetched
+  // without the session cookie (browsers fetch manifests credential-less and the
+  // image optimizer fetches sources server-side), so they must never be redirected
+  // to the sign-in page. API routes keep their own auth.
+  matcher: ['/((?!_next/static|_next/image|favicon\\.ico|manifest\\.json|robots\\.txt|sitemap\\.xml|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|txt)$).*)'],
 }

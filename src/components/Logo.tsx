@@ -13,7 +13,7 @@ export default function Logo({ className = '', stacked = false, onClick }: LogoP
   return (
     <Link href="/" aria-label="Meetopia home" onClick={onClick}
       className={`font-display flex items-center justify-center leading-none tracking-[-0.03em] ${stacked ? 'flex-col gap-3 text-[1.85rem]' : 'gap-2.5 text-[1.7rem]'} ${className}`}>
-      <Image src="/brandmark.png" alt="" width={size} height={size} className="shrink-0 rounded-[25%]" />
+      <Image unoptimized src="/brandmark.png" alt="" width={size} height={size} className="shrink-0 rounded-[25%]" />
       <span><span className="text-signal">Meet</span>opia</span>
     </Link>
   )

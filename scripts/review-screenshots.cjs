@@ -93,7 +93,7 @@ async function advance(page) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] })
   try {
     const guest = await (await context(browser, null)).newPage()
     for (const [route, name] of [['/', 'home'], ['/auth/signup', 'signup'], ['/auth/signin', 'signin'],
@@ -103,6 +103,23 @@ async function main() {
 
     const a = await (await context(browser, await makeUser('a', 'Avery (CI test)'), 'A')).newPage()
     const b = await (await context(browser, await makeUser('b', 'Jordan (CI test)'), 'B')).newPage()
+    // WebRTC evidence: did each independent browser reach a connected peer
+    // connection and receive decoded remote video (Chromium fake camera)?
+    const media = { A: { connected: false, states: [], remoteVideo: 0 }, B: { connected: false, states: [], remoteVideo: 0 } }
+    for (const [page, tag] of [[a, 'A'], [b, 'B']]) {
+      page.on('console', msg => {
+        const m = /connectionState\S*\s+(?:\(signaling hook\)\s+)?(\w+)/.exec(msg.text())
+        if (!m) return
+        media[tag].states.push(m[1])
+        if (m[1] === 'connected') media[tag].connected = true
+      })
+    }
+    const sampleVideo = async (page, tag) => {
+      const best = await page.evaluate(() => Math.max(0, ...Array.from(document.querySelectorAll('video'))
+        .filter(v => !v.muted) // local self-view is muted; the remote video is not
+        .map(v => v.readyState >= 2 ? v.videoWidth : 0))).catch(() => 0)
+      media[tag].remoteVideo = Math.max(media[tag].remoteVideo, best)
+    }
     const describe = async (page, tag) => {
       const buttons = await page.locator('button:visible').evaluateAll(els => els.map(e => `${e.innerText.trim() || e.getAttribute('aria-label')}${e.disabled ? '(disabled)' : ''}`).filter(Boolean).slice(0, 25)).catch(() => [])
       const text = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)
@@ -120,6 +137,7 @@ async function main() {
       await a.waitForTimeout(700)
       const doneB = await advance(b).catch(e => (log.push(`B step ${step}: ${e.message}`), null))
       await b.waitForTimeout(1200)
+      await sampleVideo(a, 'A'); await sampleVideo(b, 'B')
       if (doneA || doneB) {
         idle = 0
         log.push(`step ${step}: A=${doneA || '-'} B=${doneB || '-'}`)
@@ -127,6 +145,12 @@ async function main() {
         await capture(b, `flow-b-${step}`)
       } else { idle++; if (idle === 1 || idle === 8) { await describe(a, 'A'); await describe(b, 'B') } }
     }
+    for (const tag of ['A', 'B']) {
+      const m = media[tag]
+      log.push(`MEDIA ${tag}: peerConnected=${m.connected} maxDecodedVideoWidth=${m.remoteVideo} states=${[...new Set(m.states)].join('>') || 'none'}`)
+    }
+    log.push(`MEDIA RESULT: ${media.A.connected && media.B.connected ? 'PASS both browsers reached a connected WebRTC peer connection' : 'NOT CONFIRMED'}`)
+    for (const line of log.filter(l => l.startsWith('MEDIA'))) console.log(line)
     await capture(a, 'flow-a-final')
     await capture(b, 'flow-b-final')
     await visit(a, '/connections', 'after-connections')

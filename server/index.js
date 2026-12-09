@@ -2,12 +2,15 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const { checkContent, CONTENT_REJECTED } = require('./contentPolicy');
+const { accountAllowed, accountState } = require('./accountAccess');
 const { validateConnection } = require('./connectionAccess');
 const { isActivePeerRelay } = require('./activePeerRelay');
 const { validatePassport, comparePassports, createConsentIntroductions } = require('./consentIntroductions');
 const { createVibeRoomSessions } = require('./vibeRoomSessions');
 const { randomUUID, timingSafeEqual } = require('crypto');
 const { saveReport, readRecentReports, sessionIdFor, getReportBackendStatus } = require('./reportsStore');
+const { attachEventLimit } = require('./eventRateLimit');
 const {
   verifySocketToken,
   createConnectionProof,
@@ -379,14 +382,16 @@ function runFindUser(socket, themeId) {
   introductions.start(socket, themeId);
 }
 
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   const payload = verifySocketToken(socket.handshake.auth?.token);
   if (!payload) {
     console.warn('[Auth] Rejected unauthenticated signaling connection');
     return next(new Error('AUTH_REQUIRED'));
   }
 
+  if (!(await accountAllowed(payload.sub, payload.accountVersion))) return next(new Error('AUTH_REQUIRED'));
   socket.data.userId = payload.sub;
+  socket.data.accountVersion = payload.accountVersion;
   socket.data.displayName = payload.displayName || null;
   socket.data.adultConfirmed = payload.adultConfirmed === true;
   socket.data.blockedUserIds = new Set(Array.isArray(payload.blocked) ? payload.blocked : []);
@@ -396,9 +401,37 @@ io.use((socket, next) => {
 
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
+  attachEventLimit(socket);
   if (socket.data.userId) {
     addActiveSocket(socket.data.userId, socket.id);
   }
+
+  // Recheck established sockets; a restricted account cannot keep an old signed token alive.
+  // An explicit restriction ends access at the next check (at most ~20 s). If the
+  // check itself fails (timeout/network/5xx), retry once after 5 s; a second
+  // consecutive failure still closes access, so the worst case is ~35 s.
+  let accountTimer;
+  let unknownStreak = 0;
+  const endAccess = () => {
+    leaveCurrentRoom(socket, { notifyVideoPeer: true });
+    socket.emit('account-restricted', { message: 'Video access ended. Sign in again or contact support.' });
+    socket.disconnect(true);
+  };
+  const recheck = async () => {
+    if (!socket.connected) return;
+    const state = await accountState(socket.data.userId, socket.data.accountVersion);
+    if (!socket.connected) return;
+    if (state === 'restricted') return endAccess();
+    if (state === 'unknown') {
+      unknownStreak += 1;
+      if (unknownStreak >= 2) return endAccess();
+      accountTimer = setTimeout(recheck, 5000);
+      return;
+    }
+    unknownStreak = 0;
+    accountTimer = setTimeout(recheck, 15000);
+  };
+  accountTimer = setTimeout(recheck, 15000);
 
   socket.on('vibe-room-hello', ({ version, token } = {}, ack) => {
     if (typeof ack !== 'function') return;
@@ -410,7 +443,7 @@ io.on('connection', (socket) => {
     // on every new search prevents a long-lived socket from matching somebody
     // using stale blocks, age confirmation or Chemistry Passport settings.
     const current = verifySocketToken(token);
-    if (!current || current.sub !== socket.data.userId) {
+    if (!current || current.sub !== socket.data.userId || (socket.data.accountVersion !== undefined && current.accountVersion !== socket.data.accountVersion)) {
       ack({ protocol: VIBE_ROOM_PROTOCOL, status: 'reauthenticate' });
       return;
     }
@@ -736,16 +769,17 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('chat-message', ({ id, text, to } = {}) => {
-    if (!isActivePeerRelay(activePairs, socket.id, to)) return;
-    if (typeof id !== 'string' || !id || id.length > 128) return;
-    if (typeof text !== 'string' || !text.trim() || text.length > 2000) return;
-    socket.to(to).emit('chat-message', {
-      id,
-      text: text.trim(),
-      from: socket.id,
-      timestamp: Date.now(),
-    });
+  socket.on('chat-message', (payload = {}, ack) => {
+    const { id, text, to } = payload || {};
+    const reply = result => { if (typeof ack === 'function') ack(result); };
+    if (!isActivePeerRelay(activePairs, socket.id, to)) return reply({ ok: false, error: 'This conversation is unavailable.' });
+    if (typeof id !== 'string' || !id || id.length > 128 || typeof text !== 'string' || !text.trim() || text.length > 2000) {
+      return reply({ ok: false, error: 'Enter a message of up to 2000 characters.' });
+    }
+    if (!checkContent(text).allowed) return reply({ ok: false, code: 'CONTENT_REJECTED', error: CONTENT_REJECTED });
+    const timestamp = Date.now();
+    socket.to(to).emit('chat-message', { id, text: text.trim(), from: socket.id, timestamp });
+    reply({ ok: true, timestamp });
   });
 
   socket.on('stream-state-change', ({ type, state, to } = {}) => {
@@ -758,6 +792,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    clearTimeout(accountTimer);
     console.log('User disconnected:', socket.id);
     cancelPendingCallFromCaller(socket.id);
     clearActivePair(socket.id, true);

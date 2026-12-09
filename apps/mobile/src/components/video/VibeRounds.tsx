@@ -1,24 +1,35 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { VibeRoomState } from '@/types/vibeRoom'
 import { colors, displayFamily, radius } from '@/theme/theme'
 
 type Props = {
   room: VibeRoomState | null
+  roomError?: string | null
   onAnswer: (choice: string) => void
   onNext: () => void
   onContribute: (choice: string) => void
   onApprove: () => void
 }
 
-export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApprove }: Props) {
-  if (!room) return null
+export default function VibeRounds(props: Props) {
+  if (!props.room || props.room.completed) return null
+  return <RoomPanel key={props.room.sessionId} {...props} room={props.room} />
+}
+
+function RoomPanel({ room, roomError, onAnswer, onNext, onContribute, onApprove }: Props & { room: VibeRoomState }) {
+  const [expanded, setExpanded] = useState(true)
+  if (!expanded) return <View style={styles.position} pointerEvents="box-none"><Pressable accessibilityRole="button" onPress={() => setExpanded(true)} style={styles.compact}><Text style={styles.optionText}>Vibe activities · Open</Text></Pressable></View>
   const round = room.round
   const answerOptions = round?.options ?? []
   const labelFor = (id: string) => answerOptions.find(option => option.id === id)?.label || 'Answered'
   const bridge = room.bridge
 
   return <View style={styles.position} pointerEvents="box-none">
-    <View style={styles.panel}>
+    <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent} nestedScrollEnabled>
+      <View style={styles.panelHeader}><Text style={styles.kicker}>Conversation activities</Text><Pressable accessibilityRole="button" accessibilityLabel="Hide Vibe activities" onPress={() => setExpanded(false)} style={styles.hideButton}><Text style={styles.optionText}>Hide</Text></Pressable></View>
+      <Text style={styles.hint}>You can keep talking while this panel is hidden.</Text>
+      {roomError ? <Text accessibilityLiveRegion="polite" style={styles.hint}>{roomError}</Text> : null}
       <Text style={styles.kicker}>{room.themeTitle}  ·  {room.completed ? 'Shared' : `${room.index + 1} of ${room.total}`}</Text>
       {room.completed ? <>
         <Text style={styles.title}>You made something together.</Text>
@@ -31,7 +42,7 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
         {bridge ? <>
           <Text style={styles.role}>Your contribution: {bridge.role === 'activity' ? 'the activity' : 'the setting'}</Text>
           <View style={styles.options}>{bridge.options.map(option =>
-            <Pressable accessibilityRole="button" accessibilityState={{ selected: bridge.myChoice === option.id }} key={option.id} onPress={() => onContribute(option.id)} style={[styles.option, bridge.myChoice === option.id && styles.selected]}>
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: bridge.myChoice === option.id }} key={option.id} disabled={bridge.myChoice === option.id} onPress={() => onContribute(option.id)} style={[styles.option, bridge.myChoice === option.id && styles.selected]}>
               <Text style={styles.optionText}>{bridge.myChoice === option.id ? '✓  ' : '+  '}{option.label}</Text>
             </Pressable>
           )}</View>
@@ -63,13 +74,17 @@ export default function VibeRounds({ room, onAnswer, onNext, onContribute, onApp
           </Pressable>
         </>}
       </>}
-    </View>
+    </ScrollView>
   </View>
 }
 
 const styles = StyleSheet.create({
-  position: { position: 'absolute', top: 94, left: 14, right: 14, zIndex: 27 },
-  panel: { backgroundColor: colors.bgElevated, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, padding: 18 },
+  position: { position: 'absolute', top: 94, left: 14, right: 14, bottom: 224, zIndex: 27 },
+  panel: { backgroundColor: colors.bgElevated, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, flexGrow: 0 },
+  panelContent: { padding: 18 },
+  panelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  hideButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  compact: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.borderStrong },
   kicker: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   title: { fontFamily: displayFamily, color: colors.textPrimary, fontSize: 26, fontWeight: '600', marginTop: 8 },
   subtitle: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 6 },

@@ -1,7 +1,7 @@
 {
   "name": "Meetopia",
   "short_name": "Meetopia",
-  "description": "Connect with new people through video chat and dating",
+  "description": "Consent-first introductions for adults: a Chemistry Passport, a mutual yes, then an interactive Vibe Room.",
   "start_url": "/start",
   "scope": "/",
   "display": "standalone",

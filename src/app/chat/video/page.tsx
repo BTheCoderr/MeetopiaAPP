@@ -242,36 +242,9 @@ export default function VideoChatPage() {
         setIsMenuOpen={state.setIsMenuOpen}
       />
 
-      <ControlBar
-        // Never auto-hide the controls while a Vibe decision is pending.
-        areControlsVisible={state.areControlsVisible || (chat.room?.completed === true && !chat.hasVibed)}
-        isSocketConnected={chat.isSocketConnected}
-        isSearching={state.isSearching}
-        buttonCooldown={state.buttonCooldown}
-        hasPeer={Boolean(chat.currentPeer)}
-        hasVibed={chat.hasVibed}
-        canVibe={chat.room?.completed === true}
-        isMuted={media.isMuted}
-        isCameraOff={media.isCameraOff}
-        isScreenSharing={media.isScreenSharing}
-        canScreenShare={media.canScreenShare}
-        onStartChat={chat.handleStartChat}
-        onCancelSearch={chat.handleCancelSearch}
-        onNextPerson={handleNextPerson}
-        onVibe={chat.handleVibe}
-        onBlock={chat.handleBlock}
-        onLeaveChat={chat.handleLeaveChat}
-        onToggleMute={media.toggleLocalMute}
-        onToggleCamera={media.toggleLocalCamera}
-        onSwitchCamera={media.switchCamera}
-        onToggleFullscreen={handleToggleFullscreen}
-        onToggleScreenShare={media.toggleScreenShare}
-        onOpenTroubleshooting={() => state.setShowTroubleshooting(true)}
-        onOpenReport={() => openReportModal(chat.currentPeerUserId || '')}
-        onControlsActivity={chat.currentPeer ? state.showControlsTemporarily : state.showControls}
-      />
 
-      <VibeRounds room={chat.room} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} />
+
+      <VibeRounds room={chat.room} roomError={chat.roomError} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} />
       {chat.introduction && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#090718]/95 p-5 text-white">
           <div className="w-full max-w-md bg-night-raised p-8">
@@ -287,7 +260,7 @@ export default function VideoChatPage() {
           </div>
         </div>
       )}
-      {chat.callStatus && !state.error && (
+      {chat.callStatus && !state.error && !messages.error && (
         <div className="absolute top-[calc(4.25rem+env(safe-area-inset-top))] left-1/2 z-20 w-full max-w-md -translate-x-1/2 px-4">
           <div className="rounded-2xl bg-black/65 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-md">
             {chat.callStatus}
@@ -295,10 +268,10 @@ export default function VideoChatPage() {
         </div>
       )}
 
-      {state.error && (
+      {(state.error || messages.error) && (
         <div className="absolute top-[calc(4.25rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-20 max-w-md w-full px-4">
           <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-red-900/80 backdrop-blur-sm text-white text-sm">
-            <span>{state.error}</span>
+            <span role="alert">{state.error || messages.error}</span>
             <button
               onClick={() => state.setShowTroubleshooting(true)}
               className="shrink-0 underline hover:no-underline text-red-200"
@@ -336,6 +309,7 @@ export default function VideoChatPage() {
         onToggleControls={state.toggleControlsVisibility}
       />
 
+      <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-3 px-2 pointer-events-none">
       <ChatPanel
         isChatOpen={state.isChatOpen}
         isDarkTheme={state.isDarkTheme}
@@ -348,6 +322,35 @@ export default function VideoChatPage() {
         handleSendMessage={messages.handleSendMessage}
         onFocus={state.handleChatFocus}
       />
+      <ControlBar
+        // Never auto-hide the controls while a Vibe decision is pending.
+        areControlsVisible={state.areControlsVisible || (chat.room?.completed === true && !chat.hasVibed)}
+        isSocketConnected={chat.isSocketConnected}
+        isSearching={state.isSearching}
+        buttonCooldown={state.buttonCooldown}
+        hasPeer={Boolean(chat.currentPeer)}
+        hasVibed={chat.hasVibed}
+        canVibe={chat.room?.completed === true}
+        isMuted={media.isMuted}
+        isCameraOff={media.isCameraOff}
+        isScreenSharing={media.isScreenSharing}
+        canScreenShare={media.canScreenShare}
+        onStartChat={chat.handleStartChat}
+        onCancelSearch={chat.handleCancelSearch}
+        onNextPerson={handleNextPerson}
+        onVibe={chat.handleVibe}
+        onBlock={chat.handleBlock}
+        onLeaveChat={chat.handleLeaveChat}
+        onToggleMute={media.toggleLocalMute}
+        onToggleCamera={media.toggleLocalCamera}
+        onSwitchCamera={media.switchCamera}
+        onToggleFullscreen={handleToggleFullscreen}
+        onToggleScreenShare={media.toggleScreenShare}
+        onOpenTroubleshooting={() => state.setShowTroubleshooting(true)}
+        onOpenReport={() => openReportModal(chat.currentPeerUserId || '')}
+        onControlsActivity={chat.currentPeer ? state.showControlsTemporarily : state.showControls}
+      />
+      </div>
 
       {chat.mutualVibe && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-md px-4">

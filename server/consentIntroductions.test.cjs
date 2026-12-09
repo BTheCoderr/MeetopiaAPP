@@ -105,3 +105,24 @@ test('a themed Vibe Session requires a real opt-in and matches only same-theme a
   assert.equal(approved.length,1)
   assert.deepEqual(approved[0],{themeId:'music-memories'})
 })
+
+test('same-account second window gets a clear error without pairing or cancelling the first search', () => {
+  const q = createConsentIntroductions({canIntroduce:()=>true,onApproved:()=>{}})
+  const a=fake('first','same'), duplicate=fake('second','same'), b=fake('third','other')
+  assert.equal(q.start(a,'curious-minds'),true)
+  assert.equal(q.start(duplicate,'curious-minds'),false)
+  assert.equal(event(duplicate,'match-error').payload.code,'ACCOUNT_ALREADY_SEARCHING')
+  assert.equal(q.waitingCount(),1)
+  q.start(b,'curious-minds')
+  const id=event(a,'introduction-offered').payload.invitationId
+  assert.equal(q.start(duplicate,'curious-minds'),false)
+  q.respond(a,id,true); q.respond(b,id,true)
+})
+test('unmatched search expires instead of spinning indefinitely', async () => {
+  const q=createConsentIntroductions({canIntroduce:()=>true,onApproved:()=>{},searchTtlMs:10})
+  const a=fake('a','one')
+  q.start(a,'curious-minds')
+  await new Promise(resolve=>setTimeout(resolve,35))
+  assert.equal(q.waitingCount(),0)
+  assert.equal(event(a,'match-error').payload.code,'SEARCH_TIMEOUT')
+})

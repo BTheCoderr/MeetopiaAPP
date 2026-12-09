@@ -49,7 +49,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSCameraUsageDescription:
         'Meetopia uses your camera for live video Chemistry Checks with other members.',
       NSMicrophoneUsageDescription:
-        'Meetopia uses your microphone so you can talk during video dates and meetings.',
+        'Meetopia uses your microphone so you can talk during live video Chemistry Checks with other members.',
       NSBluetoothAlwaysUsageDescription:
         'Meetopia uses Bluetooth so you can use a headset during video Chemistry Checks.',
     },
@@ -93,11 +93,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-status-bar',
     'expo-asset',
     'expo-font',
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 180, backgroundColor: '#170B2D', resizeMode: 'contain' }],
     [
       '@config-plugins/react-native-webrtc',
       {
         cameraPermission: 'Meetopia uses your camera for live video Chemistry Checks with other members.',
-        microphonePermission: 'Meetopia uses your microphone so you can talk during video dates and meetings.',
+        microphonePermission: 'Meetopia uses your microphone so you can talk during live video Chemistry Checks with other members.',
       },
     ],
   ],

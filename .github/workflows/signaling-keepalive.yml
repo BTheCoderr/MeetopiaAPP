@@ -1,0 +1,38 @@
+# Keeps the production signaling server on Render's free tier awake.
+# Render spins a free service down after 15 minutes without inbound traffic,
+# and the first match after that waits up to a minute for a cold start.
+#
+# Scheduled workflows only run from the default branch, so this starts pinging
+# when the v3 release is merged into main (the cutover). Free instance hours are
+# shared by every service in the Render workspace: production awake all month
+# uses about 744 of 750, so keep staging services in a separate workspace.
+name: Signaling keep-alive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: signaling-keepalive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /health
+        env:
+          HEALTH_URL: https://meetopia-signaling-v2.onrender.com/health
+        run: |
+          # Allow a cold start (up to ~1 minute) and a few retries before failing.
+          if curl --fail --silent --show-error --max-time 90 \
+               --retry 3 --retry-delay 15 --retry-all-errors \
+               -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' "$HEALTH_URL"; then
+            exit 0
+          fi
+          echo "::error::Signaling server health check failed: $HEALTH_URL"
+          exit 1
