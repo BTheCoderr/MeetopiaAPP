@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { createWebEdgePilot } from '@/lib/edgeClient'
+import { createWebEdgePilot, useWebEdgeRoute } from '@/lib/edgeClient'
 import { getSocketUrl } from '@/lib/socketUrl'
 import { io, Socket } from 'socket.io-client'
 import { usePathname, useRouter } from 'next/navigation'
@@ -29,6 +29,7 @@ type RealtimeMessagePayload = {
 }
 
 export default function IncomingConnectionCall() {
+  const edgeRoute = useWebEdgeRoute()
   const pathname = usePathname()
   const router = useRouter()
   const [socket, setSocket] = useState<Socket | null>(null)
@@ -79,7 +80,8 @@ export default function IncomingConnectionCall() {
   useEffect(() => {
     if (!enabled) return
 
-    if(process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+    if(edgeRoute==='checking'||edgeRoute==='unavailable')return
+    if(edgeRoute==='edge'){
       let active=true,busy=false
       const poll=async()=>{
         if(!active||busy||document.hidden)return
@@ -215,13 +217,13 @@ export default function IncomingConnectionCall() {
       setSocket(null)
       setIncomingCall(null)
     }
-  }, [enabled, pathname])
+  }, [enabled, pathname, edgeRoute])
 
   const accept = () => {
     if (!incomingCall) return
     const { inviteId, connectionId } = incomingCall
     setIncomingCall(null)
-    if(process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){router.push('/edge-pilot?incomingCallId='+encodeURIComponent(inviteId));return}
+    if(edgeRoute==='edge'){router.push('/chat/video?connection='+encodeURIComponent(connectionId)+'&incomingCall='+encodeURIComponent(inviteId)+'&transport=edge');return}
     router.push(
       `/chat/video?connection=${encodeURIComponent(connectionId)}&incomingCall=${encodeURIComponent(inviteId)}`
     )
@@ -229,7 +231,7 @@ export default function IncomingConnectionCall() {
 
   const decline = () => {
     if (!incomingCall) return
-    if(process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){try{void createWebEdgePilot().directAnswer(incomingCall.inviteId,false).catch(()=>setStatus('Unable to decline call.'))}catch{setStatus('Call unavailable.')}}else socket?.emit('decline-connection-call', { inviteId: incomingCall.inviteId })
+    if(edgeRoute==='edge'){try{void createWebEdgePilot().directAnswer(incomingCall.inviteId,false).catch(()=>setStatus('Unable to decline call.'))}catch{setStatus('Call unavailable.')}}else socket?.emit('decline-connection-call', { inviteId: incomingCall.inviteId })
     setIncomingCall(null)
     setStatus('Call declined.')
   }
