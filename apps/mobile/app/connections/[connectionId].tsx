@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { AppState, ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { createMobileEdgePilot } from '../../src/lib/edgeClient'
+import { watchEdgeThread } from '../../../../shared/edgeThread'
 import type { Socket } from 'socket.io-client'
 import ReportModal, { type ReportCategory } from '../../src/components/safety/ReportModal'
 import EncoreCard from '../../src/components/connections/EncoreCard'
@@ -20,6 +22,7 @@ export default function ConnectionScreen() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
+  const edgeRef=useRef<ReturnType<typeof watchEdgeThread>|null>(null)
   const socketRef = useRef<Socket | null>(null)
   const proofRef = useRef<string | null>(null)
 
@@ -56,6 +59,14 @@ export default function ConnectionScreen() {
     if (!id) return
     let active = true
     let cleanup: (() => void) | null = null
+    if(process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+      try{
+        const client=createMobileEdgePilot()
+        const watcher=watchEdgeThread({client,connectionId:id,otherUserId:connection?.person.id??'',isForeground:()=>active&&AppState.currentState==='active',onMessage:message=>{setMessages(previous=>previous.some(m=>m.id===message.id)?previous:[...previous,message]);if(!message.mine&&!message.readAt)void load()},onRead:(ids,at)=>setMessages(previous=>previous.map(message=>ids.includes(message.id)?{...message,readAt:at}:message)),onPresence:()=>{},onTyping:()=>{},onConnected:()=>{},onUnavailable:()=>{}})
+        edgeRef.current=watcher
+        return()=>{active=false;watcher.dispose();edgeRef.current=null}
+      }catch{return}
+    }
     void getAuthenticatedSocket().then(socket => {
       if (!active) return
       socketRef.current = socket
@@ -89,7 +100,7 @@ export default function ConnectionScreen() {
       cleanup?.()
       socketRef.current = null
     }
-  }, [id, load])
+  }, [id, load, connection?.person.id])
 
   async function send() {
     const content = draft.trim()

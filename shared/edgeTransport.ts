@@ -117,6 +117,7 @@ export function createEdgeClient(options: {
     }
   }
   return {
+    threadActivity: (connectionId: string, typing?: boolean) => rpc('thread-activity', { connectionId, typing }),
     threadSnapshot: (connectionId: string) => rpc('thread', { connectionId, action: 'snapshot' }),
     threadMessage: (connectionId: string, messageId: string) => rpc('thread', { connectionId, action: 'message', messageId }),
     threadRead: (connectionId: string, messageIds: string[]) => rpc('thread', { connectionId, action: 'read', messageIds }),
