@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
-import { router } from 'expo-router'
+import { AppState, ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { router, useFocusEffect } from 'expo-router'
+import { createMobileEdgePilot } from '../../src/lib/edgeClient'
+import { watchEdgePresence } from '../../../../shared/edgePresence'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import EditorialNav from '@/components/ui/EditorialNav'
 import BackLink from '../../src/components/ui/BackLink'
@@ -45,8 +47,15 @@ export default function ConnectionsScreen() {
     return () => { mounted = false }
   }, [load])
 
-  useEffect(() => {
-    if (!items.length) return
+  useFocusEffect(useCallback(() => {
+    if (!items.length) {setOnline({});return}
+    if(process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+      try{
+        const watcher=watchEdgePresence({client:createMobileEdgePilot(),connectionIds:items.map(c=>c.id),isForeground:()=>AppState.currentState==='active',onPresence:setOnline})
+        const sub=AppState.addEventListener('change',s=>{if(s!=='active')setOnline({})})
+        return()=>{sub.remove();watcher.dispose()}
+      }catch{setOnline({});return}
+    }
     let active = true
     let timer: ReturnType<typeof setInterval> | null = null
     let cleanup: (() => void) | null = null
@@ -68,7 +77,7 @@ export default function ConnectionsScreen() {
       cleanup = () => { socket.off('connection-presence-result', onPresence) }
     }).catch(() => {})
     return () => { active = false; if (timer) clearInterval(timer); cleanup?.() }
-  }, [items])
+  }, [items]))
 
   return (
     <SafeAreaView style={styles.safe}>

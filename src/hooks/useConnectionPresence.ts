@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { createWebEdgePilot } from '@/lib/edgeClient'
+import { watchEdgePresence } from '../../shared/edgePresence'
 import { getSocketUrl } from '@/lib/socketUrl'
 import { io } from 'socket.io-client'
 
@@ -18,7 +20,15 @@ export function useConnectionPresence(connections: ConnectionProof[]) {
   )
 
   useEffect(() => {
-    if (connections.length === 0) return
+    if (connections.length === 0) { setOnlineByConnection({}); return }
+    if(process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+      try{
+        const watcher=watchEdgePresence({client:createWebEdgePilot(),connectionIds:connections.map(c=>c.id),isForeground:()=>!document.hidden,onPresence:setOnlineByConnection})
+        const visibility=()=>{if(document.hidden)setOnlineByConnection({})}
+        document.addEventListener('visibilitychange',visibility)
+        return()=>{document.removeEventListener('visibilitychange',visibility);watcher.dispose()}
+      }catch{setOnlineByConnection({});return}
+    }
 
     let disposed = false
     let liveSocket: ReturnType<typeof io> | null = null
