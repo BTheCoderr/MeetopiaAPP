@@ -3,7 +3,8 @@ import type { ChemistryPassport } from './chemistryPassport'
 
 export function edgeSecret() {
   const key = process.env.EDGE_AUTH_SECRET
-  return process.env.MEETOPIA_DEPLOY_ENV === 'staging' && process.env.EDGE_AUTH_ENABLED === 'true' &&
+  const permitted = process.env.MEETOPIA_DEPLOY_ENV === 'staging' || (process.env.MEETOPIA_DEPLOY_ENV === 'production' && process.env.EDGE_PRODUCTION_PILOT_ENABLED === 'true')
+  return permitted && process.env.EDGE_AUTH_ENABLED === 'true' &&
     key && key.length >= 32 && key !== process.env.SOCKET_AUTH_SECRET ? key : null
 }
 
@@ -21,13 +22,13 @@ export function issueEdgeToken(key: string, payload: {
   sub: string; accountVersion: number; sessionBinding: string; passport: ChemistryPassport; blocked: string[]
 }, sessionExpiry: number, now = Date.now()) {
   const exp = Math.min(now + 5 * 60 * 1000, sessionExpiry)
-  const body = Buffer.from(JSON.stringify({ ...payload, aud: 'meetopia-edge-staging', adultConfirmed: true, exp })).toString('base64url')
+  const body = Buffer.from(JSON.stringify({ ...payload, aud: process.env.MEETOPIA_DEPLOY_ENV === 'production' ? 'meetopia-edge-production' : 'meetopia-edge-staging', adultConfirmed: true, exp })).toString('base64url')
   return { token: body + '.' + createHmac('sha256', key).update(body).digest('base64url'), expiresAt: exp }
 }
 
 /** Explicit user-ID allowlist, empty or malformed config denies all access. */
 export function edgeAccountAllowlisted(id: string) {
-  const raw = process.env.EDGE_PILOT_USER_IDS || ''
+  const raw = (process.env.MEETOPIA_DEPLOY_ENV === 'production' ? process.env.EDGE_PRODUCTION_PILOT_USER_IDS : process.env.EDGE_PILOT_USER_IDS) || ''
   const ids = raw.split(',').map(value => value.trim()).filter(Boolean)
   return ids.length > 0 && ids.length <= 20 && ids.every(value => /^[a-zA-Z0-9_-]{1,80}$/.test(value)) &&
     new Set(ids).size === ids.length && ids.includes(id)

@@ -1,3 +1,4 @@
+import {productionMode,edgeAudience,PRODUCTION_WEB} from "./pilot-config.mjs";
 import { validatePassport, comparePassports } from "./matchmaking.mjs";
 
 // Port of Meetopia's existing body.signature HMAC format, not a new login.
@@ -12,7 +13,7 @@ function decode64(s){
  if(canonical!==s)throw Error("noncanonical encoding");
  return bytes;
 }
-export async function verifyMeetopiaToken(token,secret,now=Date.now(),edge=false){
+export async function verifyMeetopiaToken(token,secret,now=Date.now(),edge=false,audience="meetopia-edge-staging"){
  if(typeof secret!=="string"||secret.length<32||typeof token!=="string"||token.length>MAX_TOKEN)return null;
  try{
   const parts=token.split(".");if(parts.length!==2)return null;
@@ -24,7 +25,7 @@ export async function verifyMeetopiaToken(token,secret,now=Date.now(),edge=false
     !Number.isSafeInteger(p.accountVersion)||p.accountVersion<0||!Number.isSafeInteger(p.exp)||p.exp<=now||p.exp>now+MAX_LIFETIME+CLOCK_SKEW||
     p.adultConfirmed!==true||!Array.isArray(p.blocked)||p.blocked.length>1000||!p.blocked.every(validId))return null;
   const passport=validatePassport(p.passport);if(!passport)return null;
-  if(edge?(p.aud!=="meetopia-edge-staging"||typeof p.sessionBinding!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(p.sessionBinding)):(Object.hasOwn(p,"aud")||Object.hasOwn(p,"sessionBinding")))return null;
+  if(edge?(p.aud!==audience||typeof p.sessionBinding!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(p.sessionBinding)):(Object.hasOwn(p,"aud")||Object.hasOwn(p,"sessionBinding")))return null;
   return {id:p.sub,accountVersion:p.accountVersion,expiresAt:p.exp,adultConfirmed:true,blocked:[...new Set(p.blocked)],passport,...(edge?{sessionBinding:p.sessionBinding}:{})};
  }catch{return null;}
 }
@@ -76,9 +77,10 @@ export async function refreshIdentity(previous,token,env,now=Date.now()){
  return next&&previous&&next.id===previous.id&&next.accountVersion===previous.accountVersion?next:null;
 }
 
-export const verifyEdgeToken=(token,secret,now=Date.now())=>verifyMeetopiaToken(token,secret,now,true);
+export const verifyEdgeToken=(token,secret,now=Date.now(),audience="meetopia-edge-staging")=>verifyMeetopiaToken(token,secret,now,true,audience);
 function edgeOrigin(env){
  if(typeof env?.EDGE_AUTH_SECRET!=="string"||env.EDGE_AUTH_SECRET.length<32||env.EDGE_AUTH_SECRET===env.SOCKET_AUTH_SECRET)return null;
+ if(productionMode(env))return PRODUCTION_WEB;
  return stageOrigin({...env,SOCKET_AUTH_SECRET:env.EDGE_AUTH_SECRET});
 }
 export async function edgeAccountState(identity,peerId,env,fetcher=fetch,now=Date.now){
@@ -104,6 +106,6 @@ export async function authorizeEdgePair(a,b,env,{fetcher=fetch,now=Date.now}={})
 }
 export async function refreshEdgeIdentity(previous,token,env,now=Date.now()){
  if(!edgeOrigin(env))return null;
- const next=await verifyEdgeToken(token,env.EDGE_AUTH_SECRET,now);
+ const next=await verifyEdgeToken(token,env.EDGE_AUTH_SECRET,now,edgeAudience(env));
  return next&&previous&&next.id===previous.id&&next.accountVersion===previous.accountVersion&&next.sessionBinding===previous.sessionBinding&&next.expiresAt>previous.expiresAt?next:null;
 }

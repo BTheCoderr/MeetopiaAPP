@@ -4,6 +4,8 @@ import { createMediaLeaseWatchdog, type MediaStreamLike, type PeerLike } from '.
 // or production origin. The staging pilot is opt-in on both platforms.
 export const EDGE_PILOT_ORIGIN = 'https://meetopia-edge-prototype.meetopia-baheem.workers.dev'
 export const EDGE_STAGING_WEB_ORIGIN = 'https://meetopia-stage-web-e25e.onrender.com'
+export const EDGE_PRODUCTION_WEB_ORIGIN = 'https://meetopia-live.netlify.app'
+export const EDGE_PRODUCTION_ORIGIN = 'https://meetopia-edge-production.meetopia-baheem.workers.dev'
 export type EdgeToken = { token: string; expiresAt: number }
 export type EdgeEvent = { type: string; [key: string]: unknown }
 export type EdgeSocket = {
@@ -20,10 +22,10 @@ const roomIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 const ticketPattern = /^[0-9a-f]{64}$/
 
 export function createEdgeClient(options: {
-  origin: string; getToken: () => Promise<EdgeToken>; socketFactory: (url: string, protocols: string[]) => EdgeSocket
+  origin: string; productionPilot?: boolean; getToken: () => Promise<EdgeToken>; socketFactory: (url: string, protocols: string[]) => EdgeSocket
   request?: typeof fetch
 }) {
-  if (options.origin !== EDGE_PILOT_ORIGIN) throw new Error('Unapproved edge pilot origin')
+  if (options.origin !== (options.productionPilot ? EDGE_PRODUCTION_ORIGIN : EDGE_PILOT_ORIGIN)) throw new Error('Unapproved edge pilot origin')
   const request = options.request ?? fetch
   async function token(): Promise<EdgeToken> {
     const t = await options.getToken()

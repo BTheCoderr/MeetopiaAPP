@@ -1,7 +1,7 @@
 import {connectionPeer,directLease} from "./direct-call.mjs";
 import {startVibe,applyVibe,vibeSnapshot} from "./vibe-state.mjs";
 import { DurableObject } from "cloudflare:workers";
-import { accountMode, accountFetch, localMode } from "./pilot-config.mjs";
+import { accountMode, accountFetch, localMode ,edgeAudience,accountPartition} from "./pilot-config.mjs";
 import { verifyEdgeToken, edgeAccountState, authorizeEdgePair, refreshEdgeIdentity, leaseValid } from "./account-auth.mjs";
 import { validSignal, rateLimit, canRelay } from "./policy.mjs";
 
@@ -15,7 +15,7 @@ export class GuardedRoom extends DurableObject {
  socketHeaders(){return {};}
  async admission(req,partition,roomId){
   const token=req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
-  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);
+  const identity=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET,Date.now(),edgeAudience(this.env));
   if(!identity||!await edgeAccountState(identity,undefined,this.env,this.fetcher))return {};
   const grant=await this.env.MATCH_QUEUE.getByName(partition).claimRoom(identity.id,roomId);
   return {identity,grant};
@@ -172,7 +172,7 @@ export class AccountGuardedRoom extends GuardedRoom {
  enabled(){return accountMode(this.env); }
  socketHeaders(){return {"Sec-WebSocket-Protocol":"meetopia-edge-v1"};}
  async admission(req,partition,roomId){
-  if(partition!=="staging-pilot")return {};
+  if(partition!==accountPartition(this.env))return {};
   const protocols=(req.headers.get("Sec-WebSocket-Protocol")??"").split(",").map(x=>x.trim());
   if(protocols.length!==2||protocols[0]!=="meetopia-edge-v1"||!/^ticket\.[0-9a-f]{64}$/.test(protocols[1]))return {};
   const grant=await this.env.ACCOUNT_QUEUE.getByName(partition).redeemTicket(protocols[1].slice(7),roomId);

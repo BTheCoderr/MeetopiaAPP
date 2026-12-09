@@ -33,5 +33,7 @@ test('staging edge API binds login session, checks current moderation/adult/pass
  user.adultConfirmedAt=null;assert.equal((await (await check.POST(req(body))).json()).active,false);user.adultConfirmedAt=new Date();
  user.moderationVersion=4;assert.equal((await (await check.POST(req(body))).json()).active,false);user.moderationVersion=3;
  process.env.MEETOPIA_DEPLOY_ENV='production';assert.equal((await check.POST(req(body))).status,404);
+ process.env.EDGE_PRODUCTION_PILOT_ENABLED='true';process.env.EDGE_PRODUCTION_PILOT_USER_IDS='';assert.equal((await issue.GET(tokenReq())).status,403);
+ process.env.EDGE_PRODUCTION_PILOT_USER_IDS='alpha,beta';const prod=await issue.GET(tokenReq());assert.equal(prod.status,200);assert.equal(JSON.parse(Buffer.from((await prod.json()).token.split('.')[0],'base64url')).aud,'meetopia-edge-production');
  }finally{for(const k of Object.keys(process.env))if(!(k in original))delete process.env[k];Object.assign(process.env,original);}
 });
