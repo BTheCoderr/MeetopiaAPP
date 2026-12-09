@@ -4,7 +4,7 @@ import type { VibeRoomState } from './edgeVibeTypes'
 
 type Client = ReturnType<typeof createEdgeClient>
 type Room = Awaited<ReturnType<Client['openRoom']>>
-export type PilotState = { phase: 'idle'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
+export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
 export type PilotMedia = {
   peer: PeerLike; streams: () => (MediaStreamLike | null)[]
   offer: () => Promise<unknown>; answer: (offer: unknown) => Promise<unknown>
@@ -18,7 +18,7 @@ export function createEdgePilot(options: {
   let state: PilotState = { phase: 'idle', message: 'Select a theme to begin.' }
   let room: Room | null = null, media: PilotMedia | null = null
   let generation = 0, polling: ReturnType<typeof setTimeout> | undefined
-  let busy = false, stopped = false, currentRoom = '', preparing = false
+  let busy = false, stopped = false, currentRoom = '', preparing = false, directMode = false, watchingCalls = false
   let work = Promise.resolve(), pendingIce: unknown[] = [], remoteReady = false
   const publish = (next: PilotState) => { state = next; options.onState(next) }
   function clean(m: PilotMedia | null) {
@@ -30,7 +30,9 @@ export function createEdgePilot(options: {
     stopped = true; generation++; clearTimeout(polling)
     const previous = room; room = null; clean(media); media = null
     if (notify) previous?.leave(); else previous?.dispose()
-    if (notify && !previous) void options.client.leave().catch(() => {})
+    if (notify && !previous && state.phase === 'calling' && state.call) void options.client.directCancel(state.call.id).catch(() => {})
+    else if (notify && !previous && state.phase === 'incoming' && state.call) void options.client.directAnswer(state.call.id,false).catch(() => {})
+    else if (notify && !previous && state.phase !== 'idle') void options.client.leave().catch(() => {})
     publish({ phase: 'ended', message: reason })
   }
   function active(g: number) { return g === generation && !stopped }
@@ -88,7 +90,16 @@ export function createEdgePilot(options: {
   }
   async function apply(result: Record<string, unknown>, g: number) {
     if (!active(g)) return
-    if (result.code === 'offered') {
+    if (directMode && result.code === 'not_available' && state.phase === 'idle') return
+    if (directMode && (result.code === 'calling' || result.code === 'incoming')) {
+      const id=result.callId, connectionId=result.connectionId ?? state.call?.connectionId, expiresAt=result.expiresAt
+      if(typeof id!=='string'||typeof connectionId!=='string'||typeof expiresAt!=='number'||expiresAt<=Date.now())throw new Error('invalid call')
+      publish({phase:result.code,message:result.code==='incoming'?'Incoming Connection call.':'Calling your Connection…',call:{id,connectionId,expiresAt}})
+    } else if (directMode && result.code === 'idle' && state.phase === 'idle') {
+      return
+    } else if (directMode && result.code === 'idle' && (state.phase === 'calling'||state.phase === 'incoming')) {
+      publish({phase:'idle',message:'Call ended. Select a theme or call a Connection.'})
+    } else if (result.code === 'offered') {
       const i = result.invitation as { id?: unknown; sharedInterests?: unknown; accepted?: unknown }
       if (!i || typeof i.id !== 'string' || !Array.isArray(i.sharedInterests) || !i.sharedInterests.every(x => typeof x === 'string')) throw new Error('invalid invitation')
       publish({ phase: 'offered', message: 'A compatible introduction is available.', invitation: { id: i.id, sharedInterests: i.sharedInterests, accepted: i.accepted === true } })
@@ -114,15 +125,46 @@ export function createEdgePilot(options: {
       if (!active(g)) return
       if (!busy) {
         busy = true
-        try { await apply(await options.client.status(), g) } catch { if (active(g)) end('Matchmaking unavailable.') } finally { busy = false }
+        try { await apply(await (directMode ? options.client.directStatus() : options.client.status()), g) } catch { if (active(g)&&state.phase!=='idle') end('Matchmaking unavailable.') } finally { busy = false }
       }
       poll(g)
     }, 2000)
   }
   return {
+    watchCalls() {
+      if(stopped||watchingCalls||state.phase!=='idle')return
+      watchingCalls=true;directMode=true;poll(generation)
+    },
+    async callConnection(connectionId: string) {
+      if(stopped||busy||state.phase!=='idle'||!/^[a-zA-Z0-9_-]{1,80}$/.test(connectionId))return
+      clearTimeout(polling);directMode=true;const g=++generation;busy=true
+      try {
+        const r=await options.client.directInvite(connectionId)
+        if(r.code==='calling') await apply({...r,connectionId},g)
+        else if(active(g))publish({phase:'idle',message:'Connection call unavailable.'})
+      }catch{if(active(g))publish({phase:'idle',message:'Unable to start call.'})}finally{busy=false;poll(g)}
+    },
+    async answerCall(accept: boolean) {
+      if(stopped||busy||state.phase!=='incoming'||!state.call)return
+      const g=generation;busy=true
+      try{
+        const r=await options.client.directAnswer(state.call.id,accept)
+        if(r.code==='declined')publish({phase:'idle',message:'Call declined.'})
+        else await apply(r,g)
+      }catch{if(active(g))end('Call unavailable.')}finally{busy=false;poll(g)}
+    },
+    async cancelCall() {
+      if(stopped||busy||state.phase!=='calling'||!state.call)return
+      const g=generation;busy=true
+      try{
+        const r=await options.client.directCancel(state.call.id)
+        if(r.code==='cancelled')publish({phase:'idle',message:'Call cancelled.'})
+        else await apply(await options.client.directStatus(),g)
+      }catch{if(active(g))end('Call unavailable.')}finally{busy=false;poll(g)}
+    },
     async start(theme: string) {
       if (state.phase !== 'idle' || busy || stopped) return
-      const g = ++generation; busy = true
+      clearTimeout(polling); directMode = false; const g = ++generation; busy = true
       publish({ phase: 'searching', message: 'Searching…' })
       try { await apply(await options.client.join(theme), g); poll(g) }
       catch { if (active(g)) end('Unable to start the pilot.') } finally { busy = false }
@@ -143,7 +185,7 @@ export function createEdgePilot(options: {
     approveVibe: () => { if (state.vibe?.bridge?.proposal && !state.vibe.completed) room?.sendVibe('vibe-room-approve', { revision: state.vibe.bridge.revision, share: true }) },
     tapVibe: () => { if (state.vibe?.completed && !state.connectionId) room?.tapVibe() },
     leave: () => end(), dispose: () => end('Session closed.'),
-    onForeground: () => room?.onForeground(),
-    onBackground: () => { if (state.phase !== 'idle' && state.phase !== 'ended') end('Pilot closed while in background.') },
+    onForeground: () => { room?.onForeground(); if(watchingCalls&&state.phase==='idle'&&!stopped)poll(generation) },
+    onBackground: () => { clearTimeout(polling); if (state.phase !== 'idle' && state.phase !== 'ended') end('Pilot closed while in background.') },
   }
 }

@@ -8,6 +8,7 @@ import { createEdgePilot, type PilotState } from '../../../shared/edgePilot'
 const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
 export default function EdgePilotPage() {
   const [state,setState] = useState<PilotState>({phase:'idle',message:'Checking staging access…'})
+  const [connectionId,setConnectionId] = useState('')
   const [enabled,setEnabled] = useState(false)
   const controller = useRef<ReturnType<typeof createEdgePilot> | null>(null)
   const local = useRef<HTMLVideoElement>(null), remote = useRef<HTMLVideoElement>(null)
@@ -35,7 +36,7 @@ export default function EdgePilotPage() {
           }
         }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
       }})
-      controller.current=pilot;setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
+      controller.current=pilot;pilot.watchCalls();setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
     }catch{setState({phase:'ended',message:'Edge pilot is disabled.'})}
     const visibility=()=>{if(document.hidden)controller.current?.onBackground();else controller.current?.onForeground()}
     document.addEventListener('visibilitychange',visibility)
@@ -43,9 +44,12 @@ export default function EdgePilotPage() {
   },[])
   return <main className="min-h-screen bg-slate-950 text-white p-6"><div className="mx-auto max-w-3xl space-y-5">
     <p className="text-sm text-violet-300">MEETOPIA · STAGING ONLY</p><h1 className="text-3xl font-semibold">Edge video pilot</h1>
-    <p className="text-sm text-slate-300">Controlled test accounts only. No public matchmaking, chat or saved Connections. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</p>
+    <p className="text-sm text-slate-300">Controlled test accounts only. No public matchmaking or chat. Existing test Connections can call each other. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</p>
     <p role="status">{state.message}</p>
     {enabled&&state.phase==='idle'&&themes.map(([id,label])=><button key={id} className="rounded-lg bg-violet-700 p-3 mr-2" onClick={()=>void controller.current?.start(id)}>{label}</button>)}
+    {enabled&&state.phase==='idle'&&<div className="space-y-2"><label htmlFor="edge-connection">Existing test Connection ID</label><input id="edge-connection" value={connectionId} onChange={e=>setConnectionId(e.target.value)} className="block rounded border bg-slate-900 p-2"/><button disabled={!connectionId.trim()} onClick={()=>void controller.current?.callConnection(connectionId.trim())} className="rounded bg-violet-700 p-3">Call Connection</button></div>}
+    {state.phase==='incoming'&&<div><button onClick={()=>void controller.current?.answerCall(true)} className="rounded bg-violet-700 p-3">Answer call</button><button onClick={()=>void controller.current?.answerCall(false)} className="p-3">Decline</button></div>}
+    {state.phase==='calling'&&<button onClick={()=>void controller.current?.cancelCall()} className="rounded border p-3">Cancel call</button>}
     {state.phase==='offered'&&state.invitation&&<div className="space-y-3"><p>Shared interests: {state.invitation.sharedInterests.join(', ')}</p><button disabled={state.invitation.accepted} onClick={()=>void controller.current?.answer(true)} className="rounded bg-violet-700 p-3">{state.invitation.accepted?'Accepted':'Accept introduction'}</button><button onClick={()=>void controller.current?.answer(false)} className="ml-3 p-3">Decline</button></div>}
     {state.phase==='introduced'&&<button className="rounded bg-violet-700 p-3" onClick={()=>controller.current?.confirm()}>Start video when both agree</button>}
     <div className="grid grid-cols-2 gap-3"><video ref={local} muted autoPlay playsInline className="bg-black w-full aspect-video rounded"/><video ref={remote} autoPlay playsInline className="bg-black w-full aspect-video rounded"/></div>
