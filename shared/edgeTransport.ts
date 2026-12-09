@@ -117,6 +117,11 @@ export function createEdgeClient(options: {
     }
   }
   return {
+    threadSnapshot: (connectionId: string) => rpc('thread', { connectionId, action: 'snapshot' }),
+    threadMessage: (connectionId: string, messageId: string) => rpc('thread', { connectionId, action: 'message', messageId }),
+    threadRead: (connectionId: string, messageIds: string[]) => rpc('thread', { connectionId, action: 'read', messageIds }),
+    threadPresence: (connectionId: string) => rpc('thread', { connectionId, action: 'presence' }),
+    threadHeartbeat: (connectionId: string) => rpc('thread', { connectionId, action: 'heartbeat' }),
     directInvite: (connectionId: string) => rpc('direct-invite', { connectionId }),
     directStatus: () => rpc('direct-status'),
     directAnswer: (callId: string, accept: boolean) => rpc('direct-answer', { callId, accept }),

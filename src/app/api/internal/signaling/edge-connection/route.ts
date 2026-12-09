@@ -23,7 +23,35 @@ export async function POST(request: NextRequest) {
    const me = users.find(u=>u.id===b.userId)
    if (!me || me.moderationVersion!==b.version || me.sessions.length>100 || !me.sessions.some(s=>s.expiresAt.getTime()>Date.now()&&sameSecret(bindEdgeSession(key,b.userId,s.id),b.sessionBinding))) return null
    if (await tx.block.findFirst({where:{OR:[{blockerId:b.userId,blockedId:peerId},{blockerId:peerId,blockedId:b.userId}]},select:{id:true}})) return null
-   return {connectionId:record.id,peerId}
+   if(b.op===undefined)return {connectionId:record.id,peerId}
+   if(process.env.EDGE_THREAD_ENABLED!=='true')return null
+   const peer=users.find(u=>u.id===peerId)
+   if(!peer)return null
+   const pair={OR:[{senderId:b.userId,receiverId:peerId},{senderId:peerId,receiverId:b.userId}]}
+   const select={id:true,content:true,createdAt:true,readAt:true,senderId:true,receiverId:true} as const
+   if(b.op==='snapshot'){
+    const messages=await tx.message.findMany({where:pair,select,orderBy:[{createdAt:'desc'},{id:'desc'}],take:100})
+    return {connectionId:record.id,peerId,messages:messages.reverse()}
+   }
+   if(b.op==='message'){
+    if(!validId(b.messageId))return null
+    const message=await tx.message.findFirst({where:{id:b.messageId,senderId:b.userId,receiverId:peerId},select})
+    return message?{connectionId:record.id,peerId,message}:null
+   }
+   if(b.op==='read'){
+    if(!Array.isArray(b.messageIds)||b.messageIds.length>100||!b.messageIds.every(validId))return null
+    const readMessages=await tx.message.findMany({where:{id:{in:b.messageIds},senderId:peerId,receiverId:b.userId,readAt:{not:null}},select:{id:true,readAt:true}})
+    return {connectionId:record.id,peerId,readMessages}
+   }
+   if(b.op==='presence'){
+    const person=await tx.user.findUnique({where:{id:peerId},select:{lastSeenAt:true}})
+    return {connectionId:record.id,peerId,online:Boolean(person?.lastSeenAt&&Date.now()-person.lastSeenAt.getTime()<45000&&peer.sessions.length>0)}
+   }
+   if(b.op==='heartbeat'){
+    await tx.user.update({where:{id:b.userId},data:{lastSeenAt:new Date()}})
+    return {connectionId:record.id,peerId}
+   }
+   return null
   },{isolationLevel:'RepeatableRead'})
   return result?NextResponse.json(result,{headers}):denied()
  } catch {return denied(503)}
