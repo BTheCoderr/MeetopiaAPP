@@ -44,7 +44,7 @@ test('static fallback fails closed on missing, malformed or unsafe values', () =
 })
 
 const { issueCloudflareTurnCredentials } = exportsObj
-const cfEnv = { CLOUDFLARE_TURN_KEY_ID: '0123456789abcdef0123456789abcdef', CLOUDFLARE_TURN_API_TOKEN: 'ci_only_not_a_real_token_0123456789' }
+const cfEnv = { CLOUDFLARE_TURN_KEY_ID: '0123456789abcdef0123456789abcdef', CLOUDFLARE_TURN_KEY_API_TOKEN: 'ci_only_not_a_real_token_0123456789' }
 const cfReply = (status, body) => { const calls = []; const fn = async (url, init) => { calls.push({ url, init }); return { ok: status < 400, json: async () => body } }; fn.calls = calls; return fn }
 
 test('cloudflare: not configured or malformed config is skipped without a network call', async () => {
@@ -62,9 +62,9 @@ test('cloudflare: exchanges the server token for short-lived TURN credentials', 
   assert.equal(r.expiresAt, now + 7200000)
   assert.equal(JSON.stringify(r.iceServers[0].urls), JSON.stringify(['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:5349?transport=tcp']))
   assert.equal(r.iceServers[0].username, 'short-user')
-  assert.ok(!JSON.stringify(r).includes(cfEnv.CLOUDFLARE_TURN_API_TOKEN))
+  assert.ok(!JSON.stringify(r).includes(cfEnv.CLOUDFLARE_TURN_KEY_API_TOKEN))
   assert.equal(f.calls[0].url, 'https://rtc.live.cloudflare.com/v1/turn/keys/0123456789abcdef0123456789abcdef/credentials/generate-ice-servers')
-  assert.equal(f.calls[0].init.headers.Authorization, 'Bearer ' + cfEnv.CLOUDFLARE_TURN_API_TOKEN)
+  assert.equal(f.calls[0].init.headers.Authorization, 'Bearer ' + cfEnv.CLOUDFLARE_TURN_KEY_API_TOKEN)
   assert.equal(JSON.parse(f.calls[0].init.body).ttl, 7200)
 })
 
