@@ -44,6 +44,7 @@ export default function EdgePilotScreen() {
   }catch{Alert.alert('Request failed','Your call has ended. Please retry.')}
   finally{safetyLock.current=false;setSafetyBusy(false)}
  }
+ const [roomDraft,setRoomDraft]=useState('')
  const [connectionId,setConnectionId]=useState('')
  const [enabled,setEnabled]=useState(false),[local,setLocal]=useState<MediaStream|null>(null),[remote,setRemote]=useState<MediaStream|null>(null)
  useEffect(()=>{
@@ -109,6 +110,7 @@ export default function EdgePilotScreen() {
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
   {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
   {state.phase==='live'&&<><PilotButton label={state.muted?'Unmute':'Mute'} onPress={()=>controller.current?.toggleMute()}/><PilotButton label={state.cameraOff?'Turn camera on':'Turn camera off'} onPress={()=>controller.current?.toggleCamera()}/></>}
+  {state.phase==='live'&&!state.directCall&&<View style={{gap:8,borderWidth:1,borderColor:colors.border,padding:12,borderRadius:12}}><Text style={styles.text}>Room chat</Text><Text style={styles.note}>Messages disappear when the call ends.</Text>{state.roomMessages?.slice(-10).map(m=><Text key={m.id} style={styles.text}>{m.mine?'You':'Your partner'}: {m.content}</Text>)}<TextInput accessibilityLabel="Room message" maxLength={1000} value={roomDraft} onChangeText={setRoomDraft} style={[styles.text,{borderWidth:1,borderColor:colors.border,padding:12}]}/><PilotButton label="Send" disabled={!roomDraft.trim()} onPress={()=>{if(controller.current?.sendRoomChat(roomDraft))setRoomDraft('')}}/></View>}
   {state.peerUserId&&<><PilotButton label="Report person" disabled={safetyBusy||reported} onPress={()=>setReportOpen(true)}/><PilotButton label="Block person" disabled={safetyBusy||blocked} onPress={()=>Alert.alert('Block this person?','Your Connection and conversation will be removed.',[{text:'Cancel',style:'cancel'},{text:'Block',style:'destructive',onPress:()=>void safetyAction('block')}])}/></>}
   <ReportModal visible={reportOpen} onClose={()=>setReportOpen(false)} onSubmit={reason=>void safetyAction('report',reason)}/>
   {state.vibe?.completed&&<Text style={styles.text}>Both approved the shared creation.</Text>}

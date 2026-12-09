@@ -153,6 +153,13 @@ export class GuardedRoom extends DurableObject {
    finally{this.ctx.storage.kv.delete("savingConnection");}
    return;
   }
+  if(m.type==="room-chat"){
+   if(next.connectionId||!canRelay(next,ps,now)||typeof m.content!=="string"||!m.content.trim()||m.content.length>1000)return this.send(ws,{type:"error",code:"not_allowed"});
+   // Content is never persisted in Durable Object storage. Ignore client IDs,
+   // timestamps and sender claims; assign them at the trusted room.
+   const event={type:"room-chat",id:crypto.randomUUID(),content:m.content.trim(),createdAt:now};
+   this.send(peer,{...event,mine:false});this.send(ws,{...event,mine:true});return;
+  }
   if(validSignal(m)&&canRelay(next,ps,now))return this.send(peer,{type:m.type,payload:m.payload});
   this.send(ws,{type:"error",code:"not_allowed"});
  }
