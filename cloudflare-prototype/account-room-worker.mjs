@@ -21,6 +21,7 @@ export default {async fetch(req,env){
   const q=env.ACCOUNT_QUEUE.getByName("staging-pilot");
   let result;
   switch(b.op){
+   case "thread-activity":result=await q.threadActivity(token,b.connectionId,b.typing);break;
    case "thread":result=await threadRpc(token,b,env);break;
    case "direct-invite":result=await q.directInvite(token,b.connectionId);break;
    case "direct-status":result=await q.directStatus(token);break;

@@ -19,6 +19,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (!record) {
       return NextResponse.json({ error: 'Connection not found' }, { status: 404 })
     }
+    if (await isBlockedBetween(userId, record.person.id)) return NextResponse.json({ error: 'Connection unavailable' }, { status: 403 })
 
     const otherUserId = record.person.id
     const rows = await prisma.message.findMany({
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!record) {
       return NextResponse.json({ error: 'Connection not found' }, { status: 404 })
     }
+    if (await isBlockedBetween(userId, record.person.id)) return NextResponse.json({ error: 'Connection unavailable' }, { status: 403 })
 
     const body = await request.json().catch(() => null)
     const content = typeof body?.content === 'string' ? body.content.trim() : ''
@@ -181,6 +183,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (!record) {
       return NextResponse.json({ error: 'Connection not found' }, { status: 404 })
     }
+    if (await isBlockedBetween(userId, record.person.id)) return NextResponse.json({ error: 'Connection unavailable' }, { status: 403 })
 
     const body = await request.json().catch(() => null)
     const messageIds = Array.isArray(body?.messageIds)

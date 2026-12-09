@@ -1,3 +1,4 @@
+import {threadRpc} from "./connection-thread.mjs";
 import {connectionPeer,directLease} from "./direct-call.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { accountMode, accountFetch } from "./pilot-config.mjs";
@@ -74,6 +75,20 @@ export class AccountMatchQueue extends DurableObject {
   const next={...s,queue:selected.queue,identities:[...s.identities,identity]};
   if(!await this.#commit(next))return {code:"retry"};
   return this.#view(next,identity.id);
+ }
+ async threadActivity(token,connectionId,typing){
+  if(!this.#enabled()||this.env.EDGE_THREAD_ENABLED!=="true"||typeof typing!=="boolean"&&typing!==undefined)return denied();
+  const i=await verifyEdgeToken(token,this.env.EDGE_AUTH_SECRET);if(!i)return denied();
+  const verified=await threadRpc(token,{connectionId,action:"presence"},this.env,this.fetcher);
+  if(verified.code!=="ok")return denied();
+  const now=Date.now(),key="threadTyping",old=this.ctx.storage.kv.get(key)??[];
+  const live=old.filter(x=>x.expiresAt>now);
+  if(typing!==undefined){
+   const next=live.filter(x=>x.id!==i.id||x.connectionId!==connectionId);
+   if(typing)next.push({id:i.id,connectionId,expiresAt:Math.min(now+4000,i.expiresAt)});
+   if(next.length)this.ctx.storage.kv.put(key,next.slice(-200));else this.ctx.storage.kv.delete(key);
+  }
+  return {code:"ok",online:verified.online===true,typing:live.some(x=>x.id===verified.peerId&&x.connectionId===connectionId)};
  }
  async directInvite(token,connectionId){
   const i=await this.#identity(token);if(!i)return denied();
