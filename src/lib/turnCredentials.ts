@@ -33,48 +33,32 @@ export function issueTurnCredentials(userId: string, env: NodeJS.ProcessEnv = pr
   return { expiresAt, mode: 'static' as const, iceServers: [{ urls, username: staticUsername, credential: staticCredential }] }
 }
 
-// 3. Cloudflare Realtime TURN (preferred when configured): the server exchanges
-//    a server-only API token for short-lived credentials on every request, so
-//    nothing long-lived ever reaches a client. Falls back to modes 1/2 above if
-//    Cloudflare is not configured or the request fails.
-const CF_KEY_ID = /^[a-f0-9]{32}$/
-const CF_TOKEN = /^[A-Za-z0-9_-]{20,256}$/
-const CF_TTL_SECONDS = 7200
-type IceServer = { urls: string[]; username: string; credential: string }
-
-export async function issueCloudflareTurnCredentials(
-  env: NodeJS.ProcessEnv = process.env,
-  fetchImpl: typeof fetch = fetch,
-  now = Date.now(),
-) {
-  const keyId = env.CLOUDFLARE_TURN_KEY_ID?.trim()
-  const token = env.CLOUDFLARE_TURN_KEY_API_TOKEN?.trim()
-  if (!keyId || !token || !CF_KEY_ID.test(keyId) || !CF_TOKEN.test(token)) return null
+/** Cloudflare key stays server-side; only short-lived relay credentials are returned. */
+export async function issueCloudflareTurnCredentials(userId: string, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, now = Date.now()) {
+  const ids = (env.CLOUDFLARE_TURN_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean)
+  const key = env.CLOUDFLARE_TURN_KEY_ID || ''
+  const secret = env.CLOUDFLARE_TURN_KEY_API_TOKEN || ''
+  if (env.MEETOPIA_TURN_PROVIDER !== 'cloudflare' || ids.length !== 2 || new Set(ids).size !== 2 ||
+      !ids.every(id => /^[a-zA-Z0-9_-]{1,80}$/.test(id)) || !ids.includes(userId) ||
+      !/^[a-zA-Z0-9_-]{16,128}$/.test(key) || !/^[a-zA-Z0-9_-]{24,512}$/.test(secret) ||
+      secret === env.SOCKET_AUTH_SECRET || secret === env.EDGE_AUTH_SECRET) return null
+  const ttl = 900
   try {
-    const response = await fetchImpl(`https://rtc.live.cloudflare.com/v1/turn/keys/${keyId}/credentials/generate-ice-servers`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ttl: CF_TTL_SECONDS }),
-      signal: AbortSignal.timeout(4000),
-      redirect: 'error',
-      cache: 'no-store',
+    const response = await request('https://rtc.live.cloudflare.com/v1/turn/keys/' + key + '/credentials/generate-ice-servers', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ttl}), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000)
     })
     if (!response.ok) return null
-    const body = await response.json() as { iceServers?: unknown }
-    const list = Array.isArray(body.iceServers) ? body.iceServers : body.iceServers ? [body.iceServers] : []
-    const iceServers: IceServer[] = []
-    for (const entry of list as Array<Record<string, unknown>>) {
-      const raw = Array.isArray(entry?.urls) ? entry.urls : typeof entry?.urls === 'string' ? [entry.urls] : []
-      // Keep TURN relays only (clients add STUN themselves) and drop port 53,
-      // which browsers block and which only causes ICE timeouts.
-      const urls = raw.filter((u): u is string => typeof u === 'string' && URL_PATTERN.test(u) && !/:53(\?|$)/.test(u))
-      if (!urls.length || typeof entry.username !== 'string' || typeof entry.credential !== 'string') continue
-      if (!entry.username || !entry.credential || entry.username.length > 512 || entry.credential.length > 512) continue
-      iceServers.push({ urls: urls.slice(0, 8), username: entry.username, credential: entry.credential })
+    const data = await response.json()
+    if (!Array.isArray(data?.iceServers) || data.iceServers.length > 8) return null
+    const iceServers: {urls:string[];username:string;credential:string}[] = []
+    for (const entry of data.iceServers) {
+      if (!entry || !Array.isArray(entry.urls) || typeof entry.username !== 'string' || typeof entry.credential !== 'string' ||
+          !entry.username || !entry.credential || entry.username.length > 512 || entry.credential.length > 512 ||
+          entry.credential === secret || entry.username === secret) continue
+      const urls = entry.urls.filter((url: unknown): url is string => typeof url === 'string' && /^turns?:turn\.cloudflare\.com:(?:3478|5349|443|80)(?:\?transport=(?:udp|tcp))?$/.test(url))
+      if (urls.length && urls.length <= 8) iceServers.push({urls, username:entry.username, credential:entry.credential})
     }
-    if (!iceServers.length) return null
-    return { expiresAt: now + CF_TTL_SECONDS * 1000, mode: 'cloudflare' as const, iceServers }
-  } catch {
-    return null
-  }
+    return iceServers.length ? {expiresAt:now + ttl * 1000, iceServers} : null
+  } catch { return null }
 }
