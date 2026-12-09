@@ -20,6 +20,10 @@ export default {async fetch(req,env){
   const q=env.ACCOUNT_QUEUE.getByName("staging-pilot");
   let result;
   switch(b.op){
+   case "direct-invite":result=await q.directInvite(token,b.connectionId);break;
+   case "direct-status":result=await q.directStatus(token);break;
+   case "direct-answer":result=await q.directAnswer(token,b.callId,b.accept);break;
+   case "direct-cancel":result=await q.directCancel(token,b.callId);break;
    case "join":result=await q.join(token,b.theme);break;
    case "status":result=await q.status(token);break;
    case "answer":result=await q.answer(token,b.invitationId,b.accept);break;

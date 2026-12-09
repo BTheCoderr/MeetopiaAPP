@@ -117,6 +117,10 @@ export function createEdgeClient(options: {
     }
   }
   return {
+    directInvite: (connectionId: string) => rpc('direct-invite', { connectionId }),
+    directStatus: () => rpc('direct-status'),
+    directAnswer: (callId: string, accept: boolean) => rpc('direct-answer', { callId, accept }),
+    directCancel: (callId: string) => rpc('direct-cancel', { callId }),
     join: (theme: string) => rpc('join', { theme }), status: () => rpc('status'),
     answer: (invitationId: string, accept: boolean) => rpc('answer', { invitationId, accept }),
     leave: () => rpc('leave'), openRoom,

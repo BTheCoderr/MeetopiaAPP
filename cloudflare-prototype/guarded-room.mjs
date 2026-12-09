@@ -1,3 +1,4 @@
+import {connectionPeer,directLease} from "./direct-call.mjs";
 import {startVibe,applyVibe,vibeSnapshot} from "./vibe-state.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { accountMode, accountFetch, localMode } from "./pilot-config.mjs";
@@ -31,7 +32,7 @@ export class GuardedRoom extends DurableObject {
   if(active.length>=2||active.some(s=>this.state(s).role===grant.role))return new Response(null,{status:409});
   const p=new WebSocketPair(),ws=p[1],now=Date.now();
   this.ctx.acceptWebSocket(ws);
-  ws.serializeAttachment({identity,partition,roomId,role:grant.role,themeId:grant.themeId,accepted:false,roomExpires:grant.expires,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
+  ws.serializeAttachment({identity,partition,roomId,role:grant.role,themeId:grant.themeId,connectionId:grant.connectionId,accepted:false,roomExpires:grant.expires,expires:Math.min(grant.expires,identity.expiresAt),window:now,count:0});
   this.send(ws,{type:"waiting"});
   await this.recheck();
   return new Response(null,{status:101,webSocket:p[0],headers:this.socketHeaders()});
@@ -59,7 +60,8 @@ export class GuardedRoom extends DurableObject {
   const queues=await Promise.all(states.map(s=>this.queueAllowed(s)));
   let lease={allowed:false};
   if(queues.every(Boolean)){
-   if(states.length===2)lease=await authorizeEdgePair(states[0].identity,states[1].identity,this.env,{fetcher:this.fetcher});
+   if(states.length===2)lease=states[0].connectionId?await directLease(states[0].identity,states[1].identity,states[0].connectionId,this.env,this.fetcher):await authorizeEdgePair(states[0].identity,states[1].identity,this.env,{fetcher:this.fetcher});
+   else if(states[0].connectionId){const s=states[0];if(await connectionPeer(s.identity,s.connectionId,this.env,this.fetcher))lease={allowed:true,validUntil:Math.min(Date.now()+15000,s.expires)};}
    else {const account=await edgeAccountState(states[0].identity,undefined,this.env,this.fetcher);if(account)lease={allowed:true,validUntil:Math.min(Date.now()+15000,states[0].expires,account.sessionExpiresAt)};}
   }
   const current=this.sockets();
@@ -110,7 +112,7 @@ export class GuardedRoom extends DurableObject {
    if(canRelay(accepted,ps,now)){
     if(next.accepted)return;
     this.send(ws,{type:"consented",offerer:accepted.role==="alpha"});this.send(peer,{type:"consented",offerer:ps.role==="alpha"});
-    if(this.env.EDGE_VIBE_ENABLED==="true"&&accepted.themeId===ps.themeId){
+    if(!accepted.connectionId&&this.env.EDGE_VIBE_ENABLED==="true"&&accepted.themeId===ps.themeId){
      const vibe=startVibe(accepted.roomId,accepted.themeId);
      if(vibe){this.ctx.storage.kv.put("vibe",vibe);this.broadcastVibe(vibe);}
     }
