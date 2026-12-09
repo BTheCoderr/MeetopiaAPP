@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createWebEdgePilot } from '@/lib/edgeClient'
+import { createWebEdgePilot, useWebEdgeRoute } from '@/lib/edgeClient'
 import { watchEdgeThread } from '../../shared/edgeThread'
 import { getSocketUrl } from '@/lib/socketUrl'
 import { io, Socket } from 'socket.io-client'
@@ -35,6 +35,7 @@ export function useConnectionThreadRealtime({
   onRead,
   onPresence,
 }: Options) {
+  const edgeRoute = useWebEdgeRoute()
   const edgeRef=useRef<ReturnType<typeof watchEdgeThread>|null>(null)
   const [socket, setSocket] = useState<Socket | null>(null)
   const [isConnected, setIsConnected] = useState(false)
@@ -47,7 +48,8 @@ export function useConnectionThreadRealtime({
   useEffect(() => {
     if (!realtimeProof || !otherUserId) return
 
-    if(process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+    if(edgeRoute==='checking'||edgeRoute==='unavailable')return
+    if(edgeRoute==='edge'){
       try{
         const client=createWebEdgePilot()
         const watcher=watchEdgeThread({client,connectionId,otherUserId,isForeground:()=>!document.hidden,onMessage:m=>callbacksRef.current.onMessage(m),onRead:(ids,at)=>callbacksRef.current.onRead(ids,at),onPresence:v=>callbacksRef.current.onPresence(v),onTyping:v=>callbacksRef.current.onTyping(v),onConnected:setIsConnected,onUnavailable:()=>setIsConnected(false)})
@@ -162,7 +164,7 @@ export function useConnectionThreadRealtime({
       setSocket(null)
       setIsConnected(false)
     }
-  }, [connectionId, realtimeProof, otherUserId])
+  }, [connectionId, realtimeProof, otherUserId, edgeRoute])
 
   const emitMessage = useCallback(
     (message: MessagePayload) => {

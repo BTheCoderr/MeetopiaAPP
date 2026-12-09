@@ -18,8 +18,19 @@ import VideoChatModals from '@/components/video-chat/VideoChatModals'
 import { videoChatLayout } from '@/components/video-chat/videoChatLayout'
 import { isVibeThemeId, type VibeThemeId } from '@/lib/vibeThemes'
 import { useRouter } from 'next/navigation'
+import { useWebEdgeRoute } from '@/lib/edgeClient'
+import EdgePilotPage from '../../edge-pilot/page'
+import Logo from '@/components/Logo'
 
 export default function VideoChatPage() {
+  const route=useWebEdgeRoute()
+  const [requiresEdge,setRequiresEdge]=useState<boolean|null>(null)
+  useEffect(()=>{setRequiresEdge(new URLSearchParams(window.location.search).get('transport')==='edge')},[])
+  if(requiresEdge===null||route==='checking'||route==='unavailable'||(requiresEdge&&route!=='edge'))return <main className="min-h-screen bg-night text-white grid place-content-center text-center p-6"><Logo stacked tone="night"/><p role="status" className="mt-6">{requiresEdge===null||route==='checking'?'Checking your account…':'Video is temporarily unavailable.'}</p><Link className="mt-4 underline" href="/sessions">Return to Vibe Sessions</Link></main>
+  return route==='edge'?<EdgePilotPage/>:<LegacyVideoChatPage/>
+}
+
+function LegacyVideoChatPage() {
   const router = useRouter()
   const state = useVideoChatState()
   const [themeId, setThemeId] = useState<VibeThemeId | null>(null)
