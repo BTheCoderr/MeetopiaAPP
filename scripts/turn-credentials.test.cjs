@@ -43,15 +43,19 @@ test('static fallback fails closed on missing, malformed or unsafe values', () =
   assert.equal(issueTurnCredentials('user', { ...staticEnv, TURN_SHARED_SECRET: 'set', TURN_ACCOUNT_USERNAME: 'a:b' }), null)
 })
 
-test('Cloudflare cutover is opt-in and restricted to two approved accounts', async () => {
- const config={MEETOPIA_TURN_PROVIDER:'cloudflare',CLOUDFLARE_TURN_USER_IDS:'alpha,beta',CLOUDFLARE_TURN_KEY_ID:'fixture-key-id-123456',CLOUDFLARE_TURN_KEY_API_TOKEN:'fixture-server-token-1234567890'}
+test('Cloudflare relay is opt-in, short-lived, and open to every authorized account', async () => {
+ const config={MEETOPIA_TURN_PROVIDER:'cloudflare',CLOUDFLARE_TURN_USER_IDS:'*',CLOUDFLARE_TURN_KEY_ID:'fixture-key-id-123456',CLOUDFLARE_TURN_KEY_API_TOKEN:'fixture-server-token-1234567890'}
+ const pilot={...config,CLOUDFLARE_TURN_USER_IDS:'alpha,beta'}
  let calls=0
  const request=async(url,opts)=>{calls++;assert.equal(url,'https://rtc.live.cloudflare.com/v1/turn/keys/fixture-key-id-123456/credentials/generate-ice-servers');assert.equal(JSON.parse(opts.body).ttl,900);assert.equal(opts.redirect,'error');return {ok:true,json:async()=>({iceServers:[{urls:['turn:turn.cloudflare.com:3478?transport=udp'],username:'short-user',credential:'short-password'}]})}}
  const issue=exportsObj.issueCloudflareTurnCredentials
- assert.equal(await issue('gamma',config,request),null)
+ assert.equal(exportsObj.cloudflareTurnAccountAllowed('gamma',pilot),false)
+ assert.equal(exportsObj.cloudflareTurnAccountAllowed('gamma',config),true)
+ assert.equal(exportsObj.cloudflareTurnAccountAllowed('gamma',{...config,CLOUDFLARE_TURN_USER_IDS:''}),true)
+ assert.equal(await issue('gamma',pilot,request),null)
  assert.equal(await issue('alpha',{...config,MEETOPIA_TURN_PROVIDER:''},request),null)
- assert.equal(await issue('alpha',{...config,CLOUDFLARE_TURN_USER_IDS:'alpha,alpha'},request),null)
- const result=await issue('alpha',config,request,1800000000000)
+ assert.equal(await issue('alpha',{...pilot,CLOUDFLARE_TURN_USER_IDS:'alpha,alpha'},request),null)
+ const result=await issue('gamma',config,request,1800000000000)
  assert.equal(result.expiresAt,1800000900000)
  assert.equal(result.iceServers[0].credential,'short-password')
  assert.ok(!JSON.stringify(result).includes(config.CLOUDFLARE_TURN_KEY_API_TOKEN))
