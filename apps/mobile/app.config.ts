@@ -83,7 +83,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     versionCode: 1,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#170B2D',
+      backgroundColor: '#121018',
     },
     permissions: ['CAMERA', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'INTERNET', 'ACCESS_NETWORK_STATE'],
   },
@@ -93,7 +93,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-status-bar',
     'expo-asset',
     'expo-font',
-    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 180, backgroundColor: '#170B2D', resizeMode: 'contain' }],
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 180, backgroundColor: '#121018', resizeMode: 'contain' }],
     [
       '@config-plugins/react-native-webrtc',
       {
