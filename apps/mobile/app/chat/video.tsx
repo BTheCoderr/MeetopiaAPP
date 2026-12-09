@@ -19,11 +19,15 @@ import { usePersistentInCallMessages } from '@/hooks/usePersistentInCallMessages
 import { currentProduct } from '@/lib/currentProduct'
 import { accountStatus, isAuthFailure } from '@/lib/auth'
 import { invalidateAuthenticatedSocket } from '@/lib/socket'
+import { useMobileEdgeRoute } from '@/lib/edgeClient'
+import EdgePilotScreen from '../edge-pilot'
+import Brandmark from '@/components/ui/Brandmark'
 import { isVibeThemeId } from '@/types/vibeThemes'
 
 export default function VideoChatScreen() {
+  const edgeRoute=useMobileEdgeRoute()
   const router = useRouter()
-  const params = useLocalSearchParams<{ themeId?: string | string[]; connectionId?: string | string[]; incomingCallId?: string | string[] }>()
+  const params = useLocalSearchParams<{ themeId?: string | string[]; connectionId?: string | string[]; incomingCallId?: string | string[]; transport?: string | string[] }>()
   const selectedTheme = Array.isArray(params.themeId) ? params.themeId[0] : params.themeId
   const directCall = Boolean(params.connectionId || params.incomingCallId)
   const [access, setAccess] = useState<'checking' | 'allowed' | 'error'>('checking')
@@ -55,7 +59,9 @@ export default function VideoChatScreen() {
       {access === 'error' ? <Pressable onPress={() => { setAccess('checking'); setAccessError(null); setAttempt(n => n + 1) }}><Text style={styles.accessRetry}>Retry</Text></Pressable> : null}
     </View>
   </View>
-  return <LiveVideoScreen />
+  const requiresEdge=params.transport==='edge'
+  if(edgeRoute==='checking'||edgeRoute==='unavailable'||(requiresEdge&&edgeRoute!=='edge'))return <View style={layout.root}><View style={styles.accessGate}><Brandmark size={84}/><Text style={styles.accessText}>{edgeRoute==='checking'?'Checking video access…':'Video is temporarily unavailable.'}</Text><Pressable onPress={()=>router.replace('/sessions')}><Text style={styles.accessRetry}>Return to sessions</Text></Pressable></View></View>
+  return edgeRoute==='edge'?<EdgePilotScreen/>:<LiveVideoScreen />
 }
 
 function LiveVideoScreen() {

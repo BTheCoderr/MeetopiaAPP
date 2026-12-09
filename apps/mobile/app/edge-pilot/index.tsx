@@ -9,7 +9,8 @@ import VibeRounds from '@/components/video/VibeRounds'
 import { getIceConfiguration } from '@/lib/iceServers'
 import { MediaStream, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, RTCView, mediaDevices } from '@/lib/webrtc'
 import { createEdgePilot, type PilotState } from '../../../../shared/edgePilot'
-import { colors } from '@/theme/theme'
+import Brandmark from '@/components/ui/Brandmark'
+import { colors, displayFamily } from '@/theme/theme'
 
 // react-native-webrtc implements EventTarget at runtime; its declarations omit these methods.
 type PilotPeerEvents = {
@@ -98,7 +99,7 @@ export default function EdgePilotScreen() {
   return()=>{alive=false;sub.remove();controller.current?.dispose();controller.current=null}
  },[requested,theme,incoming])
  return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
-  <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
+  <Brandmark size={56}/><Text style={styles.note}>Controlled video preview</Text><Text style={styles.title}>Vibe Room</Text>
   <Text style={styles.note}>Controlled test accounts only. No chat. Existing test Connections can call each other. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</Text>
   <Text accessibilityLiveRegion="polite" style={styles.text}>{state.message}</Text>
   {enabled&&state.phase==='idle'&&themes.map(([id,label])=><View key={id}><PilotButton label={label} onPress={()=>void controller.current?.start(id)}/></View>)}
@@ -117,8 +118,8 @@ export default function EdgePilotScreen() {
   {state.vibe?.completed&&!state.connectionId&&<PilotButton label={state.vibeRecorded?'Vibe recorded · waiting for mutual interest':'Vibe privately'} onPress={()=>controller.current?.tapVibe()}/>}
   {state.vibeError&&<Text style={styles.note}>{state.vibeError}</Text>}
   {state.connectionId&&<PilotButton label="Connection saved · Open Connection" onPress={()=>router.push({pathname:'/connections/[connectionId]',params:{connectionId:state.connectionId!}})}/>}
-  {enabled&&state.phase!=='ended'&&<PilotButton label="End pilot" onPress={()=>controller.current?.leave()}/>}
+  {enabled&&state.phase!=='ended'&&<PilotButton label="End session" onPress={()=>controller.current?.leave()}/>}
   <PilotButton label="Return to regular Meetopia" onPress={()=>router.replace('/sessions')}/>
  </ScrollView>{state.vibe&&<VibeRounds room={state.vibe} roomError={state.vibeError} onAnswer={choice=>controller.current?.answerVibe(choice)} onNext={()=>controller.current?.nextVibe()} onContribute={choice=>controller.current?.contributeVibe(choice)} onApprove={()=>controller.current?.approveVibe()}/>}</SafeAreaView>
 }
-const styles=StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:20,gap:14},title:{fontSize:28,fontWeight:'700',color:colors.textPrimary},note:{color:colors.textSecondary,fontSize:13},text:{color:colors.textPrimary,fontSize:16},button:{backgroundColor:colors.brandPurple,padding:14,borderRadius:12},video:{height:220,width:'100%',backgroundColor:'#000'}})
+const styles=StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:20,gap:14},title:{fontFamily:displayFamily,fontSize:28,fontWeight:'700',color:colors.textPrimary},note:{color:colors.textSecondary,fontSize:13},text:{color:colors.textPrimary,fontSize:16},button:{backgroundColor:colors.brandPurple,padding:14,borderRadius:12},video:{height:220,width:'100%',backgroundColor:'#000'}})
