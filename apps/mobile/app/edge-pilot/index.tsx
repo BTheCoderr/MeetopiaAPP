@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AppState, View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native'
+import { AppState, View, Text, Pressable, TextInput, ScrollView, StyleSheet, Platform } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { createMobileEdgePilot } from '@/lib/edgeClient'
@@ -25,6 +25,7 @@ const themes = [['music-memories','Music & memories'],['weekend-adventures','Wee
 export default function EdgePilotScreen() {
  const router=useRouter(), controller=useRef<ReturnType<typeof createEdgePilot>|null>(null)
  const [state,setState]=useState<PilotState>({phase:'idle',message:'Checking staging access…'})
+ const [connectionId,setConnectionId]=useState('')
  const [enabled,setEnabled]=useState(false),[local,setLocal]=useState<MediaStream|null>(null),[remote,setRemote]=useState<MediaStream|null>(null)
  useEffect(()=>{
   let alive=true
@@ -68,7 +69,7 @@ export default function EdgePilotScreen() {
      }
     }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
    }})
-   controller.current=pilot;setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
+   controller.current=pilot;pilot.watchCalls();setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
   }catch{if(alive)setState({phase:'ended',message:'Edge pilot is disabled.'})}
   }
   void initialize()
@@ -77,9 +78,12 @@ export default function EdgePilotScreen() {
  },[])
  return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
   <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
-  <Text style={styles.note}>Controlled test accounts only. No chat or saved Connections. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</Text>
+  <Text style={styles.note}>Controlled test accounts only. No chat. Existing test Connections can call each other. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</Text>
   <Text accessibilityLiveRegion="polite" style={styles.text}>{state.message}</Text>
   {enabled&&state.phase==='idle'&&themes.map(([id,label])=><View key={id}><PilotButton label={label} onPress={()=>void controller.current?.start(id)}/></View>)}
+  {enabled&&state.phase==='idle'&&<><Text style={styles.note}>Existing test Connection ID</Text><TextInput accessibilityLabel="Connection ID" autoCapitalize="none" value={connectionId} onChangeText={setConnectionId} style={[styles.text,{borderWidth:1,borderColor:colors.border,padding:12}]}/><PilotButton label="Call Connection" disabled={!connectionId.trim()} onPress={()=>void controller.current?.callConnection(connectionId.trim())}/></>}
+  {state.phase==='incoming'&&<><PilotButton label="Answer call" onPress={()=>void controller.current?.answerCall(true)}/><PilotButton label="Decline" onPress={()=>void controller.current?.answerCall(false)}/></>}
+  {state.phase==='calling'&&<PilotButton label="Cancel call" onPress={()=>void controller.current?.cancelCall()}/>}
   {state.phase==='offered'&&state.invitation&&<><Text style={styles.text}>{state.invitation.sharedInterests.join(', ')}</Text><PilotButton label={state.invitation.accepted?'Accepted':'Accept introduction'} onPress={()=>void controller.current?.answer(true)} disabled={state.invitation.accepted}/><PilotButton label="Decline" onPress={()=>void controller.current?.answer(false)}/></>}
   {state.phase==='introduced'&&<PilotButton label="Start video when both agree" onPress={()=>controller.current?.confirm()}/>}
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
