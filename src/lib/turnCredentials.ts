@@ -33,13 +33,22 @@ export function issueTurnCredentials(userId: string, env: NodeJS.ProcessEnv = pr
   return { expiresAt, mode: 'static' as const, iceServers: [{ urls, username: staticUsername, credential: staticCredential }] }
 }
 
+const ACCOUNT_ID = /^[a-zA-Z0-9_-]{1,80}$/
+
+/** Empty or `*` admits every account the route has already authorized. A list stays a pilot allowlist. */
+export function cloudflareTurnAccountAllowed(userId: string, env: NodeJS.ProcessEnv = process.env) {
+  if (!ACCOUNT_ID.test(userId)) return false
+  const raw = (env.CLOUDFLARE_TURN_USER_IDS || '').trim()
+  if (raw === '' || raw === '*') return true
+  const ids = raw.split(',').map(id => id.trim()).filter(Boolean)
+  return ids.length === 2 && new Set(ids).size === 2 && ids.every(id => ACCOUNT_ID.test(id)) && ids.includes(userId)
+}
+
 /** Cloudflare key stays server-side; only short-lived relay credentials are returned. */
 export async function issueCloudflareTurnCredentials(userId: string, env: NodeJS.ProcessEnv = process.env, request: typeof fetch = fetch, now = Date.now()) {
-  const ids = (env.CLOUDFLARE_TURN_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean)
   const key = env.CLOUDFLARE_TURN_KEY_ID || ''
   const secret = env.CLOUDFLARE_TURN_KEY_API_TOKEN || ''
-  if (env.MEETOPIA_TURN_PROVIDER !== 'cloudflare' || ids.length !== 2 || new Set(ids).size !== 2 ||
-      !ids.every(id => /^[a-zA-Z0-9_-]{1,80}$/.test(id)) || !ids.includes(userId) ||
+  if (env.MEETOPIA_TURN_PROVIDER !== 'cloudflare' || !cloudflareTurnAccountAllowed(userId, env) ||
       !/^[a-zA-Z0-9_-]{16,128}$/.test(key) || !/^[a-zA-Z0-9_-]{24,512}$/.test(secret) ||
       secret === env.SOCKET_AUTH_SECRET || secret === env.EDGE_AUTH_SECRET) return null
   const ttl = 900
