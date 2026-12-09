@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { FormEvent, useEffect, useState } from 'react'
+import Logo from '@/components/Logo'
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState('')
@@ -53,9 +54,7 @@ export default function ResetPasswordPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper px-5 py-12 text-ink">
       <div className="w-full max-w-md">
-        <Link href="/" className="font-display block text-center text-[1.7rem] tracking-[-0.03em]">
-          <span className="text-signal">Meet</span>opia
-        </Link>
+        <Logo stacked />
         <h1 className="font-display mt-8 text-center text-4xl tracking-[-0.03em]">Choose a new password</h1>
 
         {message && <div className="mt-6 rounded-md border border-success/30 bg-night-raised p-3 text-sm text-success">{message}</div>}
