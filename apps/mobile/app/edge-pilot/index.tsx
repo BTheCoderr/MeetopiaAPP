@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { AppState, View, Text, Pressable, TextInput, ScrollView, StyleSheet, Platform } from 'react-native'
+import { Alert, AppState, View, Text, Pressable, TextInput, ScrollView, StyleSheet, Platform } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { createMobileEdgePilot } from '@/lib/edgeClient'
+import { currentProduct } from '@/lib/currentProduct'
+import ReportModal, { type ReportCategory } from '@/components/safety/ReportModal'
 import VibeRounds from '@/components/video/VibeRounds'
 import { getIceConfiguration } from '@/lib/iceServers'
 import { MediaStream, RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, RTCView, mediaDevices } from '@/lib/webrtc'
@@ -29,6 +31,19 @@ export default function EdgePilotScreen() {
  const theme=typeof params.themeId==='string'?params.themeId:''
  const router=useRouter(), controller=useRef<ReturnType<typeof createEdgePilot>|null>(null)
  const [state,setState]=useState<PilotState>({phase:'idle',message:'Checking staging access…'})
+ const [safetyBusy,setSafetyBusy]=useState(false),[reportOpen,setReportOpen]=useState(false),[reported,setReported]=useState(false),[blocked,setBlocked]=useState(false)
+ const safetyLock=useRef(false)
+ const safetyAction=async(action:'report'|'block',reason?:ReportCategory)=>{
+  const pilot=controller.current,target=pilot?.safetyTarget()
+  if(!target||safetyLock.current)return
+  safetyLock.current=true;setSafetyBusy(true);pilot?.leave()
+  try{
+   if(action==='block'){await currentProduct.blocks.block(target);setBlocked(true)}
+   else if(reason){await currentProduct.reports.create(target,reason);setReported(true)}
+   Alert.alert(action==='block'?'Person blocked':'Report submitted',action==='report'?'The Meetopia team will review your report.':'Your Connection and conversation have been removed.')
+  }catch{Alert.alert('Request failed','Your call has ended. Please retry.')}
+  finally{safetyLock.current=false;setSafetyBusy(false)}
+ }
  const [connectionId,setConnectionId]=useState('')
  const [enabled,setEnabled]=useState(false),[local,setLocal]=useState<MediaStream|null>(null),[remote,setRemote]=useState<MediaStream|null>(null)
  useEffect(()=>{
@@ -94,6 +109,8 @@ export default function EdgePilotScreen() {
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
   {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
   {state.phase==='live'&&<><PilotButton label={state.muted?'Unmute':'Mute'} onPress={()=>controller.current?.toggleMute()}/><PilotButton label={state.cameraOff?'Turn camera on':'Turn camera off'} onPress={()=>controller.current?.toggleCamera()}/></>}
+  {state.peerUserId&&<><PilotButton label="Report person" disabled={safetyBusy||reported} onPress={()=>setReportOpen(true)}/><PilotButton label="Block person" disabled={safetyBusy||blocked} onPress={()=>Alert.alert('Block this person?','Your Connection and conversation will be removed.',[{text:'Cancel',style:'cancel'},{text:'Block',style:'destructive',onPress:()=>void safetyAction('block')}])}/></>}
+  <ReportModal visible={reportOpen} onClose={()=>setReportOpen(false)} onSubmit={reason=>void safetyAction('report',reason)}/>
   {state.vibe?.completed&&<Text style={styles.text}>Both approved the shared creation.</Text>}
   {state.vibe?.completed&&!state.connectionId&&<PilotButton label={state.vibeRecorded?'Vibe recorded · waiting for mutual interest':'Vibe privately'} onPress={()=>controller.current?.tapVibe()}/>}
   {state.vibeError&&<Text style={styles.note}>{state.vibeError}</Text>}

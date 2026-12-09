@@ -4,7 +4,7 @@ import type { VibeRoomState } from './edgeVibeTypes'
 
 type Client = ReturnType<typeof createEdgeClient>
 type Room = Awaited<ReturnType<Client['openRoom']>>
-export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; muted?: boolean; cameraOff?: boolean; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
+export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; peerUserId?: string; muted?: boolean; cameraOff?: boolean; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
 export type PilotMedia = {
   setMuted?: (muted: boolean) => void; setCameraOff?: (off: boolean) => void
   peer: PeerLike; streams: () => (MediaStreamLike | null)[]
@@ -34,7 +34,7 @@ export function createEdgePilot(options: {
     if (notify && !previous && state.phase === 'calling' && state.call) void options.client.directCancel(state.call.id).catch(() => {})
     else if (notify && !previous && state.phase === 'incoming' && state.call) void options.client.directAnswer(state.call.id,false).catch(() => {})
     else if (notify && !previous && state.phase !== 'idle') void options.client.leave().catch(() => {})
-    publish({ phase: 'ended', message: reason })
+    publish({ phase: 'ended', message: reason, peerUserId: state.peerUserId })
   }
   function active(g: number) { return g === generation && !stopped }
   function enqueue(fn: () => Promise<void>) {
@@ -47,12 +47,15 @@ export function createEdgePilot(options: {
   }
   function event(m: EdgeEvent) {
     if (stopped) return
-    if (m.type === 'introduction') publish({ phase: 'introduced', message: 'Both accounts are ready. Confirm before starting camera and microphone.' })
+    if (m.type === 'introduction') {
+      if(typeof m.peerUserId!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(m.peerUserId))return end('Unable to verify the other participant.')
+      publish({ phase: 'introduced', peerUserId:m.peerUserId, message: 'Both accounts are ready. Confirm before starting camera and microphone.' })
+    }
     if (m.type === 'consented') {
       if (preparing || typeof m.offerer !== 'boolean') return
       preparing = true
       const g = generation
-      publish({ phase: 'connecting', message: 'Opening camera and microphone…' })
+      publish({ ...state, phase: 'connecting', message: 'Opening camera and microphone…' })
       enqueue(async () => {
         if (!room?.canUseMedia()) throw new Error('authorization expired')
         const local = await options.prepareMedia({
@@ -196,13 +199,14 @@ export function createEdgePilot(options: {
       }catch{if(active(g))end('Incoming call is no longer available.',false)}finally{busy=false;poll(g)}
     },
     confirm() {
-      if (state.phase === 'introduced' && room?.accept()) publish({ phase: 'accepted', message: 'Waiting for the other participant…' })
+      if (state.phase === 'introduced' && room?.accept()) publish({ ...state, phase: 'accepted', message: 'Waiting for the other participant…' })
     },
     nextVibe: () => { if (state.vibe && !state.vibe.completed) room?.sendVibe('vibe-room-next') },
     answerVibe: (choice: string) => { if (state.vibe?.index === 1) room?.sendVibe('vibe-room-answer', { choice }) },
     contributeVibe: (choice: string) => { if (state.vibe?.index === 3) room?.sendVibe('vibe-room-contribute', { choice }) },
     approveVibe: () => { if (state.vibe?.bridge?.proposal && !state.vibe.completed) room?.sendVibe('vibe-room-approve', { revision: state.vibe.bridge.revision, share: true }) },
     tapVibe: () => { if (state.vibe?.completed && !state.connectionId) room?.tapVibe() },
+    safetyTarget: () => state.peerUserId ?? null,
     leave: () => end(), dispose: () => end('Session closed.'),
     onForeground: () => { room?.onForeground(); if(watchingCalls&&state.phase==='idle'&&!stopped)poll(generation) },
     onBackground: () => { clearTimeout(polling); if (state.phase !== 'idle' && state.phase !== 'ended') end('Pilot closed while in background.') },

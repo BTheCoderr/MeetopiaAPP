@@ -8,6 +8,22 @@ import { createEdgePilot, type PilotState } from '../../../shared/edgePilot'
 const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
 export default function EdgePilotPage() {
   const [state,setState] = useState<PilotState>({phase:'idle',message:'Checking staging access…'})
+  const [safetyBusy,setSafetyBusy]=useState(false),[safetyNotice,setSafetyNotice]=useState(''),[reportOpen,setReportOpen]=useState(false)
+  const [blocked,setBlocked]=useState(false),[reported,setReported]=useState(false)
+  const safetyLock=useRef(false)
+  const safetyAction=async(action:'report'|'block',reason?:string)=>{
+    const pilot=controller.current,target=pilot?.safetyTarget()
+    if(!target||safetyLock.current)return
+    if(action==='block'&&!window.confirm('Block this person? Your Connection and conversation will be removed.'))return
+    safetyLock.current=true;setSafetyBusy(true);setSafetyNotice('');pilot?.leave()
+    try{
+      const res=await fetch(action==='block'?'/api/blocks':'/api/reports',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='block'?{blockedUserId:target}:{reportedUserId:target,reason})})
+      if(!res.ok)throw Error('Request failed')
+      if(action==='block')setBlocked(true);else {setReported(true);setReportOpen(false)}
+      setSafetyNotice(action==='block'?'Person blocked.':'Report submitted for review.')
+    }catch{setSafetyNotice('The request failed. Your call has ended; please retry.')}
+    finally{safetyLock.current=false;setSafetyBusy(false)}
+  }
   const [connectionId,setConnectionId] = useState('')
   const [enabled,setEnabled] = useState(false)
   const controller = useRef<ReturnType<typeof createEdgePilot> | null>(null)
@@ -56,6 +72,9 @@ export default function EdgePilotPage() {
     {state.phase==='introduced'&&<button className="rounded bg-violet-700 p-3" onClick={()=>controller.current?.confirm()}>Start video when both agree</button>}
     <div className="grid grid-cols-2 gap-3"><video ref={local} muted autoPlay playsInline className="bg-black w-full aspect-video rounded"/><video ref={remote} autoPlay playsInline className="bg-black w-full aspect-video rounded"/></div>
     {state.phase==='live'&&<div className="flex gap-3"><button aria-pressed={!!state.muted} onClick={()=>controller.current?.toggleMute()} className="rounded border p-3">{state.muted?'Unmute':'Mute'}</button><button aria-pressed={!!state.cameraOff} onClick={()=>controller.current?.toggleCamera()} className="rounded border p-3">{state.cameraOff?'Turn camera on':'Turn camera off'}</button></div>}
+    {state.peerUserId&&<section className="space-y-2"><div className="flex gap-3"><button disabled={safetyBusy||reported} onClick={()=>setReportOpen(v=>!v)} className="rounded border border-red-400 p-3">Report person</button><button disabled={safetyBusy||blocked} onClick={()=>void safetyAction('block')} className="rounded border border-red-400 p-3">Block person</button></div>
+    {reportOpen&&!reported&&<div className="space-y-2"><p>Choose a report reason. Submitting also ends the call.</p>{['Nudity or sexual content','Harassment','Hate or threats','Spam or scam','Underage user','Other'].map(reason=><button key={reason} disabled={safetyBusy} onClick={()=>void safetyAction('report',reason)} className="block rounded border p-2">{reason}</button>)}</div>}</section>}
+    {safetyNotice&&<p role="status">{safetyNotice}</p>}
     {state.vibe&&<VibeRounds room={state.vibe} roomError={state.vibeError} onAnswer={choice=>controller.current?.answerVibe(choice)} onNext={()=>controller.current?.nextVibe()} onContribute={choice=>controller.current?.contributeVibe(choice)} onApprove={()=>controller.current?.approveVibe()}/>}
     {state.vibe?.completed&&<p>Both participants approved the shared creation.</p>}
     {state.vibe?.completed&&!state.connectionId&&<button onClick={()=>controller.current?.tapVibe()} className="rounded bg-violet-700 p-3">{state.vibeRecorded?'Vibe recorded · waiting for mutual interest':'Vibe privately'}</button>}
