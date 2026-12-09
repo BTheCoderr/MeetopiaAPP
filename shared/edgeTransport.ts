@@ -101,7 +101,7 @@ export function createEdgeClient(options: {
         exp = pendingExpiry; pendingExpiry = 0; clearTimeout(ack); schedule()
       }
       if (['offer', 'answer', 'ice'].includes(m.type) && !watchdog.canUseMedia()) return
-      if (['vibe-room-state','vibe-recorded','mutual-vibe'].includes(m.type) && !watchdog.canUseMedia()) return
+      if (['vibe-room-state','vibe-recorded','mutual-vibe','room-chat'].includes(m.type) && !watchdog.canUseMedia()) return
       media.onEvent(m)
     }
     return {
@@ -110,6 +110,7 @@ export function createEdgeClient(options: {
         watchdog.canUseMedia() && send({ type, payload }),
       sendVibe: (type: 'vibe-room-next' | 'vibe-room-answer' | 'vibe-room-contribute' | 'vibe-room-approve', fields: { choice?: string; revision?: number; share?: boolean } = {}) =>
         watchdog.canUseMedia() && send({ ...fields, type, sessionId: roomId }),
+      sendRoomChat: (content: string) => content.trim().length>0 && content.length<=1000 && watchdog.canUseMedia() && send({type:'room-chat',content}),
       tapVibe: () => watchdog.canUseMedia() && send({ type: 'vibe-tap', sessionId: roomId }),
       canUseMedia: watchdog.canUseMedia, onForeground: watchdog.onForeground,
       leave: () => { send({ type: 'leave' }); stop(); void rpc('leave').catch(() => {}) },

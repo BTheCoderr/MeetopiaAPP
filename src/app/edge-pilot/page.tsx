@@ -24,6 +24,7 @@ export default function EdgePilotPage() {
     }catch{setSafetyNotice('The request failed. Your call has ended; please retry.')}
     finally{safetyLock.current=false;setSafetyBusy(false)}
   }
+  const [roomDraft,setRoomDraft]=useState('')
   const [connectionId,setConnectionId] = useState('')
   const [enabled,setEnabled] = useState(false)
   const controller = useRef<ReturnType<typeof createEdgePilot> | null>(null)
@@ -72,6 +73,7 @@ export default function EdgePilotPage() {
     {state.phase==='introduced'&&<button className="rounded bg-violet-700 p-3" onClick={()=>controller.current?.confirm()}>Start video when both agree</button>}
     <div className="grid grid-cols-2 gap-3"><video ref={local} muted autoPlay playsInline className="bg-black w-full aspect-video rounded"/><video ref={remote} autoPlay playsInline className="bg-black w-full aspect-video rounded"/></div>
     {state.phase==='live'&&<div className="flex gap-3"><button aria-pressed={!!state.muted} onClick={()=>controller.current?.toggleMute()} className="rounded border p-3">{state.muted?'Unmute':'Mute'}</button><button aria-pressed={!!state.cameraOff} onClick={()=>controller.current?.toggleCamera()} className="rounded border p-3">{state.cameraOff?'Turn camera on':'Turn camera off'}</button></div>}
+    {state.phase==='live'&&!state.directCall&&<section className="space-y-2 rounded-xl border border-line p-4"><h2 className="font-semibold">Room chat</h2><p className="text-sm text-white/60">Messages disappear when the call ends.</p><div className="max-h-40 overflow-y-auto" role="log" aria-live="polite">{state.roomMessages?.map(m=><p key={m.id} className="break-words py-1"><strong>{m.mine?'You':'Your partner'}: </strong>{m.content}</p>)}</div><form className="flex gap-2" onSubmit={e=>{e.preventDefault();if(controller.current?.sendRoomChat(roomDraft))setRoomDraft('')}}><input aria-label="Room message" maxLength={1000} value={roomDraft} onChange={e=>setRoomDraft(e.target.value)} className="min-w-0 flex-1 rounded border bg-slate-900 p-2"/><button disabled={!roomDraft.trim()} className="rounded bg-brand px-3" type="submit">Send</button></form></section>}
     {state.peerUserId&&<section className="space-y-2"><div className="flex gap-3"><button disabled={safetyBusy||reported} onClick={()=>setReportOpen(v=>!v)} className="rounded border border-red-400 p-3">Report person</button><button disabled={safetyBusy||blocked} onClick={()=>void safetyAction('block')} className="rounded border border-red-400 p-3">Block person</button></div>
     {reportOpen&&!reported&&<div className="space-y-2"><p>Choose a report reason. Submitting also ends the call.</p>{['Nudity or sexual content','Harassment','Hate or threats','Spam or scam','Underage user','Other'].map(reason=><button key={reason} disabled={safetyBusy} onClick={()=>void safetyAction('report',reason)} className="block rounded border p-2">{reason}</button>)}</div>}</section>}
     {safetyNotice&&<p role="status">{safetyNotice}</p>}

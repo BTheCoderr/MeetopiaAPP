@@ -4,7 +4,8 @@ import type { VibeRoomState } from './edgeVibeTypes'
 
 type Client = ReturnType<typeof createEdgeClient>
 type Room = Awaited<ReturnType<Client['openRoom']>>
-export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; peerUserId?: string; muted?: boolean; cameraOff?: boolean; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
+export type RoomChatMessage = {id:string;content:string;mine:boolean;createdAt:number}
+export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; roomMessages?: RoomChatMessage[]; directCall?: boolean; peerUserId?: string; muted?: boolean; cameraOff?: boolean; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
 export type PilotMedia = {
   setMuted?: (muted: boolean) => void; setCameraOff?: (off: boolean) => void
   peer: PeerLike; streams: () => (MediaStreamLike | null)[]
@@ -49,7 +50,7 @@ export function createEdgePilot(options: {
     if (stopped) return
     if (m.type === 'introduction') {
       if(typeof m.peerUserId!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(m.peerUserId))return end('Unable to verify the other participant.')
-      publish({ phase: 'introduced', peerUserId:m.peerUserId, message: 'Both accounts are ready. Confirm before starting camera and microphone.' })
+      publish({ phase: 'introduced', directCall:directMode, peerUserId:m.peerUserId, message: 'Both accounts are ready. Confirm before starting camera and microphone.' })
     }
     if (m.type === 'consented') {
       if (preparing || typeof m.offerer !== 'boolean') return
@@ -82,6 +83,10 @@ export function createEdgePilot(options: {
       } else if (remoteReady) await media.ice(m.payload)
       else { if (pendingIce.length >= 100) throw new Error('too many candidates'); pendingIce.push(m.payload) }
     })
+    if (m.type==='room-chat' && !directMode && room?.canUseMedia() && typeof m.id==='string' && /^[0-9a-f-]{36}$/.test(m.id) && typeof m.content==='string' && m.content.length<=1000 && typeof m.mine==='boolean' && typeof m.createdAt==='number') {
+      const messages=state.roomMessages??[]
+      if(!messages.some(x=>x.id===m.id))publish({...state,roomMessages:[...messages,{id:m.id,content:m.content,mine:m.mine,createdAt:m.createdAt}].slice(-100)})
+    }
     if (m.type === 'vibe-room-state' && room?.canUseMedia()) {
       const v = m.payload as VibeRoomState | undefined
       if (v && v.sessionId === currentRoom && Number.isInteger(v.index) && v.index >= 0 && v.index <= 3 && v.total === 4 && typeof v.completed === 'boolean') publish({ ...state, vibe: v, vibeError: undefined })
@@ -206,6 +211,7 @@ export function createEdgePilot(options: {
     contributeVibe: (choice: string) => { if (state.vibe?.index === 3) room?.sendVibe('vibe-room-contribute', { choice }) },
     approveVibe: () => { if (state.vibe?.bridge?.proposal && !state.vibe.completed) room?.sendVibe('vibe-room-approve', { revision: state.vibe.bridge.revision, share: true }) },
     tapVibe: () => { if (state.vibe?.completed && !state.connectionId) room?.tapVibe() },
+    sendRoomChat: (content:string) => !directMode && state.phase==='live' && !!room?.sendRoomChat(content),
     safetyTarget: () => state.peerUserId ?? null,
     leave: () => end(), dispose: () => end('Session closed.'),
     onForeground: () => { room?.onForeground(); if(watchingCalls&&state.phase==='idle'&&!stopped)poll(generation) },
