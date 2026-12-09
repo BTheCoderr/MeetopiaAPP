@@ -4,8 +4,9 @@ import type { VibeRoomState } from './edgeVibeTypes'
 
 type Client = ReturnType<typeof createEdgeClient>
 type Room = Awaited<ReturnType<Client['openRoom']>>
-export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
+export type PilotState = { phase: 'idle'|'calling'|'incoming'|'searching'|'offered'|'joining'|'introduced'|'accepted'|'connecting'|'live'|'ended'; message: string; muted?: boolean; cameraOff?: boolean; call?: { id: string; connectionId: string; expiresAt: number }; vibe?: VibeRoomState; vibeError?: string; vibeRecorded?: boolean; connectionId?: string; invitation?: { id: string; sharedInterests: string[]; accepted: boolean } }
 export type PilotMedia = {
+  setMuted?: (muted: boolean) => void; setCameraOff?: (off: boolean) => void
   peer: PeerLike; streams: () => (MediaStreamLike | null)[]
   offer: () => Promise<unknown>; answer: (offer: unknown) => Promise<unknown>
   receiveAnswer: (answer: unknown) => Promise<void>; ice: (candidate: unknown) => Promise<void>
@@ -175,6 +176,24 @@ export function createEdgePilot(options: {
       if (accept) publish({ ...state, invitation: { ...invitation, accepted: true } })
       try { await apply(await options.client.answer(invitation.id, accept), g); poll(g) }
       catch { if (active(g)) end('Introduction unavailable.') } finally { busy = false }
+    },
+    toggleMute() {
+      if(!media?.setMuted||!room?.canUseMedia()||state.phase!=='live')return
+      const muted=!state.muted;media.setMuted(muted);publish({...state,muted})
+    },
+    toggleCamera() {
+      if(!media?.setCameraOff||!room?.canUseMedia()||state.phase!=='live')return
+      const cameraOff=!state.cameraOff;media.setCameraOff(cameraOff);publish({...state,cameraOff})
+    },
+    async acceptIncoming(callId:string) {
+      if(stopped||busy||state.phase!=='idle'||!/^[0-9a-f-]{36}$/.test(callId))return
+      clearTimeout(polling);directMode=true;const g=++generation;busy=true
+      try{
+        const r=await options.client.directStatus()
+        if(r.code!=='incoming'||r.callId!==callId)throw Error('call expired')
+        await apply(r,g)
+        await apply(await options.client.directAnswer(callId,true),g)
+      }catch{if(active(g))end('Incoming call is no longer available.',false)}finally{busy=false;poll(g)}
     },
     confirm() {
       if (state.phase === 'introduced' && room?.accept()) publish({ phase: 'accepted', message: 'Waiting for the other participant…' })

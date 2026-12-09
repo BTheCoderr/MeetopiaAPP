@@ -8,7 +8,7 @@ export function watchEdgePresence(opts:{
  connectionIds: string[]; isForeground:()=>boolean;
  onPresence:(online:Record<string,boolean>)=>void
 }){
- const ids=[...new Set(opts.connectionIds)].filter(id=>/^[a-zA-Z0-9_-]{1,80}$/.test(id)).slice(0,20)
+ const ids=Array.from(new Set(opts.connectionIds)).filter(id=>/^[a-zA-Z0-9_-]{1,80}$/.test(id)).slice(0,20)
  let disposed=false,timer:ReturnType<typeof setTimeout>|undefined
  const clear=()=>Object.fromEntries(ids.map(id=>[id,false]))
  async function tick(){
