@@ -28,7 +28,7 @@ export default function EdgePilotPage() {
           pc.ontrack=e=>{other=e.streams[0]??null;if(remote.current)remote.current.srcObject=other}
           pc.onicecandidate=e=>{if(e.candidate)callbacks.ice(e.candidate.toJSON())}
           pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')callbacks.connected();if(['failed','closed'].includes(pc.connectionState))callbacks.failed()}
-          return {peer:pc,streams:()=>[stream,other],
+          return {peer:pc,streams:()=>[stream,other],setMuted:muted=>stream.getAudioTracks().forEach(t=>{t.enabled=!muted}),setCameraOff:off=>stream.getVideoTracks().forEach(t=>{t.enabled=!off}),
             offer:async()=>{const offer=await pc.createOffer();await pc.setLocalDescription(offer);return {type:offer.type,sdp:offer.sdp}},
             answer:async value=>{await pc.setRemoteDescription(value as RTCSessionDescriptionInit);const a=await pc.createAnswer();await pc.setLocalDescription(a);return {type:a.type,sdp:a.sdp}},
             receiveAnswer:async value=>{await pc.setRemoteDescription(value as RTCSessionDescriptionInit)},
@@ -37,8 +37,8 @@ export default function EdgePilotPage() {
         }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
       }})
       controller.current=pilot;pilot.watchCalls();setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
-      const params=new URLSearchParams(window.location.search), requested=params.get('connectionId'), theme=params.get('themeId')
-      if(requested&&/^[a-zA-Z0-9_-]{1,80}$/.test(requested)){setConnectionId(requested);void pilot.callConnection(requested)}else if(theme&&themes.some(([id])=>id===theme)){void pilot.start(theme)}
+      const params=new URLSearchParams(window.location.search), requested=params.get('connectionId'), theme=params.get('themeId'), incoming=params.get('incomingCallId')
+      if(incoming){void pilot.acceptIncoming(incoming)}else if(requested&&/^[a-zA-Z0-9_-]{1,80}$/.test(requested)){setConnectionId(requested);void pilot.callConnection(requested)}else if(theme&&themes.some(([id])=>id===theme)){void pilot.start(theme)}
     }catch{setState({phase:'ended',message:'Edge pilot is disabled.'})}
     const visibility=()=>{if(document.hidden)controller.current?.onBackground();else controller.current?.onForeground()}
     document.addEventListener('visibilitychange',visibility)
@@ -55,6 +55,7 @@ export default function EdgePilotPage() {
     {state.phase==='offered'&&state.invitation&&<div className="space-y-3"><p>Shared interests: {state.invitation.sharedInterests.join(', ')}</p><button disabled={state.invitation.accepted} onClick={()=>void controller.current?.answer(true)} className="rounded bg-violet-700 p-3">{state.invitation.accepted?'Accepted':'Accept introduction'}</button><button onClick={()=>void controller.current?.answer(false)} className="ml-3 p-3">Decline</button></div>}
     {state.phase==='introduced'&&<button className="rounded bg-violet-700 p-3" onClick={()=>controller.current?.confirm()}>Start video when both agree</button>}
     <div className="grid grid-cols-2 gap-3"><video ref={local} muted autoPlay playsInline className="bg-black w-full aspect-video rounded"/><video ref={remote} autoPlay playsInline className="bg-black w-full aspect-video rounded"/></div>
+    {state.phase==='live'&&<div className="flex gap-3"><button aria-pressed={!!state.muted} onClick={()=>controller.current?.toggleMute()} className="rounded border p-3">{state.muted?'Unmute':'Mute'}</button><button aria-pressed={!!state.cameraOff} onClick={()=>controller.current?.toggleCamera()} className="rounded border p-3">{state.cameraOff?'Turn camera on':'Turn camera off'}</button></div>}
     {state.vibe&&<VibeRounds room={state.vibe} roomError={state.vibeError} onAnswer={choice=>controller.current?.answerVibe(choice)} onNext={()=>controller.current?.nextVibe()} onContribute={choice=>controller.current?.contributeVibe(choice)} onApprove={()=>controller.current?.approveVibe()}/>}
     {state.vibe?.completed&&<p>Both participants approved the shared creation.</p>}
     {state.vibe?.completed&&!state.connectionId&&<button onClick={()=>controller.current?.tapVibe()} className="rounded bg-violet-700 p-3">{state.vibeRecorded?'Vibe recorded · waiting for mutual interest':'Vibe privately'}</button>}

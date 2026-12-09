@@ -23,8 +23,9 @@ function PilotButton({label,onPress,disabled=false}:{label:string;onPress:()=>vo
 }
 const themes = [['music-memories','Music & memories'],['weekend-adventures','Weekend adventures'],['curious-minds','Curious minds']]
 export default function EdgePilotScreen() {
- const params=useLocalSearchParams<{connectionId?:string;themeId?:string}>()
+ const params=useLocalSearchParams<{connectionId?:string;themeId?:string;incomingCallId?:string}>()
  const requested=typeof params.connectionId==='string'?params.connectionId:''
+ const incoming=typeof params.incomingCallId==='string'?params.incomingCallId:''
  const theme=typeof params.themeId==='string'?params.themeId:''
  const router=useRouter(), controller=useRef<ReturnType<typeof createEdgePilot>|null>(null)
  const [state,setState]=useState<PilotState>({phase:'idle',message:'Checking staging access…'})
@@ -64,7 +65,7 @@ export default function EdgePilotScreen() {
        events.removeEventListener('icecandidate',onIce)
        events.removeEventListener('connectionstatechange',onState)
       }finally{pc.close()}
-     }},streams:()=>[stream,other],
+     }},streams:()=>[stream,other],setMuted:muted=>stream.getAudioTracks().forEach(t=>{t.enabled=!muted}),setCameraOff:off=>stream.getVideoTracks().forEach(t=>{t.enabled=!off}),
       offer:async()=>{const o=await pc.createOffer({});await pc.setLocalDescription(o);return {type:o.type,sdp:o.sdp}},
       answer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]));const a=await pc.createAnswer();await pc.setLocalDescription(a);return {type:a.type,sdp:a.sdp}},
       receiveAnswer:async value=>{await pc.setRemoteDescription(new RTCSessionDescription(value as ConstructorParameters<typeof RTCSessionDescription>[0]))},
@@ -73,13 +74,13 @@ export default function EdgePilotScreen() {
     }catch(e){pc.close();stream.getTracks().forEach(t=>t.stop());throw e}
    }})
    controller.current=pilot;pilot.watchCalls();setEnabled(true);setState({phase:'idle',message:'Select a test theme.'})
-   if(/^[a-zA-Z0-9_-]{1,80}$/.test(requested)){setConnectionId(requested);void pilot.callConnection(requested)}else if(themes.some(([id])=>id===theme)){void pilot.start(theme)}
+   if(incoming){void pilot.acceptIncoming(incoming)}else if(/^[a-zA-Z0-9_-]{1,80}$/.test(requested)){setConnectionId(requested);void pilot.callConnection(requested)}else if(themes.some(([id])=>id===theme)){void pilot.start(theme)}
   }catch{if(alive)setState({phase:'ended',message:'Edge pilot is disabled.'})}
   }
   void initialize()
   const sub=AppState.addEventListener('change',s=>{if(s==='active')controller.current?.onForeground();else controller.current?.onBackground()})
   return()=>{alive=false;sub.remove();controller.current?.dispose();controller.current=null}
- },[requested,theme])
+ },[requested,theme,incoming])
  return <SafeAreaView style={styles.root}><ScrollView contentContainerStyle={styles.content}>
   <Text style={styles.note}>MEETOPIA · STAGING ONLY</Text><Text style={styles.title}>Edge video pilot</Text>
   <Text style={styles.note}>Controlled test accounts only. No chat. Existing test Connections can call each other. Vibe activities are under test. Relay-only connectivity test; approved TURN configuration required.</Text>
@@ -92,6 +93,7 @@ export default function EdgePilotScreen() {
   {state.phase==='introduced'&&<PilotButton label="Start video when both agree" onPress={()=>controller.current?.confirm()}/>}
   {local&&<RTCView streamURL={local.toURL()} style={styles.video} objectFit="cover" mirror/>}
   {remote&&<RTCView streamURL={remote.toURL()} style={styles.video} objectFit="cover"/>}
+  {state.phase==='live'&&<><PilotButton label={state.muted?'Unmute':'Mute'} onPress={()=>controller.current?.toggleMute()}/><PilotButton label={state.cameraOff?'Turn camera on':'Turn camera off'} onPress={()=>controller.current?.toggleCamera()}/></>}
   {state.vibe?.completed&&<Text style={styles.text}>Both approved the shared creation.</Text>}
   {state.vibe?.completed&&!state.connectionId&&<PilotButton label={state.vibeRecorded?'Vibe recorded · waiting for mutual interest':'Vibe privately'} onPress={()=>controller.current?.tapVibe()}/>}
   {state.vibeError&&<Text style={styles.note}>{state.vibeError}</Text>}

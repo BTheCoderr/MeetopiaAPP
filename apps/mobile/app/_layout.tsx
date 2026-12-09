@@ -55,7 +55,7 @@ export default function RootLayout() {
             latestInvite.current=callId
             Alert.alert('Incoming Connection call','Your Connection wants to video chat.',[
               {text:'Decline',style:'cancel',onPress:()=>{if(active&&Date.now()<expiresAt)void client.directAnswer(callId,false).catch(()=>{})}},
-              {text:'Answer',onPress:()=>{if(active&&Date.now()<expiresAt)router.push('/edge-pilot')}},
+              {text:'Answer',onPress:()=>{if(active&&Date.now()<expiresAt)router.push({pathname:'/edge-pilot',params:{incomingCallId:callId}})}},
             ],{cancelable:false})
           }catch{}finally{busy=false}
         }

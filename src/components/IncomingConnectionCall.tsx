@@ -221,7 +221,7 @@ export default function IncomingConnectionCall() {
     if (!incomingCall) return
     const { inviteId, connectionId } = incomingCall
     setIncomingCall(null)
-    if(process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){router.push('/edge-pilot');return}
+    if(process.env.NEXT_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){router.push('/edge-pilot?incomingCallId='+encodeURIComponent(inviteId));return}
     router.push(
       `/chat/video?connection=${encodeURIComponent(connectionId)}&incomingCall=${encodeURIComponent(inviteId)}`
     )
