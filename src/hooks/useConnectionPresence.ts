@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { createWebEdgePilot, useWebEdgeRoute } from '@/lib/edgeClient'
+import { watchEdgePresence } from '../../shared/edgePresence'
 import { getSocketUrl } from '@/lib/socketUrl'
 import { io } from 'socket.io-client'
 
@@ -10,6 +12,7 @@ type ConnectionProof = {
 }
 
 export function useConnectionPresence(connections: ConnectionProof[]) {
+  const edgeRoute = useWebEdgeRoute()
   const [onlineByConnection, setOnlineByConnection] = useState<Record<string, boolean>>({})
 
   const proofKey = useMemo(
@@ -18,7 +21,16 @@ export function useConnectionPresence(connections: ConnectionProof[]) {
   )
 
   useEffect(() => {
-    if (connections.length === 0) return
+    if (connections.length === 0) { setOnlineByConnection({}); return }
+    if(edgeRoute==='checking'||edgeRoute==='unavailable')return
+    if(edgeRoute==='edge'){
+      try{
+        const watcher=watchEdgePresence({client:createWebEdgePilot(),connectionIds:connections.map(c=>c.id),isForeground:()=>!document.hidden,onPresence:setOnlineByConnection})
+        const visibility=()=>{if(document.hidden)setOnlineByConnection({})}
+        document.addEventListener('visibilitychange',visibility)
+        return()=>{document.removeEventListener('visibilitychange',visibility);watcher.dispose()}
+      }catch{setOnlineByConnection({});return}
+    }
 
     let disposed = false
     let liveSocket: ReturnType<typeof io> | null = null
@@ -91,7 +103,7 @@ export function useConnectionPresence(connections: ConnectionProof[]) {
       liveSocket?.removeAllListeners()
       liveSocket?.disconnect()
     }
-  }, [proofKey])
+  }, [proofKey, edgeRoute])
 
   return onlineByConnection
 }

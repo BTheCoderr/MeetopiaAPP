@@ -384,7 +384,7 @@ export default function ConnectionDetailPage() {
 
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Link
-                  href={`/chat/video?connection=${connection.id}`}
+                  href={`/chat/video?connection=${encodeURIComponent(connection.id)}`}
                   className="btn"
                 >
                   Video call again

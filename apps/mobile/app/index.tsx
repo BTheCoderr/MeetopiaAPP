@@ -49,7 +49,7 @@ export default function HomeScreen() {
     {error ? <>
       <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
       <Pressable onPress={() => setAttempt(n => n + 1)} style={styles.retry}><Text style={styles.retryText}>Retry</Text></Pressable>
-    </> : <View style={styles.loadingBrand}><Brandmark size={96} /><ActivityIndicator color={colors.brandPurple} /></View>}
+    </> : <View style={styles.loadingBrand}><Brandmark size={96} /><ActivityIndicator color={colors.brandBlueLight} accessibilityLabel="Loading Meetopia" /></View>}
   </Screen>
 
   return <Screen scroll footer={<EditorialNav selected="home" />}>

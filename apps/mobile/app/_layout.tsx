@@ -1,17 +1,23 @@
 import { useEffect, useRef } from 'react'
 import { Alert, AppState } from 'react-native'
+import * as SplashScreen from 'expo-splash-screen'
 import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { accountStatus } from '@/lib/auth'
 import { colors } from '@/theme/theme'
 import { currentProduct } from '@/lib/currentProduct'
+import { createMobileEdgePilot, useMobileEdgeRoute } from '@/lib/edgeClient'
 import { getAuthenticatedSocket } from '@/lib/socket'
 
+// Native splash remains until the root navigator is mounted.
+void SplashScreen.preventAutoHideAsync().catch(()=>{})
 export default function RootLayout() {
+  const edgeRoute = useMobileEdgeRoute()
   const router = useRouter()
   const path = usePathname()
   const latestInvite = useRef<string | null>(null)
+  useEffect(()=>{void SplashScreen.hideAsync().catch(()=>{})},[])
 
   useEffect(() => {
     if (path.startsWith('/auth/') || path === '/onboarding/age-gate') return
@@ -38,6 +44,31 @@ export default function RootLayout() {
     if (path.startsWith('/auth/') || path === '/onboarding/age-gate') return
     let active = true
     let unsubscribe: (() => void) | null = null
+    if(edgeRoute==='checking'||edgeRoute==='unavailable')return
+    if(edgeRoute==='edge'){
+      if(path==='/edge-pilot'||path==='/chat/video')return
+      let timer:ReturnType<typeof setInterval>|undefined,busy=false
+      void accountStatus().then(({adultConfirmed})=>{
+        if(!active||!adultConfirmed)return
+        const client=createMobileEdgePilot()
+        const poll=async()=>{
+          if(!active||busy||AppState.currentState!=='active')return
+          busy=true
+          try{
+            const r=await client.directStatus()
+            if(!active||AppState.currentState!=='active'||r.code!=='incoming'||typeof r.callId!=='string'||typeof r.connectionId!=='string'||typeof r.expiresAt!=='number'||r.expiresAt<=Date.now()||latestInvite.current===r.callId)return
+            const callId=r.callId,expiresAt=r.expiresAt
+            latestInvite.current=callId
+            Alert.alert('Incoming Connection call','Your Connection wants to video chat.',[
+              {text:'Decline',style:'cancel',onPress:()=>{if(active&&Date.now()<expiresAt)void client.directAnswer(callId,false).catch(()=>{})}},
+              {text:'Answer',onPress:()=>{if(active&&Date.now()<expiresAt)router.push({pathname:'/chat/video',params:{incomingCallId:callId,connectionId:r.connectionId as string,transport:'edge'}})}},
+            ],{cancelable:false})
+          }catch{}finally{busy=false}
+        }
+        void poll();timer=setInterval(()=>void poll(),2500)
+      }).catch(()=>{})
+      return()=>{active=false;if(timer)clearInterval(timer)}
+    }
     void accountStatus().then(({ adultConfirmed }) => {
       if (!active || !adultConfirmed) return null
       return getAuthenticatedSocket()
@@ -64,7 +95,7 @@ export default function RootLayout() {
       // HTTP screens still work if the signaling service is offline.
     })
     return () => { active = false; unsubscribe?.() }
-  }, [path, router])
+  }, [path, router, edgeRoute])
 
   return <SafeAreaProvider>
     <StatusBar style="light" />

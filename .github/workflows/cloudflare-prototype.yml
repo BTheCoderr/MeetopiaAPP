@@ -1,0 +1,57 @@
+name: Cloudflare prototype policy tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [prototype/cloudflare-signaling, migration/cloudflare-production-candidate]
+    paths: ['**']
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check cloudflare-prototype/worker.mjs && node --test cloudflare-prototype/policy.test.mjs cloudflare-prototype/matchmaking.test.mjs cloudflare-prototype/account-auth.test.mjs cloudflare-prototype/edge-account.test.mjs cloudflare-prototype/pilot-config.test.mjs cloudflare-prototype/vibe-state.test.mjs
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix cloudflare-prototype --no-audit --no-fund
+      - run: node --test cloudflare-prototype/runtime.test.mjs cloudflare-prototype/match-queue.test.mjs cloudflare-prototype/matched-room.test.mjs cloudflare-prototype/guarded-room.test.mjs cloudflare-prototype/account-match.test.mjs cloudflare-prototype/account-room.test.mjs
+  web-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meetopia
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/meetopia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund
+      - run: npx tsc --noEmit
+      - run: node --test scripts/edge-auth.test.cjs scripts/edge-media-lease.test.cjs scripts/edge-transport.test.cjs scripts/turn-credentials.test.cjs scripts/edge-mutual-vibe.test.cjs scripts/edge-connection.test.cjs scripts/edge-direct-client.test.cjs scripts/edge-thread.test.cjs scripts/edge-thread-client.test.cjs scripts/edge-presence.test.cjs scripts/edge-safety.test.cjs scripts/edge-rollout.test.cjs
+  mobile-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund
+      - run: npm run typecheck
+      - run: npx expo config --type public --json > /tmp/meetopia-expo-config.json
+      - run: node ../../scripts/verify-native-brand.cjs /tmp/meetopia-expo-config.json

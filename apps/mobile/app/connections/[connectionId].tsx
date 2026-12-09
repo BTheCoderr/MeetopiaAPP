@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { AppState, ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { createMobileEdgePilot, useMobileEdgeRoute } from '../../src/lib/edgeClient'
+import { watchEdgeThread } from '../../../../shared/edgeThread'
 import type { Socket } from 'socket.io-client'
 import ReportModal, { type ReportCategory } from '../../src/components/safety/ReportModal'
 import EncoreCard from '../../src/components/connections/EncoreCard'
@@ -11,6 +13,7 @@ import { getAuthenticatedSocket } from '../../src/lib/socket'
 import type { ConnectionMessage, ConnectionSummary } from '../../src/types/currentProduct'
 
 export default function ConnectionScreen() {
+  const edgeRoute = useMobileEdgeRoute()
   const { connectionId } = useLocalSearchParams<{ connectionId: string }>()
   const id = String(connectionId || '')
   const [connection, setConnection] = useState<ConnectionSummary | null>(null)
@@ -19,7 +22,12 @@ export default function ConnectionScreen() {
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [peerOnline,setPeerOnline]=useState(false)
+  const [peerTyping,setPeerTyping]=useState(false)
+  const [edgeConnected,setEdgeConnected]=useState(false)
+  const focused=useRef(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const edgeRef=useRef<ReturnType<typeof watchEdgeThread>|null>(null)
   const socketRef = useRef<Socket | null>(null)
   const proofRef = useRef<string | null>(null)
 
@@ -48,14 +56,24 @@ export default function ConnectionScreen() {
   }, [id])
 
   useFocusEffect(useCallback(() => {
-    void load()
-    return () => {}
+    focused.current=true;void load()
+    return () => {focused.current=false;edgeRef.current?.typing(false)}
   }, [load]))
 
   useEffect(() => {
     if (!id) return
     let active = true
     let cleanup: (() => void) | null = null
+    if(edgeRoute==='checking'||edgeRoute==='unavailable')return
+    if(edgeRoute==='edge'){
+      if(!connection?.person.id)return
+      try{
+        const client=createMobileEdgePilot()
+        const watcher=watchEdgeThread({client,connectionId:id,otherUserId:connection?.person.id??'',isForeground:()=>active&&focused.current&&AppState.currentState==='active',onMessage:message=>{setMessages(previous=>previous.some(m=>m.id===message.id)?previous:[...previous,message]);if(!message.mine&&!message.readAt)void load()},onRead:(ids,at)=>setMessages(previous=>previous.map(message=>ids.includes(message.id)?{...message,readAt:at}:message)),onPresence:setPeerOnline,onTyping:setPeerTyping,onConnected:setEdgeConnected,onUnavailable:()=>{setPeerOnline(false);setPeerTyping(false)}})
+        edgeRef.current=watcher
+        return()=>{active=false;watcher.dispose();edgeRef.current=null}
+      }catch{return}
+    }
     void getAuthenticatedSocket().then(socket => {
       if (!active) return
       socketRef.current = socket
@@ -89,11 +107,19 @@ export default function ConnectionScreen() {
       cleanup?.()
       socketRef.current = null
     }
-  }, [id, load])
+  }, [id, load, connection?.person.id, edgeRoute])
+
+  useEffect(()=>{
+    if(!edgeConnected||!draft.trim()){edgeRef.current?.typing(false);return}
+    edgeRef.current?.typing(true)
+    const timer=setTimeout(()=>edgeRef.current?.typing(false),1800)
+    return()=>clearTimeout(timer)
+  },[draft,edgeConnected])
 
   async function send() {
     const content = draft.trim()
     if (!content || sending || !id || content.length > 2000) return
+    edgeRef.current?.typing(false)
     setSending(true)
     setError(null)
     try {
@@ -149,7 +175,7 @@ export default function ConnectionScreen() {
         </Pressable>
         <View style={styles.identity}>
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.status}>Mutual Connection</Text>
+          <Text style={styles.status}>{peerTyping?'Typing…':peerOnline?'Online':'Mutual Connection'}</Text>
         </View>
         <Pressable onPress={() => router.push({ pathname: '/chat/video', params: { connectionId: id } })} style={styles.call} disabled={!connection}>
           <Text style={styles.callText}>Call again</Text>

@@ -86,7 +86,7 @@ export default function StartPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-night px-5 text-white">
       <div className="w-full max-w-md">
-        <Logo stacked />
+        <Logo stacked tone="night" />
         <h1 className="font-display mt-6 text-5xl tracking-[-0.03em]">Talk first.</h1>
         <p className="mt-4 text-white/70">
           Create a Chemistry Passport, then both agree before a video introduction begins.
