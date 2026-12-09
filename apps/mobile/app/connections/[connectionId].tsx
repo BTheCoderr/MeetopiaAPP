@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { createMobileEdgePilot } from '../../src/lib/edgeClient'
+import { createMobileEdgePilot, useMobileEdgeRoute } from '../../src/lib/edgeClient'
 import { watchEdgeThread } from '../../../../shared/edgeThread'
 import type { Socket } from 'socket.io-client'
 import ReportModal, { type ReportCategory } from '../../src/components/safety/ReportModal'
@@ -13,6 +13,7 @@ import { getAuthenticatedSocket } from '../../src/lib/socket'
 import type { ConnectionMessage, ConnectionSummary } from '../../src/types/currentProduct'
 
 export default function ConnectionScreen() {
+  const edgeRoute = useMobileEdgeRoute()
   const { connectionId } = useLocalSearchParams<{ connectionId: string }>()
   const id = String(connectionId || '')
   const [connection, setConnection] = useState<ConnectionSummary | null>(null)
@@ -63,7 +64,8 @@ export default function ConnectionScreen() {
     if (!id) return
     let active = true
     let cleanup: (() => void) | null = null
-    if(process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+    if(edgeRoute==='checking'||edgeRoute==='unavailable')return
+    if(edgeRoute==='edge'){
       if(!connection?.person.id)return
       try{
         const client=createMobileEdgePilot()
@@ -105,7 +107,7 @@ export default function ConnectionScreen() {
       cleanup?.()
       socketRef.current = null
     }
-  }, [id, load, connection?.person.id])
+  }, [id, load, connection?.person.id, edgeRoute])
 
   useEffect(()=>{
     if(!edgeConnected||!draft.trim()){edgeRef.current?.typing(false);return}
@@ -175,7 +177,7 @@ export default function ConnectionScreen() {
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.status}>{peerTyping?'Typing…':peerOnline?'Online':'Mutual Connection'}</Text>
         </View>
-        <Pressable onPress={() => process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'?router.push({pathname:'/edge-pilot',params:{connectionId:id}}):router.push({ pathname: '/chat/video', params: { connectionId: id } })} style={styles.call} disabled={!connection}>
+        <Pressable onPress={() => router.push({ pathname: '/chat/video', params: { connectionId: id } })} style={styles.call} disabled={!connection}>
           <Text style={styles.callText}>Call again</Text>
         </Pressable>
       </View>

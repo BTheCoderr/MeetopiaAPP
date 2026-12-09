@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AppState, ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
-import { createMobileEdgePilot } from '../../src/lib/edgeClient'
+import { createMobileEdgePilot, useMobileEdgeRoute } from '../../src/lib/edgeClient'
 import { watchEdgePresence } from '../../../../shared/edgePresence'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import EditorialNav from '@/components/ui/EditorialNav'
@@ -22,6 +22,7 @@ function lastSeenLabel(person: Person, online: boolean) {
 }
 
 export default function ConnectionsScreen() {
+  const edgeRoute = useMobileEdgeRoute()
   const [items, setItems] = useState<ConnectionSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -49,7 +50,8 @@ export default function ConnectionsScreen() {
 
   useFocusEffect(useCallback(() => {
     if (!items.length) {setOnline({});return}
-    if(process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+    if(edgeRoute==='checking'||edgeRoute==='unavailable')return
+    if(edgeRoute==='edge'){
       try{
         const watcher=watchEdgePresence({client:createMobileEdgePilot(),connectionIds:items.map(c=>c.id),isForeground:()=>AppState.currentState==='active',onPresence:setOnline})
         const sub=AppState.addEventListener('change',s=>{if(s!=='active')setOnline({})})
@@ -77,7 +79,7 @@ export default function ConnectionsScreen() {
       cleanup = () => { socket.off('connection-presence-result', onPresence) }
     }).catch(() => {})
     return () => { active = false; if (timer) clearInterval(timer); cleanup?.() }
-  }, [items]))
+  }, [items, edgeRoute]))
 
   return (
     <SafeAreaView style={styles.safe}>
