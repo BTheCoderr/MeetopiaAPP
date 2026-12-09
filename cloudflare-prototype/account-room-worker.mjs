@@ -1,4 +1,5 @@
 // Disabled by default; explicit isolated staging configuration is required.
+import { threadRpc } from "./connection-thread.mjs";
 import { allowedRequest, PILOT_ORIGIN, stagingMode } from "./pilot-config.mjs";
 export {AccountMatchQueue} from "./account-match-queue.mjs";
 export {AccountGuardedRoom} from "./guarded-room.mjs";
@@ -20,6 +21,7 @@ export default {async fetch(req,env){
   const q=env.ACCOUNT_QUEUE.getByName("staging-pilot");
   let result;
   switch(b.op){
+   case "thread":result=await threadRpc(token,b,env);break;
    case "direct-invite":result=await q.directInvite(token,b.connectionId);break;
    case "direct-status":result=await q.directStatus(token);break;
    case "direct-answer":result=await q.directAnswer(token,b.callId,b.accept);break;
