@@ -21,6 +21,10 @@ export default function ConnectionScreen() {
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [peerOnline,setPeerOnline]=useState(false)
+  const [peerTyping,setPeerTyping]=useState(false)
+  const [edgeConnected,setEdgeConnected]=useState(false)
+  const focused=useRef(false)
   const [reportOpen, setReportOpen] = useState(false)
   const edgeRef=useRef<ReturnType<typeof watchEdgeThread>|null>(null)
   const socketRef = useRef<Socket | null>(null)
@@ -51,8 +55,8 @@ export default function ConnectionScreen() {
   }, [id])
 
   useFocusEffect(useCallback(() => {
-    void load()
-    return () => {}
+    focused.current=true;void load()
+    return () => {focused.current=false;edgeRef.current?.typing(false)}
   }, [load]))
 
   useEffect(() => {
@@ -60,9 +64,10 @@ export default function ConnectionScreen() {
     let active = true
     let cleanup: (() => void) | null = null
     if(process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'){
+      if(!connection?.person.id)return
       try{
         const client=createMobileEdgePilot()
-        const watcher=watchEdgeThread({client,connectionId:id,otherUserId:connection?.person.id??'',isForeground:()=>active&&AppState.currentState==='active',onMessage:message=>{setMessages(previous=>previous.some(m=>m.id===message.id)?previous:[...previous,message]);if(!message.mine&&!message.readAt)void load()},onRead:(ids,at)=>setMessages(previous=>previous.map(message=>ids.includes(message.id)?{...message,readAt:at}:message)),onPresence:()=>{},onTyping:()=>{},onConnected:()=>{},onUnavailable:()=>{}})
+        const watcher=watchEdgeThread({client,connectionId:id,otherUserId:connection?.person.id??'',isForeground:()=>active&&focused.current&&AppState.currentState==='active',onMessage:message=>{setMessages(previous=>previous.some(m=>m.id===message.id)?previous:[...previous,message]);if(!message.mine&&!message.readAt)void load()},onRead:(ids,at)=>setMessages(previous=>previous.map(message=>ids.includes(message.id)?{...message,readAt:at}:message)),onPresence:setPeerOnline,onTyping:setPeerTyping,onConnected:setEdgeConnected,onUnavailable:()=>{setPeerOnline(false);setPeerTyping(false)}})
         edgeRef.current=watcher
         return()=>{active=false;watcher.dispose();edgeRef.current=null}
       }catch{return}
@@ -102,9 +107,17 @@ export default function ConnectionScreen() {
     }
   }, [id, load, connection?.person.id])
 
+  useEffect(()=>{
+    if(!edgeConnected||!draft.trim()){edgeRef.current?.typing(false);return}
+    edgeRef.current?.typing(true)
+    const timer=setTimeout(()=>edgeRef.current?.typing(false),1800)
+    return()=>clearTimeout(timer)
+  },[draft,edgeConnected])
+
   async function send() {
     const content = draft.trim()
     if (!content || sending || !id || content.length > 2000) return
+    edgeRef.current?.typing(false)
     setSending(true)
     setError(null)
     try {
@@ -160,9 +173,9 @@ export default function ConnectionScreen() {
         </Pressable>
         <View style={styles.identity}>
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.status}>Mutual Connection</Text>
+          <Text style={styles.status}>{peerTyping?'Typing…':peerOnline?'Online':'Mutual Connection'}</Text>
         </View>
-        <Pressable onPress={() => router.push({ pathname: '/chat/video', params: { connectionId: id } })} style={styles.call} disabled={!connection}>
+        <Pressable onPress={() => process.env.EXPO_PUBLIC_MEETOPIA_EDGE_ENABLED==='true'?router.push({pathname:'/edge-pilot',params:{connectionId:id}}):router.push({ pathname: '/chat/video', params: { connectionId: id } })} style={styles.call} disabled={!connection}>
           <Text style={styles.callText}>Call again</Text>
         </Pressable>
       </View>
