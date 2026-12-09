@@ -6,7 +6,7 @@
     "dev:next": "next dev --webpack",
     "dev:server": "cd server && npm run dev",
     "dev": "concurrently \"npm run dev:next\" \"npm run dev:server\"",
-    "build": "next build --webpack",
+    "build": "prisma generate && node scripts/verify-prisma-engine.cjs && next build --webpack",
     "start": "next start",
     "signal": "cd server && npm start",
     "signal:dev": "cd server && npm run dev",
