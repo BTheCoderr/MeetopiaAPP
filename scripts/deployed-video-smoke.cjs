@@ -48,6 +48,7 @@ async function account() {
     const value = msg.text()
     // Print only predefined diagnostic categories, not message content, credentials, IDs, or SDP.
     if (value.includes('introduction readiness')) console.log('Browser introduction readiness:', (value.match(/\b(auth-required|auth-unavailable|update-required|timeout|invalid-reply|disconnected|ready)\b/)||[])[1]||'unknown')
+    if (value.includes('connect_error')) console.log('Browser Socket.IO connection error:', value.includes('AUTH_REQUIRED') ? 'account validation' : 'transport');
     if (value.includes('socket connected')) console.log('Browser Socket.IO connected')
     if (value.includes('transport upgraded')) console.log('Browser transport upgraded')
   })
@@ -65,6 +66,7 @@ async function account() {
   await find.waitFor({state:'visible',timeout:40000})
   await page.waitForFunction(() => window.__smokePeers?.some(p => p.getSenders().some(s=>s.track?.kind==='video') && p.getSenders().some(s=>s.track?.kind==='audio')), null, {timeout:40000})
   await page.waitForFunction(() => { const b=document.querySelector('button[aria-label="Find an introduction"]'); return b && !b.disabled }, null, {timeout:40000})
+  console.log('PASS: authenticated socket and local media ready')
   return a
 }
 async function cleanup(a) {
@@ -95,7 +97,23 @@ async function media(page) {
     return false
   }, null, {timeout:60000})
 }
+async function waitForSignal() {
+  const started = Date.now();
+  while (Date.now() - started < 180000) {
+    try {
+      const r = await fetch('https://meetopia-signaling-v2.onrender.com/health', {signal:AbortSignal.timeout(15000)});
+      const h = await r.json();
+      if (r.ok && h.protocol === 3 && h.accountCheckTimeoutMs === 15000) {
+        console.log('PASS: corrected signaling server is live');
+        return;
+      }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve,5000));
+  }
+  throw new Error('Corrected signaling deployment not live');
+}
 async function run() {
+  await waitForSignal();
   browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
   try {
     const a=await account(), b=await account()
