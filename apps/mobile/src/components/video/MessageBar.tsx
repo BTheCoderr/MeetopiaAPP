@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ComponentRef } from 'react'
 import { View, TextInput, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { layout } from './mobileLayout'
@@ -26,7 +26,7 @@ export default function MessageBar({
 }: Props) {
   const insets = useSafeAreaInsets()
   const recent = messages.slice(-50)
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
 
   return (
     <View style={[layout.messagePill, { bottom: Math.max(insets.bottom, 12) + 78,backgroundColor:colors.bgElevated,borderRadius:20,padding:12,borderWidth:1,borderColor:colors.borderStrong }]} pointerEvents="auto">
