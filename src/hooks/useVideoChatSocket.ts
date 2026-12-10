@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { io, Socket } from 'socket.io-client'
 import type { VibeRoomState } from '@/lib/vibeRoom'
-import { VIBE_ROOM_PROTOCOL, confirmVibeRoomServer } from '@/lib/vibeRoomProtocol'
+import { VIBE_ROOM_PROTOCOL, checkVibeRoomServer, vibeReadinessMessage } from '@/lib/vibeRoomProtocol'
 import type { VibeThemeId } from '@/lib/vibeThemes'
 import { useRouter } from 'next/navigation'
 import { getSocketUrl } from '@/lib/socketUrl'
@@ -574,14 +574,15 @@ export function useVideoChatSocket({
     readyPcRef.current = pc
     const pendingNext = pendingNextRef.current
     if (pendingNext && sock.connected) {
-      void confirmVibeRoomServer(sock).then(supported => {
+      void checkVibeRoomServer(sock).then(readiness => {
         if (pendingNextRef.current !== pendingNext ||
           pendingNext.requestId !== searchGenerationRef.current ||
           readyPcRef.current !== pc) return
         pendingNextRef.current = null
-        if (!supported || !sock.connected) {
+        if (readiness !== 'ready' || !sock.connected) {
           setIsSearching(false)
-          setError('The Vibe Room signaling server must be updated before another introduction.')
+          console.warn(LOG, 'next introduction readiness', readiness)
+          setError(vibeReadinessMessage(readiness))
           return
         }
         sock.emit('find-next-user', { themeId: pendingNext.themeId })
@@ -755,11 +756,12 @@ export function useVideoChatSocket({
     setIsSearching(true)
     setError(null)
     setIntroduction(null)
-    void confirmVibeRoomServer(socket).then(supported => {
+    void checkVibeRoomServer(socket).then(readiness => {
       if (requestId !== searchGenerationRef.current) return
-      if (!supported || !socket.connected || !readyPcRef.current) {
+      if (readiness !== 'ready' || !socket.connected || !readyPcRef.current) {
         setIsSearching(false)
-        setError('Meetopia is finishing an update. Please try again in a few minutes.')
+        console.warn(LOG, 'introduction readiness', readiness, { connected: socket.connected, peerReady: Boolean(readyPcRef.current) })
+        setError(vibeReadinessMessage(readiness))
         return
       }
       socket.emit('find-user', { themeId })

@@ -89,8 +89,11 @@ async function connect(user) {
   const connected = nextEvent(socket, 'connect')
   socket.connect()
   await connected
-  const hello = await socket.timeout(5000).emitWithAck('vibe-room-hello', { version: 3, token })
+  const fresh = await api('/api/auth/socket-token', user.cookie)
+  const hello = await socket.timeout(12000).emitWithAck('vibe-room-hello', { version: 3, token: fresh.token })
   assert.deepEqual(hello, { protocol: 3, status: 'ready' })
+  assert.deepEqual(await socket.timeout(5000).emitWithAck('vibe-room-hello', { version: 3, token: 'invalid' }), { protocol: 3, status: 'reauthenticate' })
+  assert.deepEqual(await socket.timeout(5000).emitWithAck('vibe-room-hello', { version: 2, token: fresh.token }), { protocol: 3, status: 'update-required' })
   return socket
 }
 

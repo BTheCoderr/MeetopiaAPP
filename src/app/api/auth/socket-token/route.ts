@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
         blocked: user.blocksMade.map(block => block.blockedId),
         passport: parseChemistryPassport({ intent: user.chemistryIntent, style: user.chemistryStyle, interests: user.chemistryInterests }),
       }),
-    })
+    }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
     console.error('Socket token error:', error)
     return NextResponse.json(
