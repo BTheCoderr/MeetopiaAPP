@@ -16,9 +16,28 @@ appId: com.meetopia.app
 - pressKey: Enter
 - extendedWaitUntil:
     visible: "Hey, Maya."
-    timeout: 180000
+    timeout: 120000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Hey, Maya."
+    commands:
+      - stopApp
+      - launchApp
+      - runFlow:
+          when:
+            visible: "Welcome back"
+          commands:
+            - tapOn: "Email or username"
+            - inputText: ${DEMO_USER}
+            - tapOn: "Password"
+            - inputText: ${DEMO_PASSWORD}
+            - pressKey: Enter
+      - extendedWaitUntil:
+          visible: "Hey, Maya."
+          timeout: 180000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/01-home
+- takeScreenshot: 01-home
 
 # Chemistry Passport
 - tapOn: "Edit your Passport ↗"
@@ -26,7 +45,7 @@ appId: com.meetopia.app
     visible: "Your Chemistry Passport"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/02-passport
+- takeScreenshot: 02-passport
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -39,7 +58,7 @@ appId: com.meetopia.app
     visible: "Choose a theme.*"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/03-sessions
+- takeScreenshot: 03-sessions
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -54,13 +73,13 @@ appId: com.meetopia.app
     visible: "Sam"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/11-connections
+- takeScreenshot: 11-connections
 - tapOn: "Sam"
 - extendedWaitUntil:
     visible: ".*pick a song.*"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/12-connection-detail
+- takeScreenshot: 12-connection-detail
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -73,7 +92,7 @@ appId: com.meetopia.app
     visible: "Meet in the Vibe Room"
     timeout: 120000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/04-introduction
+- takeScreenshot: 04-introduction
 - tapOn: "Accept this introduction"
 
 # The Spark
@@ -81,12 +100,12 @@ appId: com.meetopia.app
     visible: ".*THE SPARK.*"
     timeout: 120000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/06-spark
+- takeScreenshot: 06-spark
 - tapOn:
     text: "Close ×"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/05-video
+- takeScreenshot: 05-video
 - tapOn:
     text: ".*THE SPARK.*"
     optional: true
@@ -101,7 +120,7 @@ appId: com.meetopia.app
     visible: "The reveal"
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/07-curveball
+- takeScreenshot: 07-curveball
 - tapOn: "Ready for next round"
 
 # The Real Talk
@@ -109,7 +128,7 @@ appId: com.meetopia.app
     visible: ".*THE REAL TALK.*"
     timeout: 120000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/08-real-talk
+- takeScreenshot: 08-real-talk
 - tapOn: "Create something together"
 
 # The Bridge
@@ -130,7 +149,7 @@ appId: com.meetopia.app
     visible: "You made something together."
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/09-bridge
+- takeScreenshot: 09-bridge
 
 # Mutual Vibe → Connection
 - tapOn:
@@ -141,10 +160,10 @@ appId: com.meetopia.app
     visible: "It's a Vibe"
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/10-its-a-vibe
+- takeScreenshot: 10-its-a-vibe
 - tapOn: "Open Connection"
 - extendedWaitUntil:
     visible: "Jordan"
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/13-new-connection
+- takeScreenshot: 13-new-connection
