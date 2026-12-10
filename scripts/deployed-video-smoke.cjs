@@ -15,8 +15,8 @@ async function request(context, method, path, data, expected) {
   assert.equal(response.status(), expected, method + ' ' + path + ' HTTP ' + response.status())
   return response.json()
 }
-async function account() {
-  const context = await browser.newContext({permissions:['camera','microphone'],viewport:{width:1000,height:800}})
+async function account(mobile = false) {
+  const context = await browser.newContext({permissions:['camera','microphone'],viewport:mobile?{width:390,height:780}:{width:1000,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1})
   const username = 'smoketest-' + randomUUID().slice(0,12)
   const password = 'test-' + randomUUID()
   const a = {context,username,password,created:false}
@@ -52,7 +52,13 @@ async function account() {
     if (value.includes('socket connected')) console.log('Browser Socket.IO connected')
     if (value.includes('transport upgraded')) console.log('Browser transport upgraded')
   })
-  await page.goto(origin+'/chat/video?themeId=music-memories',{waitUntil:'domcontentloaded',timeout:40000})
+  const layoutStart=Date.now()
+  while(true) {
+    await page.goto(origin+'/chat/video?themeId=music-memories',{waitUntil:'domcontentloaded',timeout:40000})
+    if(await page.locator('[data-call-layout="video-first-v1"]').waitFor({timeout:12000}).then(()=>true,()=>false)) break
+    if(Date.now()-layoutStart>150000) throw new Error('Video-first preview not yet deployed')
+    await new Promise(resolve=>setTimeout(resolve,5000))
+  }
   const find = page.getByRole('button',{name:'Find an introduction',exact:true})
   const tutorial = page.getByRole('dialog', { name: 'Start with common ground' })
   await tutorial.waitFor({state:'visible',timeout:30000})
@@ -116,7 +122,7 @@ async function run() {
   await waitForSignal();
   browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
   try {
-    const a=await account(), b=await account()
+    const a=await account(true), b=await account(false)
     // Use the real focused button, including its disabled-state guard. The Netlify
     // preview toolbar can overlap the center of the bottom controls.
     for (const x of [a,b]) {
@@ -135,6 +141,29 @@ async function run() {
     await accept(b).click()
     await Promise.all([media(a.page),media(b.page)])
     console.log('PASS: actual bidirectional synthetic audio/video over Cloudflare TURN relay via deployed application')
+    // Exercise one-drawer-at-a-time at the phone viewport.
+    const p=a.page
+    const activate=async locator=>{await locator.focus();await locator.press('Enter')}
+    await p.getByRole('button',{name:/Music & Memories.*THE SPARK/i}).waitFor({timeout:15000})
+    assert.equal(await p.getByRole('region',{name:'Meetopia Vibe Room'}).count(),0,'Activities must start collapsed')
+    await activate(p.getByRole('button',{name:/Music & Memories.*THE SPARK/i}))
+    const activity=p.getByRole('region',{name:'Meetopia Vibe Room'})
+    await activity.waitFor()
+    const bounds=await activity.boundingBox()
+    assert.ok(bounds && bounds.height <= 780*0.53,'Activity drawer exceeds mobile height budget')
+    await activate(p.getByRole('button',{name:'Chat',exact:true}))
+    await p.getByRole('region',{name:'Chat',exact:true}).waitFor()
+    assert.equal(await activity.count(),0,'Chat and activity drawers overlap')
+    await p.getByPlaceholder('Type a message…').fill('Synthetic layout check')
+    await activate(p.getByRole('button',{name:'Send message'}))
+    await activate(b.page.getByRole('button',{name:'Chat',exact:true}))
+    await b.page.getByText('Synthetic layout check',{exact:true}).waitFor({timeout:15000})
+    await activate(p.getByRole('button',{name:'More options'}))
+    await p.getByRole('region',{name:'More call options'}).waitFor()
+    assert.equal(await p.getByRole('region',{name:'Chat',exact:true}).count(),0,'More and chat overlap')
+    await activate(p.getByRole('button',{name:'Close call options'}))
+    await Promise.all([media(a.page),media(b.page)])
+    console.log('PASS: compact mobile activities, exclusive drawers, chat delivery, and uninterrupted media')
   } catch(e) {
     // Never dump page or network data: these contain real short-lived credentials.
     for (const a of accounts) if(a.page && !a.page.isClosed()) {

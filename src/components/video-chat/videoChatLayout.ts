@@ -10,7 +10,7 @@ export const videoChatLayout = {
     'relative w-full px-2 pointer-events-auto transition-all duration-300',
   controlRow:
     'mx-auto flex w-full max-w-[44rem] flex-wrap items-center justify-center gap-1.5 sm:gap-2.5',
-  controlButton: 'w-10 h-10 sm:w-[46px] sm:h-[46px] md:w-[54px] md:h-[54px]',
+  controlButton: 'w-11 h-11 sm:w-[46px] sm:h-[46px] md:w-[54px] md:h-[54px]',
   controlButtonPrimary: 'w-12 h-12 sm:w-[52px] sm:h-[52px] md:w-[60px] md:h-[60px]',
   statusChips: 'fixed top-16 left-3 sm:left-4 z-20 flex flex-wrap gap-2 max-w-[calc(100vw-8rem)]',
   safetyControls: 'fixed top-[calc(4rem+5.25rem)] sm:top-[calc(4rem+6.25rem)] md:top-[calc(4rem+7.25rem)] lg:top-[calc(4rem+8.25rem)] right-3 sm:right-4 z-20 flex gap-2',

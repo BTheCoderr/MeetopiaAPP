@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { View, TextInput, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { layout } from './mobileLayout'
@@ -25,12 +26,13 @@ export default function MessageBar({
 }: Props) {
   const insets = useSafeAreaInsets()
   const recent = messages.slice(-50)
+  const scrollRef = useRef<ScrollView>(null)
 
   return (
     <View style={[layout.messagePill, { bottom: Math.max(insets.bottom, 12) + 78,backgroundColor:colors.bgElevated,borderRadius:20,padding:12,borderWidth:1,borderColor:colors.borderStrong }]} pointerEvents="auto">
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={styles.bubbleText}>Chat</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close chat" onPress={onClose} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Text style={styles.bubbleText}>×</Text></TouchableOpacity></View>
       {(recent.length > 0 || isPeerTyping) && (
-        <ScrollView style={{maxHeight:180}} contentContainerStyle={styles.bubbles} ref={el=>{if(el)el.scrollToEnd({animated:false})}}>
+        <ScrollView style={{maxHeight:180}} contentContainerStyle={styles.bubbles} ref={scrollRef} onContentSizeChange={()=>scrollRef.current?.scrollToEnd({animated:false})}>
           {recent.map(m => (
             <View
               key={m.id}

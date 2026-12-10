@@ -329,7 +329,7 @@ function LegacyVideoChatPage() {
         onToggleControls={state.toggleControlsVisibility}
       />
 
-      <div className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-3 pointer-events-none">
+      <div data-call-layout="video-first-v1" className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-3 pointer-events-none">
       {chat.room && !chat.room.completed && panel !== 'chat' && panel !== 'more' && <VibeRounds room={chat.room} roomError={chat.roomError} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} docked expanded={panel === 'activity'} onExpandedChange={value => setPanel(value ? 'activity' : null)} />}
       {chat.currentPeer && panel === 'chat' && <ChatPanel
         isChatOpen={true}
@@ -351,7 +351,7 @@ function LegacyVideoChatPage() {
         onToggleChat={() => togglePanel('chat')}
         onToggleMore={() => togglePanel('more')}
         onCloseMore={() => setPanel(null)}
-        unreadCount={panel === 'chat' ? 0 : messages.updatedMessages.filter(m => m.sender === 'peer').length}
+        unreadCount={panel === 'chat' ? 0 : messages.updatedMessages.filter(m => m.sender === 'peer' && !m.read).length}
         onToggleBlur={state.toggleBlurRemoteVideo}
         blurRemoteVideo={state.blurRemoteVideo}
         isSocketConnected={chat.isSocketConnected}
