@@ -1,5 +1,5 @@
-# Walks the real Meetopia iOS app in the simulator and captures App Store
-# screenshots. Values come from `maestro test -e ...`.
+# Walks the real Meetopia iOS app (build 18 source) in the Simulator and
+# captures App Store screenshots. Values come from `maestro test -e ...`.
 appId: com.meetopia.app
 ---
 - launchApp:
@@ -13,26 +13,12 @@ appId: com.meetopia.app
 - inputText: ${DEMO_USER}
 - tapOn: "Password"
 - inputText: ${DEMO_PASSWORD}
-- hideKeyboard
-- tapOn: "Sign in"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Hey, Maya."
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT}/01-home
-
-# Vibe Sessions
-- tapOn: "View all ↗"
-- extendedWaitUntil:
-    visible: "Choose a theme.*"
-    timeout: 20000
-- waitForAnimationToEnd
-- takeScreenshot: ${OUT}/02-sessions
-- stopApp
-- launchApp
-- extendedWaitUntil:
-    visible: "Hey, Maya."
-    timeout: 60000
 
 # Chemistry Passport
 - tapOn: "Edit your Passport ↗"
@@ -40,14 +26,27 @@ appId: com.meetopia.app
     visible: ".*interests selected.*"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/03-passport
+- takeScreenshot: ${OUT}/02-passport
 - stopApp
 - launchApp
 - extendedWaitUntil:
     visible: "Hey, Maya."
     timeout: 60000
 
-# Connections and a saved shared plan
+# Themed Vibe Sessions
+- tapOn: "View all ↗"
+- extendedWaitUntil:
+    visible: "Choose a theme.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/03-sessions
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hey, Maya."
+    timeout: 60000
+
+# Saved Connections (seeded through the real flow)
 - scrollUntilVisible:
     element: "Your Connections"
 - tapOn: "Your Connections"
@@ -55,35 +54,97 @@ appId: com.meetopia.app
     visible: "Sam"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/04-connections
+- takeScreenshot: ${OUT}/11-connections
 - tapOn: "Sam"
 - extendedWaitUntil:
     visible: ".*pick a song.*"
     timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/05-connection
+- takeScreenshot: ${OUT}/12-connection-detail
 - stopApp
 - launchApp
 - extendedWaitUntil:
     visible: "Hey, Maya."
     timeout: 60000
 
-# Consent-first introduction with a live demo partner (Jordan)
+# Introduction with mutual consent (Jordan, a fictional demo member)
 - tapOn: "Music & Memories"
 - extendedWaitUntil:
     visible: "Meet in the Vibe Room"
-    timeout: 90000
+    timeout: 120000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/06-introduction
+- takeScreenshot: ${OUT}/04-introduction
+- tapOn: "Accept this introduction"
+
+# The Spark
+- extendedWaitUntil:
+    visible: ".*THE SPARK.*"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/06-spark
 - tapOn:
-    id: "Accept this introduction"
+    text: "Close ×"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/05-video
+- tapOn:
+    text: ".*THE SPARK.*"
+    optional: true
+- tapOn: "Ready for next round"
+
+# The Curveball
+- extendedWaitUntil:
+    visible: ".*THE CURVEBALL.*"
+    timeout: 60000
+- tapOn: "Find a cozy spot and talk for hours"
+- extendedWaitUntil:
+    visible: "The reveal"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/07-curveball
+- tapOn: "Ready for next round"
+
+# The Real Talk
+- extendedWaitUntil:
+    visible: ".*THE REAL TALK.*"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/08-real-talk
+- tapOn: "Create something together"
+
+# The Bridge
+- extendedWaitUntil:
+    visible: ".*THE BRIDGE.*"
+    timeout: 60000
+- tapOn:
+    text: "Trade favorite songs at a listening spot"
     optional: true
 - tapOn:
-    text: "Meet in the Vibe Room"
+    text: "An outdoor park"
     optional: true
 - extendedWaitUntil:
-    visible: ".*SPARK.*"
-    timeout: 60000
-    optional: true
+    visible: "What you made together"
+    timeout: 30000
+- tapOn: "Approve & share if we both Vibe"
+- extendedWaitUntil:
+    visible: "You made something together."
+    timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/07-vibe-room
+- takeScreenshot: ${OUT}/09-bridge
+
+# Mutual Vibe → Connection
+- tapOn:
+    text: "Close ×"
+    optional: true
+- tapOn: ".*Send a Vibe"
+- extendedWaitUntil:
+    visible: "It's a Vibe"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/10-its-a-vibe
+- tapOn: "Open Connection"
+- extendedWaitUntil:
+    visible: "Jordan"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/13-new-connection
