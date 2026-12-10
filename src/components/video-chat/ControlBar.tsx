@@ -123,7 +123,7 @@ export default function ControlBar({
         {hasPeer && menuItem('Block person', onBlock, true)}
       </section>}
       {hasPeer && canVibe && !hasVibed && <button type="button" onClick={onVibe} className="mb-2 w-full rounded-2xl bg-violet-600 py-3 text-sm font-semibold text-white">♥ Send a Vibe</button>}
-      <div className="flex items-center justify-center gap-3 rounded-[1.5rem] bg-black/65 p-2.5 backdrop-blur-xl border border-white/10">
+      <div className="flex items-center justify-center gap-2 sm:gap-3 rounded-[1.5rem] bg-black/65 p-2 backdrop-blur-xl border border-white/10">
         <IconButton
           onClick={onToggleMute}
           active={isMuted}

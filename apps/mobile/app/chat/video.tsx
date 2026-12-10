@@ -76,6 +76,7 @@ function LiveVideoScreen() {
   const [reportOpen, setReportOpen] = useState(false)
   const [panel, setPanel] = useState<'activity' | 'chat' | 'more' | null>(null)
   const [dismissedError, setDismissedError] = useState<string | null>(null)
+  const [seenMessageCount, setSeenMessageCount] = useState(0)
   const togglePanel = (next: 'activity' | 'chat' | 'more') => setPanel(current => current === next ? null : next)
   const [helpOpen, setHelpOpen] = useState(false)
   const [dismissedConnectionId, setDismissedConnectionId] = useState<string | null>(null)
@@ -96,7 +97,8 @@ function LiveVideoScreen() {
 
   const currentError = mediaError || chat.error || persistentMessages.error || (!activeConnectionId && chemistryMessages.error) || null
   useEffect(() => { setDismissedError(null) }, [currentError])
-  useEffect(() => { setPanel(null) }, [chat.peerId])
+  useEffect(() => { setPanel(null); setSeenMessageCount(0) }, [chat.peerId])
+  useEffect(() => { if (panel === 'chat') setSeenMessageCount(messages.filter(m => m.sender === 'peer').length) }, [panel, messages])
   useEffect(() => { if (chat.room?.completed) setPanel(value => value === 'activity' ? null : value) }, [chat.room?.completed])
 
   const connecting = Boolean(chat.peerId) && !chat.peerConnected
@@ -157,7 +159,7 @@ function LiveVideoScreen() {
     {currentError && currentError !== dismissedError && <View style={styles.errorBanner}><Text accessibilityLiveRegion="polite" style={styles.errorText}>{currentError}</Text><View style={{flexDirection:'row',alignItems:'center',gap:16}}><Pressable accessibilityRole="button" onPress={() => setHelpOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#fff', textDecorationLine: 'underline', fontWeight: '600' }}>Help</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={() => setDismissedError(currentError)} style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center'}}><Text style={{color:'#fff',fontSize:22}}>×</Text></Pressable></View></View>}
     {showVibeSuccess && <View style={styles.vibeOverlay}><View style={styles.vibeCard}><Text style={styles.vibeEmoji}>✨</Text><Text style={styles.vibeTitle}>It&apos;s a Vibe</Text><Text style={styles.vibeSub}>You both chose Vibe. This is now a Connection.</Text><Pressable style={styles.vibePrimary} onPress={() => setDismissedConnectionId(chat.mutualVibe?.connectionId || null)}><Text style={styles.vibePrimaryText}>Keep Talking</Text></Pressable><Pressable style={styles.vibeSecondary} onPress={() => router.replace(`/connections/${chat.mutualVibe!.connectionId}`)}><Text style={styles.vibeSecondaryText}>Open Connection</Text></Pressable></View></View>}
     {chat.peerId && panel === 'chat' && <MessageBar messages={messages} value={draft} onChange={onDraftChange} onSend={sendMessage} disabled={!chat.peerId || persistentMessages.sending} isPeerTyping={isPeerTyping} onClose={() => setPanel(null)} />}
-    <ControlBar panel={panel} onToggleChat={() => togglePanel('chat')} onToggleMore={() => togglePanel('more')} onCloseMore={() => setPanel(null)} unreadCount={panel === 'chat' ? 0 : messages.filter(m => m.sender === 'peer').length} hasPeer={Boolean(chat.peerId)} isSearching={chat.searching} isSocketConnected={chat.connected} canStart={Boolean(stream && peerConnection && peerConnection.connectionState !== 'closed' && peerConnection.signalingState !== 'closed')} onStart={chat.start} onNext={chat.next} onLeave={leave} onToggleMute={toggleMute} onToggleCamera={toggleCamera} onFlipCamera={flipCamera} onVibe={chat.vibe} canVibe={chat.room?.completed === true} onReport={() => setReportOpen(true)} onBlock={handleBlock} onHelp={() => setHelpOpen(true)} isMuted={isMuted} isCameraOff={isCameraOff} myVibeSent={chat.hasVibed} mutualVibe={Boolean(chat.mutualVibe?.saved)} />
+    <ControlBar panel={panel} onToggleChat={() => togglePanel('chat')} onToggleMore={() => togglePanel('more')} onCloseMore={() => setPanel(null)} unreadCount={panel === 'chat' ? 0 : Math.max(0,messages.filter(m => m.sender === 'peer').length-seenMessageCount)} hasPeer={Boolean(chat.peerId)} isSearching={chat.searching} isSocketConnected={chat.connected} canStart={Boolean(stream && peerConnection && peerConnection.connectionState !== 'closed' && peerConnection.signalingState !== 'closed')} onStart={chat.start} onNext={chat.next} onLeave={leave} onToggleMute={toggleMute} onToggleCamera={toggleCamera} onFlipCamera={flipCamera} onVibe={chat.vibe} canVibe={chat.room?.completed === true} onReport={() => setReportOpen(true)} onBlock={handleBlock} onHelp={() => setHelpOpen(true)} isMuted={isMuted} isCameraOff={isCameraOff} myVibeSent={chat.hasVibed} mutualVibe={Boolean(chat.mutualVibe?.saved)} />
     <ConnectionHelp visible={helpOpen} onClose={() => setHelpOpen(false)} mediaReady={Boolean(stream)} signalingReady={chat.connected} />
     <ReportModal visible={reportOpen} onClose={() => setReportOpen(false)} onSubmit={(category) => void onReportSubmit(category)} />
   </View>
