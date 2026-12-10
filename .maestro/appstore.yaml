@@ -16,7 +16,7 @@ appId: com.meetopia.app
 - pressKey: Enter
 - extendedWaitUntil:
     visible: "Hey, Maya."
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT}/01-home
 
@@ -31,7 +31,7 @@ appId: com.meetopia.app
 - launchApp
 - extendedWaitUntil:
     visible: "Hey, Maya."
-    timeout: 60000
+    timeout: 120000
 
 # Themed Vibe Sessions
 - tapOn: "View all ↗"
@@ -44,7 +44,7 @@ appId: com.meetopia.app
 - launchApp
 - extendedWaitUntil:
     visible: "Hey, Maya."
-    timeout: 60000
+    timeout: 120000
 
 # Saved Connections (seeded through the real flow)
 - scrollUntilVisible:
@@ -65,7 +65,7 @@ appId: com.meetopia.app
 - launchApp
 - extendedWaitUntil:
     visible: "Hey, Maya."
-    timeout: 60000
+    timeout: 120000
 
 # Introduction with mutual consent (Jordan, a fictional demo member)
 - tapOn: "Music & Memories"
@@ -79,7 +79,7 @@ appId: com.meetopia.app
 # The Spark
 - extendedWaitUntil:
     visible: ".*THE SPARK.*"
-    timeout: 60000
+    timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT}/06-spark
 - tapOn:
@@ -95,7 +95,7 @@ appId: com.meetopia.app
 # The Curveball
 - extendedWaitUntil:
     visible: ".*THE CURVEBALL.*"
-    timeout: 60000
+    timeout: 120000
 - tapOn: "Find a cozy spot and talk for hours"
 - extendedWaitUntil:
     visible: "The reveal"
@@ -107,7 +107,7 @@ appId: com.meetopia.app
 # The Real Talk
 - extendedWaitUntil:
     visible: ".*THE REAL TALK.*"
-    timeout: 60000
+    timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT}/08-real-talk
 - tapOn: "Create something together"
@@ -115,7 +115,7 @@ appId: com.meetopia.app
 # The Bridge
 - extendedWaitUntil:
     visible: ".*THE BRIDGE.*"
-    timeout: 60000
+    timeout: 120000
 - tapOn:
     text: "Trade favorite songs at a listening spot"
     optional: true

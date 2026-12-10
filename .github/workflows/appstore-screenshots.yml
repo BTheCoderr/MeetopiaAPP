@@ -81,6 +81,18 @@ jobs:
       - name: Seed fictional demo members via the real flow
         run: node scripts/appstore/seed.cjs
 
+      - name: Warm every route the app calls (dev server compiles on first use)
+        run: |
+          J=$(mktemp)
+          curl -s -c "$J" -o /dev/null -w "signin %{http_code} %{time_total}s\n" -H 'Content-Type: application/json' \
+            -d "{\"identifier\":\"jordan-ipad\",\"password\":\"$DEMO_PASSWORD\"}" http://127.0.0.1:3100/api/auth/signin
+          for p in /api/auth/me /api/auth/account /api/chemistry/passport /api/connections /api/auth/socket-token /api/auth/turn /api/notifications /api/presence /api/blocks; do
+            curl -s -b "$J" -o /dev/null -w "$p %{http_code} %{time_total}s\n" "http://127.0.0.1:3100$p"
+          done
+          CID=$(curl -s -b "$J" http://127.0.0.1:3100/api/connections | python3 -c "import json,sys;d=json.load(sys.stdin);c=d.get('connections') or [];print(c[0]['id'] if c else '')" || true)
+          [ -n "$CID" ] && for p in "" /messages /creation /encore; do curl -s -b "$J" -o /dev/null -w "conn$p %{http_code}\n" "http://127.0.0.1:3100/api/connections/$CID$p"; done
+          curl -s -b "$J" -X POST -o /dev/null http://127.0.0.1:3100/api/auth/signout || true
+
       - name: Build the real iOS app for the Simulator (unsigned Release)
         working-directory: apps/mobile
         run: |
@@ -100,6 +112,9 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Capture on iPhone and iPad simulators
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '600000'
+          MAESTRO_CLI_NO_ANALYTICS: '1'
         run: |
           pick() { xcrun simctl list devices available -j | python3 -c "
           import json,sys,re
@@ -109,7 +124,7 @@ jobs:
           run_device() {
             local name="$1" pattern="$2" udid
             udid=$(pick "$pattern"); [ -n "$udid" ] || { echo "no simulator for $pattern"; xcrun simctl list devices available; return 1; }
-            xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
+            xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b; sleep 45
             xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
             xcrun simctl ui "$udid" appearance dark || true
             xcrun simctl install "$udid" "$APP_PATH"
