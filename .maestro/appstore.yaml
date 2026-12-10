@@ -23,7 +23,7 @@ appId: com.meetopia.app
 # Chemistry Passport
 - tapOn: "Edit your Passport ↗"
 - extendedWaitUntil:
-    visible: ".*interests selected.*"
+    visible: "Your Chemistry Passport"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: ${OUT}/02-passport
