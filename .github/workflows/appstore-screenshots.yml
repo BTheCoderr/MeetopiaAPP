@@ -116,8 +116,9 @@ jobs:
             pkill -f partner-bot.cjs || true
             BOT_USER="jordan-$name" nohup node scripts/appstore/partner-bot.cjs > "$RUNNER_TEMP/bot-$name.log" 2>&1 &
             mkdir -p "appstore-screenshots/$name"
-            maestro --device "$udid" test -e DEMO_USER="maya-$name" -e DEMO_PASSWORD="$DEMO_PASSWORD" -e OUT="appstore-screenshots/$name" \
-              --debug-output "$RUNNER_TEMP/maestro-$name" .maestro/appstore.yaml || echo "::warning::maestro flow incomplete on $name"
+            maestro --device "$udid" test -e DEMO_USER="maya-$name" -e DEMO_PASSWORD="$DEMO_PASSWORD" -e OUT="$PWD/appstore-screenshots/$name" \
+              --debug-output "$RUNNER_TEMP/maestro-$name" .maestro/appstore.yaml 2>&1 | tee "$RUNNER_TEMP/maestro-$name.log" | grep -vE "^\s*$" || echo "::warning::maestro flow incomplete on $name"
+            find . -path ./node_modules -prune -o -name "0*-*.png" -newer .maestro/appstore.yaml -print 2>/dev/null | grep -v appstore-screenshots | head
             xcrun simctl io "$udid" screenshot "appstore-screenshots/$name/zz-last-state.png" || true
             xcrun simctl shutdown "$udid"
           }
