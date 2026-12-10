@@ -1,0 +1,117 @@
+'use strict'
+// Explicit deployed-preview smoke: two disposable synthetic accounts only.
+// No production credentials, no real camera, no third-party consent.
+const assert = require('node:assert/strict')
+const { randomUUID } = require('node:crypto')
+const { chromium } = require('playwright')
+const origin = 'https://deploy-preview-51--meetopia-live.netlify.app'
+const accounts = []
+let browser
+async function request(context, method, path, data, expected) {
+  const response = await context.request.fetch(origin + path, {
+    method, ...(data === undefined ? {} : {data}), timeout: 20000,
+    headers: {accept:'application/json', origin},
+  })
+  assert.equal(response.status(), expected, method + ' ' + path + ' HTTP ' + response.status())
+  return response.json()
+}
+async function account() {
+  const context = await browser.newContext({permissions:['camera','microphone'],viewport:{width:1000,height:800}})
+  const username = 'smoketest-' + randomUUID().slice(0,12)
+  const password = 'test-' + randomUUID()
+  const a = {context,username,password,created:false}
+  accounts.push(a)
+  const created = await request(context,'POST','/api/auth/signup',{username,email:username+'@example.invalid',password},201)
+  a.created = true
+  assert.equal(created.user.username, username)
+  await request(context,'POST','/api/auth/adult-confirmation',{},200)
+  const passport = await request(context,'PUT','/api/chemistry/passport',{intent:'friendship',style:'thoughtful',interests:['tech','books','art','gaming','music']},200)
+  assert.ok(passport.complete && passport.adultConfirmed)
+  const relay = await request(context,'GET','/api/auth/turn',undefined,200)
+  assert.ok(relay.iceServers?.some(s => s.username && s.credential && [].concat(s.urls).some(u => /^turns?:turn\.cloudflare\.com:/.test(u))), 'Authenticated Cloudflare relay missing')
+  console.log('PASS: synthetic account and Cloudflare TURN credential issuance')
+  const page = a.page = await context.newPage()
+  // Force actual relay use in this synthetic test only; never alter application code or real clients.
+  await page.addInitScript(() => {
+    const Original = window.RTCPeerConnection
+    window.__smokePeers = []
+    window.RTCPeerConnection = new Proxy(Original, {
+      construct(target, args) {
+        const config = args[0] || {}
+        const pc = new target({...config, iceTransportPolicy:'relay'})
+        window.__smokePeers.push(pc)
+        return pc
+      }
+    })
+  })
+  page.on('console', msg => {
+    const value = msg.text()
+    // Print only predefined diagnostic categories, not message content, credentials, IDs, or SDP.
+    if (value.includes('introduction readiness')) console.log('Browser introduction readiness:', (value.match(/\b(auth-required|auth-unavailable|update-required|timeout|invalid-reply|disconnected|ready)\b/)||[])[1]||'unknown')
+    if (value.includes('socket connected')) console.log('Browser Socket.IO connected')
+    if (value.includes('transport upgraded')) console.log('Browser transport upgraded')
+  })
+  await page.goto(origin+'/chat/video?themeId=music-memories',{waitUntil:'domcontentloaded',timeout:40000})
+  const find = page.getByRole('button',{name:'Find an introduction',exact:true})
+  await find.waitFor({state:'visible',timeout:40000})
+  await page.waitForFunction(() => window.__smokePeers?.some(p => p.getSenders().some(s=>s.track?.kind==='video') && p.getSenders().some(s=>s.track?.kind==='audio')), {timeout:40000})
+  return a
+}
+async function cleanup(a) {
+  if (a.page) await a.page.close().catch(()=>{})
+  if (a.created) {
+    try {
+      await request(a.context,'DELETE','/api/auth/account',{password:a.password},200)
+      console.log('PASS: synthetic account deleted')
+    } catch {
+      console.error('Cleanup failed for synthetic test account '+a.username)
+      process.exitCode=1
+    }
+  }
+  await a.context.close().catch(()=>{})
+}
+async function media(page) {
+  await page.waitForFunction(async () => {
+    for (const pc of window.__smokePeers || []) {
+      if (pc.connectionState !== 'connected') continue
+      const stats = await pc.getStats()
+      const reports = [...stats.values()]
+      const inbound = kind => reports.some(s=>s.type==='inbound-rtp' && (s.kind===kind || s.mediaType===kind) && s.bytesReceived>0)
+      const pair = reports.find(s=>s.type==='transport' && s.selectedCandidatePairId)
+      const selected = pair && stats.get(pair.selectedCandidatePairId)
+      const local = selected && stats.get(selected.localCandidateId)
+      if (inbound('video') && inbound('audio') && local?.candidateType==='relay') return true
+    }
+    return false
+  }, null, {timeout:60000})
+}
+async function run() {
+  browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
+  try {
+    const a=await account(), b=await account()
+    await a.page.getByRole('button',{name:'Find an introduction',exact:true}).click({timeout:20000})
+    await b.page.getByRole('button',{name:'Find an introduction',exact:true}).click({timeout:20000})
+    const accept = x=>x.page.getByRole('button',{name:'Meet in the Vibe Room',exact:true})
+    await Promise.all([accept(a).waitFor({timeout:35000}),accept(b).waitFor({timeout:35000})])
+    // Never accept an introduction to an actual member.
+    assert.ok(await a.page.getByText('Meet '+b.username,{exact:false}).isVisible(),'Unexpected introduction partner on A')
+    assert.ok(await b.page.getByText('Meet '+a.username,{exact:false}).isVisible(),'Unexpected introduction partner on B')
+    console.log('PASS: deployed browser matchmaking offered both synthetic accounts an introduction')
+    await accept(a).click()
+    await accept(b).click()
+    await Promise.all([media(a.page),media(b.page)])
+    console.log('PASS: actual bidirectional synthetic audio/video over Cloudflare TURN relay via deployed application')
+  } catch(e) {
+    // Never dump page or network data: these contain real short-lived credentials.
+    for (const a of accounts) if(a.page && !a.page.isClosed()) {
+      const alert=await a.page.getByRole('alert').first().textContent({timeout:1500}).catch(()=>null)
+      if(alert) console.log('Browser alert category:', ['update','session','server','connection','camera','introduction','passport','account'].find(x=>alert.toLowerCase().includes(x))||'other')
+    }
+    console.error('Smoke failure:',String(e.message).split('\n')[0].slice(0,250))
+    process.exitCode=1
+  } finally {
+    for(const a of accounts) await cleanup(a)
+    await browser.close()
+  }
+}
+run().catch(()=>{console.error('Deployed smoke could not start');process.exitCode=1})
