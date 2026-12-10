@@ -96,10 +96,23 @@ function LiveVideoScreen() {
   }
 
   const currentError = mediaError || chat.error || persistentMessages.error || (!activeConnectionId && chemistryMessages.error) || null
-  useEffect(() => { setDismissedError(null) }, [currentError])
-  useEffect(() => { setPanel(null); setSeenMessageCount(0) }, [chat.peerId])
-  useEffect(() => { if (panel === 'chat') setSeenMessageCount(messages.filter(m => m.sender === 'peer').length) }, [panel, messages])
-  useEffect(() => { if (chat.room?.completed) setPanel(value => value === 'activity' ? null : value) }, [chat.room?.completed])
+  // Reset local UI state during render when its owning peer/error changes.
+  // No synchronous state updates inside effects; no extra render loops.
+  const [previousPeer, setPreviousPeer] = useState(chat.peerId)
+  const [previousError, setPreviousError] = useState(currentError)
+  const incomingCount = messages.filter(m => m.sender === 'peer').length
+  if (previousPeer !== chat.peerId) {
+    setPreviousPeer(chat.peerId)
+    setPanel(null)
+    setSeenMessageCount(0)
+  } else if (panel === 'chat' && seenMessageCount !== incomingCount) {
+    setSeenMessageCount(incomingCount)
+  }
+  if (previousError !== currentError) {
+    setPreviousError(currentError)
+    setDismissedError(null)
+  }
+  if (chat.room?.completed && panel === 'activity') setPanel(null)
 
   const connecting = Boolean(chat.peerId) && !chat.peerConnected
   const showPreparing = chat.searching || connecting
