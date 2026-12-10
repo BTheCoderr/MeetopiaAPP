@@ -1,0 +1,89 @@
+# Walks the real Meetopia iOS app in the simulator and captures App Store
+# screenshots. Values come from `maestro test -e ...`.
+appId: com.meetopia.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 120000
+- tapOn: "Email or username"
+- inputText: ${DEMO_USER}
+- tapOn: "Password"
+- inputText: ${DEMO_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Hey, Maya."
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/01-home
+
+# Vibe Sessions
+- tapOn: "View all ↗"
+- extendedWaitUntil:
+    visible: "Choose a theme.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/02-sessions
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hey, Maya."
+    timeout: 60000
+
+# Chemistry Passport
+- tapOn: "Edit your Passport ↗"
+- extendedWaitUntil:
+    visible: ".*interests selected.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/03-passport
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hey, Maya."
+    timeout: 60000
+
+# Connections and a saved shared plan
+- scrollUntilVisible:
+    element: "Your Connections"
+- tapOn: "Your Connections"
+- extendedWaitUntil:
+    visible: "Sam"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/04-connections
+- tapOn: "Sam"
+- extendedWaitUntil:
+    visible: ".*pick a song.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/05-connection
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hey, Maya."
+    timeout: 60000
+
+# Consent-first introduction with a live demo partner (Jordan)
+- tapOn: "Music & Memories"
+- extendedWaitUntil:
+    visible: "Meet in the Vibe Room"
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/06-introduction
+- tapOn:
+    id: "Accept this introduction"
+    optional: true
+- tapOn:
+    text: "Meet in the Vibe Room"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*SPARK.*"
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/07-vibe-room
