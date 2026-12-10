@@ -40,7 +40,7 @@ jobs:
       - run: npm ci --no-fund
       - run: node scripts/verify-prisma-engine.cjs
       - run: npx tsc --noEmit
-      - run: node --test scripts/edge-auth.test.cjs scripts/edge-media-lease.test.cjs scripts/edge-transport.test.cjs scripts/turn-credentials.test.cjs scripts/edge-mutual-vibe.test.cjs scripts/edge-connection.test.cjs scripts/edge-direct-client.test.cjs scripts/edge-thread.test.cjs scripts/edge-thread-client.test.cjs scripts/edge-presence.test.cjs scripts/edge-safety.test.cjs scripts/edge-rollout.test.cjs
+      - run: node --test scripts/edge-auth.test.cjs scripts/edge-media-lease.test.cjs scripts/edge-transport.test.cjs scripts/turn-credentials.test.cjs scripts/socket-url.test.cjs scripts/edge-mutual-vibe.test.cjs scripts/edge-connection.test.cjs scripts/edge-direct-client.test.cjs scripts/edge-thread.test.cjs scripts/edge-thread-client.test.cjs scripts/edge-presence.test.cjs scripts/edge-safety.test.cjs scripts/edge-rollout.test.cjs
   mobile-auth:
     runs-on: ubuntu-latest
     timeout-minutes: 8

@@ -1,3 +1,7 @@
+const { resolveSocketUrl } = require('./scripts/resolve-socket-url.cjs')
+const resolvedSocketUrl = resolveSocketUrl(process.env)
+if (resolvedSocketUrl) process.env.NEXT_PUBLIC_SOCKET_URL = resolvedSocketUrl
+
 // Fail at build time if a preview Netlify project would accidentally use the
 // live Meetopia database or live signaling server.
 if (process.env.MEETOPIA_DEPLOY_ENV === 'staging') {
