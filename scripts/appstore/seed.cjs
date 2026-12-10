@@ -87,22 +87,24 @@ async function becomeConnections(a, b, { curveball, bridge }) {
 async function run() {
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10)
   const unusable = await bcrypt.hash(randomUUID(), 4)
-  const maya = await member('maya', 'Maya', ['music', 'travel', 'food'], hash)
+  const sets = (process.env.DEVICE_SETS || 'iphone69,iphone63,ipad').split(',')
   const sam = await member('sam', 'Sam', ['music', 'books', 'food'], unusable)
   const riley = await member('riley', 'Riley', ['travel', 'outdoors', 'music'], unusable)
-  // Live partner for the introduction screens (driven by partner-bot.cjs).
-  await member('jordan', 'Jordan', ['music', 'travel', 'movies'], hash)
-
-  const c1 = await becomeConnections(maya, sam, { curveball: ['explore', 'cozy'], bridge: { activity: 'live-music', setting: 'cafe' } })
-  await api(`/api/connections/${c1}/messages`, maya.cookie, 'POST', { content: 'That Curveball answer made me laugh 😄' })
-  await wait(1100)
-  await api(`/api/connections/${c1}/messages`, sam.cookie, 'POST', { content: 'Ha! Live music at a café still sounds perfect to me.' })
-  await wait(1100)
-  await api(`/api/connections/${c1}/messages`, maya.cookie, 'POST', { content: 'Same. Want to pick a song for it?' })
-  const c2 = await becomeConnections(maya, riley, { curveball: ['cozy', 'cozy'], bridge: { activity: 'live-music', setting: 'cafe' } })
-  await api(`/api/connections/${c2}/messages`, riley.cookie, 'POST', { content: 'Thanks for the Vibe! Good talking with you.' })
-  // Remove the seeding sessions; the app signs in on its own.
-  await prisma.session.deleteMany({ where: { userId: { in: [maya.id, sam.id, riley.id] } } })
-  console.log('Seeded demo members and 2 Connections.')
+  for (const set of sets) {
+    // One fictional pair per simulator so the "recent peers" rule never blocks an introduction.
+    const maya = await member('maya-' + set, 'Maya', ['music', 'travel', 'food'], hash)
+    await member('jordan-' + set, 'Jordan', ['music', 'travel', 'movies'], hash)
+    const c1 = await becomeConnections(maya, sam, { curveball: ['explore', 'cozy'], bridge: { activity: 'live-music', setting: 'cafe' } })
+    await api(`/api/connections/${c1}/messages`, maya.cookie, 'POST', { content: 'That Curveball answer made me laugh 😄' })
+    await wait(1100)
+    await api(`/api/connections/${c1}/messages`, sam.cookie, 'POST', { content: 'Ha! Live music at a café still sounds perfect to me.' })
+    await wait(1100)
+    await api(`/api/connections/${c1}/messages`, maya.cookie, 'POST', { content: 'Same. Want to pick a song for it?' })
+    const c2 = await becomeConnections(maya, riley, { curveball: ['cozy', 'cozy'], bridge: { activity: 'music-walk', setting: 'park' } })
+    await api(`/api/connections/${c2}/messages`, riley.cookie, 'POST', { content: 'Thanks for the Vibe! Good talking with you.' })
+    await prisma.session.deleteMany({ where: { userId: maya.id } })
+    console.log('Seeded set', set)
+  }
+  await prisma.session.deleteMany({ where: { userId: { in: [sam.id, riley.id] } } })
 }
 run().catch(e => { console.error(e); process.exit(1) }).finally(() => prisma.$disconnect())

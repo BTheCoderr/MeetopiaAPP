@@ -34,6 +34,14 @@ jobs:
       EXPO_NO_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Use the exact build 18 source (app + backend), keep screenshot tooling
+        env:
+          BUILD18: 165e3560c737d2c74bf1266598a69a355c60accb
+        run: |
+          git fetch --depth=1 origin "$BUILD18"
+          git checkout "$BUILD18" -- . ':!.github' ':!.maestro' ':!scripts/appstore' ':!appstore-screenshots'
+          git reset -q
+          grep -n "buildNumber" apps/mobile/app.config.ts
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
@@ -106,16 +114,26 @@ jobs:
             xcrun simctl ui "$udid" appearance dark || true
             xcrun simctl install "$udid" "$APP_PATH"
             pkill -f partner-bot.cjs || true
-            nohup node scripts/appstore/partner-bot.cjs > "$RUNNER_TEMP/bot-$name.log" 2>&1 &
+            BOT_USER="jordan-$name" nohup node scripts/appstore/partner-bot.cjs > "$RUNNER_TEMP/bot-$name.log" 2>&1 &
             mkdir -p "appstore-screenshots/$name"
-            maestro --device "$udid" test -e DEMO_USER=maya -e DEMO_PASSWORD="$DEMO_PASSWORD" -e OUT="appstore-screenshots/$name" \
+            maestro --device "$udid" test -e DEMO_USER="maya-$name" -e DEMO_PASSWORD="$DEMO_PASSWORD" -e OUT="appstore-screenshots/$name" \
               --debug-output "$RUNNER_TEMP/maestro-$name" .maestro/appstore.yaml || echo "::warning::maestro flow incomplete on $name"
             xcrun simctl io "$udid" screenshot "appstore-screenshots/$name/zz-last-state.png" || true
             xcrun simctl shutdown "$udid"
           }
-          run_device iphone 'iPhone 1[67] Pro'
+          run_device iphone69 'iPhone 1[67] Pro Max'
+          run_device iphone63 'iPhone 1[67] Pro'
           run_device ipad 'iPad Pro 13-inch.*'
           for f in appstore-screenshots/*/*.png; do echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"; done
+
+      - name: Brand fonts for compositions (OFL)
+        if: always()
+        run: |
+          mkdir -p appstore-screenshots/_fonts
+          for f in "fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf" "fraunces/Fraunces-Italic%5BSOFT,WONK,opsz,wght%5D.ttf" "outfit/Outfit%5Bwght%5D.ttf"; do
+            curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/$f" -o "appstore-screenshots/_fonts/$(basename "$f" | sed 's/%5B.*//').ttf" || true
+          done
+          ls -la appstore-screenshots/_fonts
 
       - name: Upload screenshots
         if: always()
@@ -139,7 +157,7 @@ jobs:
           [ -d appstore-screenshots ] || exit 0
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add appstore-screenshots
-          git commit -m "App Store screenshots from run ${{ github.run_id }} [skip ci] [skip netlify]" || exit 0
+          git commit -m "App Store screenshots (build 18 source 165e356) from run ${{ github.run_id }} [skip ci] [skip netlify]" || exit 0
           git push origin HEAD:${{ github.ref_name }}
 
       - name: Service logs
