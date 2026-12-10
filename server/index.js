@@ -85,6 +85,7 @@ app.get('/health', (req, res) => {
     ok: true,
     environment: process.env.MEETOPIA_DEPLOY_ENV === 'staging' ? 'staging' : 'normal',
     protocol: VIBE_ROOM_PROTOCOL,
+    accountCheckTimeoutMs: 15000,
     nodeEnv: process.env.NODE_ENV,
     allowedOrigins,
     reports: getReportBackendStatus(),
@@ -389,7 +390,10 @@ io.use(async (socket, next) => {
     return next(new Error('AUTH_REQUIRED'));
   }
 
-  if (!(await accountAllowed(payload.sub, payload.accountVersion))) return next(new Error('AUTH_REQUIRED'));
+  if (!(await accountAllowed(payload.sub, payload.accountVersion))) {
+    console.warn('[Auth] Account validation did not authorize connection');
+    return next(new Error('AUTH_REQUIRED'));
+  }
   socket.data.userId = payload.sub;
   socket.data.accountVersion = payload.accountVersion;
   socket.data.displayName = payload.displayName || null;

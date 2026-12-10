@@ -29,3 +29,20 @@ test('invalid input or missing secret is restricted', async () => {
   assert.equal(await accountState(null, 1), 'restricted');
   await withFetch(reply(200, { active: true }), async () => assert.equal(await accountState('u', -1), 'restricted'));
 });
+
+test('initial connection tolerates cold starts and retries only unknown responses', async () => {
+  let calls = 0;
+  await withFetch(async (_url, options) => {
+    calls++;
+    assert.ok(options.signal instanceof AbortSignal);
+    if (calls === 1) throw new Error('transient');
+    return { ok: true, json: async () => ({ active: true }) };
+  }, async () => assert.equal(await accountAllowed('u', 1), true));
+  assert.equal(calls, 2);
+  calls = 0;
+  await withFetch(async () => {
+    calls++;
+    return { ok: true, json: async () => ({ active: false }) };
+  }, async () => assert.equal(await accountAllowed('u', 1), false));
+  assert.equal(calls, 1);
+});
