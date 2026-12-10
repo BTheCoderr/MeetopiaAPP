@@ -53,8 +53,18 @@ async function account() {
   })
   await page.goto(origin+'/chat/video?themeId=music-memories',{waitUntil:'domcontentloaded',timeout:40000})
   const find = page.getByRole('button',{name:'Find an introduction',exact:true})
+  const tutorial = page.getByRole('dialog', { name: 'Start with common ground' })
+  await tutorial.waitFor({state:'visible',timeout:30000})
+  for (let i=0;i<3;i++) await page.getByRole('dialog').getByRole('button',{name:'Next',exact:true}).click()
+  await page.getByRole('dialog').getByRole('button',{name:'Got it',exact:true}).click()
+  await page.getByRole('heading',{name:'Before your first Vibe Room'}).waitFor({timeout:15000})
+  await page.getByRole('checkbox',{name:'I have read and agree to follow these guidelines'}).check()
+  await page.getByRole('button',{name:'I agree — continue',exact:true}).click()
+  await page.getByRole('heading',{name:'Before your first Vibe Room'}).waitFor({state:'hidden'})
+  console.log('PASS: first-time tutorial and safety acknowledgement')
   await find.waitFor({state:'visible',timeout:40000})
-  await page.waitForFunction(() => window.__smokePeers?.some(p => p.getSenders().some(s=>s.track?.kind==='video') && p.getSenders().some(s=>s.track?.kind==='audio')), {timeout:40000})
+  await page.waitForFunction(() => window.__smokePeers?.some(p => p.getSenders().some(s=>s.track?.kind==='video') && p.getSenders().some(s=>s.track?.kind==='audio')), null, {timeout:40000})
+  await page.waitForFunction(() => { const b=document.querySelector('button[aria-label="Find an introduction"]'); return b && !b.disabled }, null, {timeout:40000})
   return a
 }
 async function cleanup(a) {
@@ -89,8 +99,14 @@ async function run() {
   browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
   try {
     const a=await account(), b=await account()
-    await a.page.getByRole('button',{name:'Find an introduction',exact:true}).click({timeout:20000})
-    await b.page.getByRole('button',{name:'Find an introduction',exact:true}).click({timeout:20000})
+    // Use the real focused button, including its disabled-state guard. The Netlify
+    // preview toolbar can overlap the center of the bottom controls.
+    for (const x of [a,b]) {
+      const find=x.page.getByRole('button',{name:'Find an introduction',exact:true})
+      await find.focus()
+      await find.press('Enter')
+      console.log('Introduction button activated')
+    }
     const accept = x=>x.page.getByRole('button',{name:'Meet in the Vibe Room',exact:true})
     await Promise.all([accept(a).waitFor({timeout:35000}),accept(b).waitFor({timeout:35000})])
     // Never accept an introduction to an actual member.
