@@ -1,0 +1,4 @@
+# Netlify Prisma runtime fix
+The December 9 draft returned HTTP 500 for authenticated TURN requests because the generated Prisma client included Darwin rather than Netlify's rhel-openssl-3.0.x query engine. The schema now targets both native and Netlify Linux. The normal web build regenerates and verifies the Linux binary; Next file tracing explicitly includes it in server functions. No database migration is required.
+
+Before publishing: build from this commit, verify the Linux engine is present in the bundled Netlify server function (not merely in local node_modules), deploy a non-publicized draft, verify unauthenticated TURN is 401 and an authorized adult account receives valid relay credentials. Then test two-account video. A sanitized 503 is an operational failure, not a passing test. Keep production provider flags and the rollback service unchanged until verified.

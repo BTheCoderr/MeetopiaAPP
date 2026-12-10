@@ -13,6 +13,8 @@ export async function getConnectionForUser(connectionId: string, userId: string)
   const connection = await prisma.connection.findFirst({
     where: {
       id: connectionId,
+      userA: { moderationStatus: 'ACTIVE' },
+      userB: { moderationStatus: 'ACTIVE' },
       OR: [{ userAId: userId }, { userBId: userId }],
     },
     include: {

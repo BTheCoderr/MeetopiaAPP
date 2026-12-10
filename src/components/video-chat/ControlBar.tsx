@@ -4,11 +4,19 @@ import { videoChatLayout } from './videoChatLayout'
 
 interface ControlBarProps {
   areControlsVisible: boolean
+  panel?: 'activity' | 'chat' | 'more' | null
+  onToggleChat?: () => void
+  onToggleMore?: () => void
+  onCloseMore?: () => void
+  unreadCount?: number
+  onToggleBlur?: () => void
+  blurRemoteVideo?: boolean
   isSocketConnected: boolean
   isSearching: boolean
   buttonCooldown: boolean
   hasPeer: boolean
   hasVibed: boolean
+  canVibe: boolean
   isMuted: boolean
   isCameraOff: boolean
   isScreenSharing: boolean
@@ -58,7 +66,7 @@ function IconButton({
       aria-label={label}
       className={`rounded-full flex items-center justify-center shrink-0 transition-all duration-200 disabled:opacity-35 ${sizeClass} ${
         primary
-          ? 'bg-[#30D158] hover:bg-[#28BD4E] text-white shadow-lg shadow-green-500/25'
+          ? 'bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-900/25'
           : danger
             ? 'bg-[#FF453A] hover:bg-[#FF3B30] text-white shadow-lg shadow-red-500/20'
             : active
@@ -73,11 +81,13 @@ function IconButton({
 
 export default function ControlBar({
   areControlsVisible,
+  panel, onToggleChat, onToggleMore, onCloseMore, unreadCount = 0, onToggleBlur, blurRemoteVideo,
   isSocketConnected,
   isSearching,
   buttonCooldown,
   hasPeer,
   hasVibed,
+  canVibe,
   isMuted,
   isCameraOff,
   isScreenSharing,
@@ -97,14 +107,23 @@ export default function ControlBar({
   onOpenReport,
   onControlsActivity,
 }: ControlBarProps) {
+  const menuAction = (fn: () => void) => { onCloseMore?.(); fn() }
+  const menuItem = (label: string, fn: () => void, danger = false) => <button type="button" onClick={() => menuAction(fn)} className={`min-h-11 rounded-xl px-3 text-left text-sm font-medium hover:bg-white/10 ${danger ? 'text-red-300' : 'text-white'}`}>{label}</button>
   return (
-    <div
-      className={`${videoChatLayout.controls} ${
-        areControlsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
-      }`}
-      onPointerDown={onControlsActivity}
-    >
-      <div className={videoChatLayout.controlRow}>
+    <div className={`${videoChatLayout.controls} pointer-events-auto max-w-md ${areControlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onPointerDown={onControlsActivity}>
+      {panel === 'more' && <section aria-label="More call options" className="mb-2 grid grid-cols-2 gap-1 rounded-2xl border border-white/15 bg-night-raised p-3 shadow-xl">
+        <div className="col-span-2 flex items-center justify-between px-2"><span className="text-sm font-semibold text-white">Call options</span><button type="button" onClick={onCloseMore} aria-label="Close call options" className="min-h-11 min-w-11 text-xl text-white">×</button></div>
+        {menuItem('Flip camera', onSwitchCamera)}
+        {menuItem('Full screen', onToggleFullscreen)}
+        {hasPeer && canScreenShare && menuItem(isScreenSharing ? 'Stop sharing' : 'Share screen', onToggleScreenShare)}
+        {hasPeer && onToggleBlur && menuItem(blurRemoteVideo ? 'Unblur video' : 'Blur video', onToggleBlur)}
+        {hasPeer && menuItem('Keep exploring', onNextPerson)}
+        {menuItem('Connection help', onOpenTroubleshooting)}
+        {menuItem(hasPeer ? 'Report person' : 'Send feedback', onOpenReport, hasPeer)}
+        {hasPeer && menuItem('Block person', onBlock, true)}
+      </section>}
+      {hasPeer && canVibe && !hasVibed && !panel && <button type="button" onClick={onVibe} className="mb-2 w-full rounded-2xl bg-violet-600 py-3 text-sm font-semibold text-white">♥ Send a Vibe</button>}
+      <div className="flex items-center justify-center gap-2 sm:gap-3 rounded-[1.5rem] bg-black/65 p-2 backdrop-blur-xl border border-white/10">
         <IconButton
           onClick={onToggleMute}
           active={isMuted}
@@ -133,24 +152,13 @@ export default function ControlBar({
           </svg>
         </IconButton>
 
-        <IconButton onClick={onSwitchCamera} label="Flip camera">
-          <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M7.5 6.5h2l1-1.5h3l1 1.5h2A2.5 2.5 0 0119 9v6.5a2.5 2.5 0 01-2.5 2.5h-9A2.5 2.5 0 015 15.5V9a2.5 2.5 0 012.5-2.5zM12 9a3.25 3.25 0 100 6.5A3.25 3.25 0 0012 9zm7.5-4.5v2.25l2.75-2.75L19.5 1.25V3.5H16v1h3.5zM4.5 20.5v-2.25L1.75 21l2.75 2.75V21.5H8v-1H4.5z" />
-          </svg>
-        </IconButton>
 
-        <IconButton onClick={onToggleFullscreen} label="Full screen">
-          <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M7 3H3v4h2V5h2V3zm10 0v2h2v2h2V3h-4zM5 17H3v4h4v-2H5v-2zm14 0v2h-2v2h4v-4h-2z" />
-          </svg>
-        </IconButton>
-
-        {!hasPeer ? (
+        {!hasPeer && (
           <IconButton
             onClick={isSearching ? onCancelSearch : onStartChat}
-            disabled={!isSocketConnected || (!isSearching && buttonCooldown)}
+            disabled={!isSearching && (!isSocketConnected || buttonCooldown)}
             primary
-            label={isSearching ? 'Cancel Search' : 'Make a Connection'}
+            label={isSearching ? 'Cancel search' : 'Find an introduction'}
           >
             {isSearching ? (
               <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
@@ -162,60 +170,17 @@ export default function ControlBar({
               </svg>
             )}
           </IconButton>
-        ) : (
-          <>
-            {canScreenShare && (
-              <IconButton
-                onClick={onToggleScreenShare}
-                active={isScreenSharing}
-                label={isScreenSharing ? 'Stop sharing' : 'Share screen'}
-              >
-                <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z" />
-                </svg>
-              </IconButton>
-            )}
-            <IconButton onClick={onNextPerson} label="Keep Exploring">
-              <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-              </svg>
-            </IconButton>
-            <IconButton
-              onClick={onVibe}
-              disabled={hasVibed}
-              active={hasVibed}
-              label={hasVibed ? 'Vibe sent' : 'Send a Vibe'}
-            >
-              <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 21s-7-4.35-9.33-8.29C.72 9.42 2.07 5.5 5.72 4.53 8.08 3.9 10.14 5.1 12 7.17c1.86-2.07 3.92-3.27 6.28-2.64 3.65.97 5 4.89 3.05 8.18C19 16.65 12 21 12 21z" />
-              </svg>
-            </IconButton>
-            <IconButton onClick={onBlock} label="Block this person">
-              <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 2a8 8 0 015.29 14L6 6.71A7.96 7.96 0 0112 4zm-5.29 2L18 17.29A8 8 0 016.71 6z" />
-              </svg>
-            </IconButton>
+        )}
+        {hasPeer && <IconButton onClick={() => onToggleChat?.()} active={panel === 'chat'} label="Chat">
+          <span className="relative"><svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 4h16v12h-9l-5 4v-4H4z" strokeLinejoin="round"/></svg>{unreadCount > 0 && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-violet-400"/>}</span>
+        </IconButton>}
+        <IconButton onClick={() => onToggleMore?.()} active={panel === 'more'} label="More options"><svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></IconButton>
             <IconButton onClick={onLeaveChat} danger label="Back to Base">
               <svg className="w-5 h-5 md:w-6 md:h-6" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 010-1.41l2.76-2.76c.18-.18.43-.29.71-.29.27 0 .52.11.7.28.79.73 1.68 1.36 2.66 1.85.33.16.56.51.56.9v3.1c1.45-.47 3-.72 4.6-.72s3.15.25 4.6.72v-3.1c0-.39.23-.74.56-.9.98-.49 1.87-1.12 2.66-1.85.18-.18.43-.28.7-.28.28 0 .53.11.71.29l2.76 2.76c.18.18.29.43.29.71 0 .28-.11.53-.29.71-.79.73-1.68 1.36-2.66 1.85-.33.16-.56.51-.56.9v3.1c-1.45.47-3 .72-4.6.72z" />
               </svg>
             </IconButton>
-          </>
-        )}
 
-        <IconButton onClick={onOpenReport} label="Let Us Know">
-          <svg className="w-4 h-4 md:w-5 md:h-5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M14 9V5h-4v4H7l5 5 5-5h-3zm-4 11H5v-2h5v2zm5-4H5v-2h10v2zm4-8H5V6h14v2z" />
-          </svg>
-        </IconButton>
-
-        {!hasPeer && (
-          <IconButton onClick={onOpenTroubleshooting} label="Connection Help">
-            <svg className="w-4 h-4 md:w-5 md:h-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z" />
-            </svg>
-          </IconButton>
-        )}
       </div>
     </div>
   )

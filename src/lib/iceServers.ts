@@ -13,38 +13,15 @@ const STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.voipstunt.com' },
 ];
 
-export function getIceServers(): RTCIceServer[] {
-  const servers: RTCIceServer[] = [...STUN_SERVERS];
-
-  const turnUrl = process.env.NEXT_PUBLIC_TURN_URL;
-  const turnUser = process.env.NEXT_PUBLIC_TURN_USERNAME;
-  const turnCred = process.env.NEXT_PUBLIC_TURN_CREDENTIAL;
-
-  if (turnUrl && turnUser && turnCred) {
-    servers.push({
-      urls: turnUrl,
-      username: turnUser,
-      credential: turnCred,
-    });
-  }
-
-  return servers;
+// Credentials are fetched per peer connection, never from public build variables.
+export async function getIceConfiguration(relayOnly = false): Promise<RTCConfiguration> {
+  try {
+    const response = await fetch('/api/auth/turn', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    if (response.ok) {
+      const data = await response.json()
+      if (Array.isArray(data.iceServers) && data.iceServers.length) return relayOnly ? { iceServers: data.iceServers, iceTransportPolicy: 'relay', iceCandidatePoolSize: 0 } : { iceServers: [...STUN_SERVERS.slice(0, 2), ...data.iceServers], iceCandidatePoolSize: 0 }
+    }
+  } catch { /* Direct connectivity is still possible without relay. */ }
+  if (relayOnly) throw new Error('Authenticated TURN relay unavailable.')
+  return { iceServers: STUN_SERVERS.slice(0, 2), iceCandidatePoolSize: 0 }
 }
-
-export const fallbackConfigurations: RTCConfiguration[] = [
-  {
-    iceServers: getIceServers(),
-    iceCandidatePoolSize: 10,
-  },
-  {
-    iceServers: getIceServers().slice(0, 5),
-    iceCandidatePoolSize: 5,
-    iceTransportPolicy: 'all' as RTCIceTransportPolicy,
-    bundlePolicy: 'max-bundle' as RTCBundlePolicy,
-    rtcpMuxPolicy: 'require' as RTCRtcpMuxPolicy,
-  },
-  {
-    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
-    iceCandidatePoolSize: 0,
-  },
-];

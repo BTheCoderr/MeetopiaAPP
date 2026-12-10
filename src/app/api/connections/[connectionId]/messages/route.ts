@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { checkContent, CONTENT_REJECTED } from '@/lib/contentPolicy'
 import { prisma } from '@/lib/prisma'
 import { currentUserId, getConnectionForUser, isBlockedBetween } from '@/lib/connectionAccess'
 
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (!record) {
       return NextResponse.json({ error: 'Connection not found' }, { status: 404 })
     }
+    if (await isBlockedBetween(userId, record.person.id)) return NextResponse.json({ error: 'Connection unavailable' }, { status: 403 })
 
     const otherUserId = record.person.id
     const rows = await prisma.message.findMany({
@@ -98,6 +100,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!record) {
       return NextResponse.json({ error: 'Connection not found' }, { status: 404 })
     }
+    if (await isBlockedBetween(userId, record.person.id)) return NextResponse.json({ error: 'Connection unavailable' }, { status: 403 })
 
     const body = await request.json().catch(() => null)
     const content = typeof body?.content === 'string' ? body.content.trim() : ''
@@ -109,6 +112,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (content.length > 2000) {
       return NextResponse.json({ error: 'Message is too long.' }, { status: 400 })
     }
+
+    if (!checkContent(content).allowed) return NextResponse.json({ error: CONTENT_REJECTED, code: 'CONTENT_REJECTED' }, { status: 422 })
 
     const otherUserId = record.person.id
     if (await isBlockedBetween(userId, otherUserId)) {
@@ -178,6 +183,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (!record) {
       return NextResponse.json({ error: 'Connection not found' }, { status: 404 })
     }
+    if (await isBlockedBetween(userId, record.person.id)) return NextResponse.json({ error: 'Connection unavailable' }, { status: 403 })
 
     const body = await request.json().catch(() => null)
     const messageIds = Array.isArray(body?.messageIds)

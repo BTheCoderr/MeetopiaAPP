@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 
 export default function SignInPage() {
   const [identifier, setIdentifier] = useState('')
@@ -38,108 +39,39 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h1 className="text-center text-3xl font-bold">
-          <span className="text-blue-500">Meet</span>
-          <span className="text-gray-700">opia</span>
-        </h1>
-        <h2 className="mt-6 text-center text-2xl font-bold text-gray-900">
-          Sign in to your account
-        </h2>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative">
-                {error}
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="identifier" className="block text-sm font-medium text-gray-700">
-                Email or username
-              </label>
-              <input
-                id="identifier"
-                type="text"
-                autoComplete="username"
-                required
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-              />
+    <div className="flex min-h-screen flex-col bg-paper px-5 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-ink">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
+        <Logo stacked />
+        <h1 className="font-display mt-8 text-center text-4xl tracking-[-0.03em]">Welcome back</h1>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          {error && (
+            <div role="alert" className="rounded-md border border-danger/30 bg-night-raised px-4 py-3 text-sm text-danger-text">
+              {error}
             </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                  Password
-                </label>
-                <Link href="/auth/forgot-password" className="text-sm font-medium text-blue-600 hover:text-blue-700">
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative mt-1">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full rounded-md border border-gray-300 px-3 py-2 pr-16 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(value => !value)}
-                  className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-blue-600"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
+          )}
+          <div>
+            <label htmlFor="identifier" className="block text-sm font-medium">Email or username</label>
+            <input id="identifier" type="text" autoComplete="username" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} className="field mt-2" />
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="password" className="block text-sm font-medium">Password</label>
+              <Link href="/auth/forgot-password" className="text-sm font-medium text-signal">Forgot password?</Link>
             </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white ${
-                  isLoading
-                    ? 'bg-blue-400 cursor-not-allowed'
-                    : 'bg-blue-500 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
-                }`}
-              >
-                {isLoading ? 'Signing in...' : 'Sign in'}
+            <div className="relative mt-2">
+              <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="field pr-16" />
+              <button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-0 min-w-11 px-3 text-sm font-medium" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
-          </form>
-
-          <div className="mt-6">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300" />
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">
-                  Don't have an account?
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-6">
-              <Link
-                href="/auth/signup"
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-blue-500 bg-blue-50 hover:bg-blue-100"
-              >
-                Sign up
-              </Link>
-            </div>
           </div>
-        </div>
+          <button type="submit" disabled={isLoading} className="btn w-full">
+            {isLoading ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+        <p className="mt-8 text-center text-sm text-ink-soft">
+          New here? <Link href="/auth/signup" className="font-semibold text-ink underline underline-offset-4">Create an account</Link>
+        </p>
       </div>
     </div>
   )

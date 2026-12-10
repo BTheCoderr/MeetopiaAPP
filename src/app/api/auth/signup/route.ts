@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
+import { checkContent, CONTENT_REJECTED } from '@/lib/contentPolicy'
 import { prisma } from '@/lib/prisma'
 import { createSession } from '@/lib/auth/session'
 
@@ -14,6 +15,10 @@ export async function POST(req: Request) {
         { error: 'Use a valid email, a username of at least 2 characters, and a password of at least 8 characters.' },
         { status: 400 }
       )
+    }
+
+    if (cleanUsername.length > 60 || !checkContent(cleanUsername).allowed) {
+      return NextResponse.json({ error: 'Please choose a suitable username (2–60 characters).', code: 'CONTENT_REJECTED' }, { status: 422 })
     }
 
     const existing = await prisma.user.findFirst({

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { createSession } from '@/lib/auth/session'
+import { clearSigninFailures, recordSigninFailure, signinLocked, SIGNIN_LOCK_MESSAGE } from '@/lib/signinThrottle'
 
 export async function POST(req: Request) {
   try {
@@ -25,9 +26,19 @@ export async function POST(req: Request) {
       },
     })
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    if (!user) {
       return NextResponse.json({ error: 'Invalid email/username or password' }, { status: 401 })
     }
+    if (await signinLocked(user.id)) {
+      return NextResponse.json({ error: SIGNIN_LOCK_MESSAGE, code: 'SIGNIN_LOCKED' }, { status: 429, headers: { 'Retry-After': '900' } })
+    }
+    if (!(await bcrypt.compare(password, user.password))) {
+      await recordSigninFailure(user.id)
+      return NextResponse.json({ error: 'Invalid email/username or password' }, { status: 401 })
+    }
+    await clearSigninFailures(user.id)
+
+    if (user.moderationStatus !== 'ACTIVE') return NextResponse.json({ error: 'Your account is restricted. Contact Meetopia support for review or account deletion.', code: 'ACCOUNT_RESTRICTED' }, { status: 403 })
 
     const session = await createSession(user.id)
     const response = NextResponse.json({

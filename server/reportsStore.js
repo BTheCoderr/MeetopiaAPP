@@ -100,12 +100,15 @@ function profileSummary(profile) {
 }
 
 async function notifyReportEmail(record) {
-  const apiKey = process.env.RESEND_API_KEY;
+  // Never send notifications to real recipients from staging test reports.
+  if (process.env.MEETOPIA_DEPLOY_ENV === 'staging') return;
+  const useBrevo = process.env.REPORT_EMAIL_PROVIDER === 'brevo';
+  const apiKey = useBrevo ? process.env.BREVO_API_KEY : process.env.RESEND_API_KEY;
   const to = process.env.REPORT_NOTIFY_EMAIL;
   const from = process.env.REPORT_FROM_EMAIL || 'Meetopia Reports <onboarding@resend.dev>';
 
-  if (!apiKey || !to) {
-    console.log('[Reports] email skipped (set RESEND_API_KEY and REPORT_NOTIFY_EMAIL)');
+  if (!apiKey || !to || (useBrevo && !process.env.REPORT_FROM_EMAIL)) {
+    console.log('[Reports] email skipped (set REPORT_NOTIFY_EMAIL plus RESEND_API_KEY, or REPORT_EMAIL_PROVIDER=brevo with BREVO_API_KEY and REPORT_FROM_EMAIL)');
     return;
   }
 
@@ -130,19 +133,25 @@ async function notifyReportEmail(record) {
   ].join('\n');
 
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: `[Meetopia] Report: ${record.category}`,
-        text: body,
-      }),
-    });
+    const subject = `[Meetopia] Report: ${record.category}`;
+    const sender = (() => {
+      const m = from.match(/^\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/);
+      return m ? (m[1] ? { name: m[1], email: m[2] } : { email: m[2] }) : { email: from.trim() };
+    })();
+    const res = useBrevo
+      ? await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: { 'api-key': apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: body }),
+        })
+      : await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ from, to: [to], subject, text: body }),
+        });
 
     if (!res.ok) {
       const errText = await res.text();
@@ -158,7 +167,9 @@ async function notifyReportEmail(record) {
 function getReportBackendStatus() {
   return {
     supabase: supabaseConfigured(),
-    email: Boolean(process.env.RESEND_API_KEY && process.env.REPORT_NOTIFY_EMAIL),
+    email: Boolean(process.env.REPORT_NOTIFY_EMAIL && (process.env.REPORT_EMAIL_PROVIDER === 'brevo'
+      ? process.env.BREVO_API_KEY && process.env.REPORT_FROM_EMAIL
+      : process.env.RESEND_API_KEY)),
     jsonlFallback: true,
   };
 }

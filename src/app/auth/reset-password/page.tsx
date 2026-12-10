@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { FormEvent, useEffect, useState } from 'react'
+import Logo from '@/components/Logo'
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState('')
@@ -51,20 +52,17 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow">
-        <h1 className="text-center text-3xl font-bold">
-          <span className="text-blue-500">Meet</span>
-          <span className="text-gray-700">opia</span>
-        </h1>
-        <h2 className="mt-6 text-center text-2xl font-bold text-gray-900">Choose a new password</h2>
+    <main className="flex min-h-screen items-center justify-center bg-paper px-5 py-12 text-ink">
+      <div className="w-full max-w-md">
+        <Logo stacked />
+        <h1 className="font-display mt-8 text-center text-4xl tracking-[-0.03em]">Choose a new password</h1>
 
-        {message && <div className="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{message}</div>}
-        {error && <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+        {message && <div className="mt-6 rounded-md border border-success/30 bg-night-raised p-3 text-sm text-success">{message}</div>}
+        {error && <div role="alert" className="mt-6 rounded-md border border-danger/30 bg-night-raised p-3 text-sm text-danger-text">{error}</div>}
 
         <form onSubmit={submit} className="mt-6 space-y-5">
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">New password</label>
+            <label htmlFor="password" className="block text-sm font-medium">New password</label>
             <div className="relative mt-1">
               <input
                 id="password"
@@ -74,16 +72,16 @@ export default function ResetPasswordPage() {
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="block w-full rounded-md border border-gray-300 px-3 py-2 pr-16 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                className="field pr-16"
               />
-              <button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-blue-600">
+              <button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-0 min-w-11 px-3 text-sm font-medium">
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm new password</label>
+            <label htmlFor="confirmPassword" className="block text-sm font-medium">Confirm new password</label>
             <div className="relative mt-1">
               <input
                 id="confirmPassword"
@@ -93,9 +91,9 @@ export default function ResetPasswordPage() {
                 required
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
-                className="block w-full rounded-md border border-gray-300 px-3 py-2 pr-16 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                className="field pr-16"
               />
-              <button type="button" onClick={() => setShowConfirmPassword(value => !value)} className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-blue-600">
+              <button type="button" onClick={() => setShowConfirmPassword(value => !value)} className="absolute inset-y-0 right-0 min-w-11 px-3 text-sm font-medium">
                 {showConfirmPassword ? 'Hide' : 'Show'}
               </button>
             </div>
@@ -104,14 +102,14 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full rounded-md bg-blue-500 px-4 py-3 font-medium text-white hover:bg-blue-600 disabled:opacity-60"
+            className="btn w-full"
           >
             {isLoading ? 'Updating…' : 'Update password'}
           </button>
         </form>
 
         <div className="mt-6 text-center">
-          <Link href="/auth/signin" className="text-sm font-medium text-blue-600 hover:text-blue-700">
+          <Link href="/auth/signin" className="text-sm font-semibold underline underline-offset-4">
             Sign in
           </Link>
         </div>
