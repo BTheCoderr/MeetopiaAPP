@@ -28,6 +28,7 @@ interface VideoStageProps {
   pipProps: PictureInPictureProps
   onToggleBlur: () => void
   onReportExplicit: () => void
+  compactControls?: boolean
   onControlsActivity: () => void
   onToggleControls: () => void
 }
@@ -72,6 +73,7 @@ export default function VideoStage({
   pipProps,
   onToggleBlur,
   onReportExplicit,
+  compactControls = false,
   onControlsActivity,
   onToggleControls,
 }: VideoStageProps) {
@@ -95,6 +97,7 @@ export default function VideoStage({
     const el = remoteVideoRef.current
     if (!el) return
     el.srcObject = hasRemote ? (remoteStream ?? null) : null
+    if (hasRemote) void el.play().catch(() => { /* browser may require a gesture */ })
   }, [hasRemote, remoteStream, remoteVideoRef])
 
   useEffect(() => {
@@ -246,7 +249,7 @@ export default function VideoStage({
       )}
 
       {/* Safety controls — only when connected */}
-      {hasRemote && areControlsVisible && (
+      {hasRemote && areControlsVisible && !compactControls && (
         <div className={videoChatLayout.safetyControls}>
           <button
             onClick={onToggleBlur}
