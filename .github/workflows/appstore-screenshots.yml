@@ -1,0 +1,150 @@
+name: App Store screenshots (iOS Simulator)
+
+# Builds the real iOS app for the Simulator (no signing, no EAS, no TestFlight),
+# runs it against a disposable local backend seeded with fictional demo members,
+# and captures iPhone 6.3" (1206x2622) and iPad 13" (2064x2752) screenshots.
+on:
+  push:
+    branches: ['screenshots/appstore']
+    paths: ['.github/workflows/appstore-screenshots.yml', '.maestro/**', 'scripts/appstore/**', 'apps/mobile/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: appstore-screenshots
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/meetopia
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/meetopia
+      MEETOPIA_DISPOSABLE_DB: 'yes'
+      MEETOPIA_DEPLOY_ENV: ci
+      WEB_APP_URL: http://127.0.0.1:3100
+      CORS_ORIGINS: http://127.0.0.1:3100
+      NEXT_PUBLIC_SOCKET_URL: http://127.0.0.1:3103
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:3100
+      EXPO_PUBLIC_SOCKET_URL: http://127.0.0.1:3103
+      NEXT_TELEMETRY_DISABLED: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Tool versions
+        run: sw_vers; xcodebuild -version; xcrun simctl list runtimes | tail -5
+
+      - name: Disposable secrets
+        run: |
+          for k in SOCKET_AUTH_SECRET MODERATION_ADMIN_TOKEN DEMO_PASSWORD; do
+            v="$(openssl rand -hex 24)"; echo "::add-mask::$v"; echo "$k=$v" >> "$GITHUB_ENV"
+          done
+
+      - name: Local PostgreSQL 16 (disposable)
+        run: |
+          brew install postgresql@16 >/dev/null
+          PG="$(brew --prefix postgresql@16)/bin"
+          echo "$PG" >> "$GITHUB_PATH"
+          "$PG/initdb" -D "$RUNNER_TEMP/pg" -U postgres --auth=trust >/dev/null
+          "$PG/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 5432 -k /tmp" -l "$RUNNER_TEMP/pg.log" start
+          "$PG/psql" -h 127.0.0.1 -U postgres -c "alter user postgres password 'postgres'" -c "create database meetopia"
+
+      - name: Web and signaling dependencies, migrations
+        run: |
+          npm ci --no-fund
+          (cd server && npm ci --no-fund)
+          node scripts/prepare-disposable-db.cjs
+          npx prisma migrate deploy
+
+      - name: Start local Next.js and Socket.IO
+        run: |
+          nohup npm run dev:next -- --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/next.log" 2>&1 &
+          nohup env PORT=3103 node server/index.js > "$RUNNER_TEMP/signal.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:3103/health >/dev/null && curl -sf -o /dev/null http://127.0.0.1:3100/ && break; sleep 2; done
+          # Warm the dev-mode routes the app will call.
+          for p in /api/auth/me /api/chemistry/passport /api/connections /api/auth/socket-token /api/auth/turn /api/notifications; do curl -s -o /dev/null "http://127.0.0.1:3100$p" || true; done
+
+      - name: Seed fictional demo members via the real flow
+        run: node scripts/appstore/seed.cjs
+
+      - name: Build the real iOS app for the Simulator (unsigned Release)
+        working-directory: apps/mobile
+        run: |
+          npm ci --no-fund
+          npx expo prebuild --platform ios --clean
+          /usr/libexec/PlistBuddy -c 'Print :NSAppTransportSecurity' ios/*/Info.plist || true
+          WS=$(ls -d ios/*.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO -quiet
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          echo "APP_PATH=$PWD/$APP" >> "$GITHUB_ENV"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Capture on iPhone and iPad simulators
+        run: |
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          want=sys.argv[1]; d=json.load(sys.stdin)['devices']
+          c=[x for r,l in d.items() if 'iOS' in r for x in l if re.fullmatch(want,x['name'])]
+          print(c[-1]['udid'] if c else '')" "$1"; }
+          run_device() {
+            local name="$1" pattern="$2" udid
+            udid=$(pick "$pattern"); [ -n "$udid" ] || { echo "no simulator for $pattern"; xcrun simctl list devices available; return 1; }
+            xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
+            xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+            xcrun simctl ui "$udid" appearance dark || true
+            xcrun simctl install "$udid" "$APP_PATH"
+            pkill -f partner-bot.cjs || true
+            nohup node scripts/appstore/partner-bot.cjs > "$RUNNER_TEMP/bot-$name.log" 2>&1 &
+            mkdir -p "appstore-screenshots/$name"
+            maestro --device "$udid" test -e DEMO_USER=maya -e DEMO_PASSWORD="$DEMO_PASSWORD" -e OUT="appstore-screenshots/$name" \
+              --debug-output "$RUNNER_TEMP/maestro-$name" .maestro/appstore.yaml || echo "::warning::maestro flow incomplete on $name"
+            xcrun simctl io "$udid" screenshot "appstore-screenshots/$name/zz-last-state.png" || true
+            xcrun simctl shutdown "$udid"
+          }
+          run_device iphone 'iPhone 1[67] Pro'
+          run_device ipad 'iPad Pro 13-inch.*'
+          for f in appstore-screenshots/*/*.png; do echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"; done
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meetopia-appstore-screenshots
+          path: appstore-screenshots
+          if-no-files-found: warn
+
+      - name: Upload debug output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-debug
+          path: ${{ runner.temp }}/maestro-*
+          if-no-files-found: ignore
+
+      - name: Commit screenshots back to this branch
+        if: always()
+        run: |
+          [ -d appstore-screenshots ] || exit 0
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add appstore-screenshots
+          git commit -m "App Store screenshots from run ${{ github.run_id }} [skip ci] [skip netlify]" || exit 0
+          git push origin HEAD:${{ github.ref_name }}
+
+      - name: Service logs
+        if: always()
+        run: |
+          tail -n 60 "$RUNNER_TEMP/next.log" || true
+          tail -n 60 "$RUNNER_TEMP/signal.log" || true
+          tail -n 40 "$RUNNER_TEMP"/bot-*.log || true
