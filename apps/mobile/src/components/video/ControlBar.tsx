@@ -5,6 +5,11 @@ import { colors } from '@/theme/theme'
 
 interface Props {
   hasPeer: boolean
+  panel?: 'activity' | 'chat' | 'more' | null
+  onToggleChat?: () => void
+  onToggleMore?: () => void
+  onCloseMore?: () => void
+  unreadCount?: number
   isSearching: boolean
   isSocketConnected: boolean
   canStart: boolean
@@ -27,6 +32,7 @@ interface Props {
 
 export default function ControlBar({
   hasPeer,
+  panel, onToggleChat, onToggleMore, onCloseMore, unreadCount = 0,
   isSearching,
   isSocketConnected,
   canStart,
@@ -47,63 +53,32 @@ export default function ControlBar({
   mutualVibe,
 }: Props) {
   const insets = useSafeAreaInsets()
-  return (
-    <View style={[layout.controls, { bottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
-      {mutualVibe && (
-        <Text style={styles.vibeBanner}>Connection saved — you can keep talking</Text>
-      )}
-      <View style={layout.controlRow}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isMuted ? 'Unmute microphone' : 'Mute microphone'} style={[layout.controlBtn, isMuted && styles.active]} onPress={onToggleMute}>
-          <Text style={styles.icon}>{isMuted ? '🔇' : '🎤'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isCameraOff ? 'Turn on camera' : 'Turn off camera'} style={[layout.controlBtn, isCameraOff && styles.active]} onPress={onToggleCamera}>
-          <Text style={styles.icon}>{isCameraOff ? '🚫' : '📹'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Flip camera" style={layout.controlBtn} onPress={onFlipCamera} disabled={isCameraOff}>
-          <Text style={styles.icon}>↻</Text>
-        </TouchableOpacity>
-        {!hasPeer ? (
-          <TouchableOpacity
-            style={[layout.controlBtn, layout.controlBtnPrimary, !canStart && styles.disabled]}
-            accessibilityRole="button" accessibilityLabel="Find an introduction"
-            onPress={onStart}
-            disabled={!isSocketConnected || isSearching || !canStart}
-          >
-            <Text style={styles.icon}>{isSearching ? '…' : '▶'}</Text>
-          </TouchableOpacity>
-        ) : (
-          <>
-            <TouchableOpacity
-              style={[layout.controlBtn, myVibeSent && styles.vibeActive]}
-              accessibilityRole="button" accessibilityLabel={canVibe ? "Choose Vibe" : "Complete the Vibe Room first"}
-              onPress={onVibe}
-              disabled={myVibeSent || !canVibe}
-            >
-              <Text style={styles.icon}>{myVibeSent ? '💚' : '✨'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Keep Exploring" style={layout.controlBtn} onPress={onNext}>
-              <Text style={styles.icon}>⏭</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </View>
-      <View style={styles.safetyRow}>
-        <TouchableOpacity accessibilityRole="button" onPress={onHelp} style={styles.safetyButton}><Text style={styles.safetyText}>Help</Text></TouchableOpacity>
-        {hasPeer && <><TouchableOpacity accessibilityRole="button" accessibilityLabel="Report person" onPress={onReport} style={styles.safetyButton}><Text style={styles.safetyText}>Report</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Block person" onPress={onBlock} style={styles.safetyButton}><Text style={styles.safetyText}>Block</Text></TouchableOpacity></>}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Leave Vibe Room" onPress={onLeave} style={[styles.safetyButton, styles.leave]}><Text style={styles.safetyText}>Leave</Text></TouchableOpacity>
-      </View>
+  const action = (label: string, fn: () => void, active = false, danger = false, disabled = false) => <TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={fn} style={[styles.action, active && styles.active, danger && styles.leave, disabled && styles.disabled]}><Text style={styles.actionText}>{label}</Text></TouchableOpacity>
+  const menu = (label: string, fn: () => void, danger = false) => <TouchableOpacity key={label} accessibilityRole="button" onPress={() => {onCloseMore?.();fn()}} style={styles.menuItem}><Text style={[styles.actionText,danger && {color:'#ffabab'}]}>{label}</Text></TouchableOpacity>
+  return <View style={[layout.controls,{bottom:Math.max(insets.bottom,12)}]} pointerEvents="box-none">
+    {panel === 'more' && <View style={styles.menu}>
+      <View style={styles.menuHeader}><Text style={styles.actionText}>Call options</Text>{menu('Close ×',()=>{})}</View>
+      <View style={styles.menuGrid}>{menu('Flip camera',onFlipCamera)}{menu('Connection help',onHelp)}{hasPeer && menu('Keep exploring',onNext)}{hasPeer && menu('Report person',onReport,true)}{hasPeer && menu('Block person',onBlock,true)}</View>
+    </View>}
+    {hasPeer && canVibe && !myVibeSent && <TouchableOpacity style={styles.vibeButton} onPress={onVibe} accessibilityRole="button"><Text style={styles.actionText}>♥ Send a Vibe</Text></TouchableOpacity>}
+    <View style={styles.row}>
+      {action(isMuted?'Unmute':'Mute',onToggleMute,isMuted)}
+      {action(isCameraOff?'Camera on':'Camera off',onToggleCamera,isCameraOff)}
+      {!hasPeer && action(isSearching?'Searching…':'Find an introduction',onStart,false,false,!isSocketConnected||isSearching||!canStart)}
+      {hasPeer && action(unreadCount?'Chat •':'Chat',()=>onToggleChat?.(),panel==='chat')}
+      {action('More',()=>onToggleMore?.(),panel==='more')}
+      {action('Leave',onLeave,false,true)}
     </View>
-  )
+  </View>
 }
-
-const styles = StyleSheet.create({
-  safetyRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 6, paddingHorizontal: 8, width: '100%', maxWidth: 448 },
-  safetyButton: { flex: 1, minHeight: 44, maxWidth: 100, alignItems: 'center', justifyContent: 'center', backgroundColor: '#302440', borderRadius: 14 },
-  leave: { backgroundColor: '#A62C3D' },
-  safetyText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  active: { backgroundColor: 'rgba(255,255,255,0.35)' },
-  vibeActive: { backgroundColor: colors.brandPurple },
-  disabled: { opacity: 0.45 },
-  vibeBanner: { color: colors.success, fontSize: 14, fontWeight: '600', marginBottom: 8, textAlign: 'center' },
-  icon: { fontSize: 18 },
+const styles=StyleSheet.create({
+  row:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,padding:8,borderRadius:24,backgroundColor:'rgba(18,16,24,0.92)',maxWidth:500,width:'96%'},
+  action:{flex:1,minHeight:48,justifyContent:'center',alignItems:'center',borderRadius:14,backgroundColor:'rgba(255,255,255,0.09)',paddingHorizontal:3},
+  actionText:{color:'#fff',fontSize:12,fontWeight:'600',textAlign:'center'},
+  active:{backgroundColor:'#6741C4'},leave:{backgroundColor:'#A62C3D'},disabled:{opacity:0.45},
+  menu:{width:'94%',maxWidth:450,padding:12,marginBottom:8,borderRadius:18,backgroundColor:colors.bgElevated,borderWidth:1,borderColor:colors.borderStrong},
+  menuHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  menuGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},
+  menuItem:{minHeight:44,flexGrow:1,justifyContent:'center',paddingHorizontal:10,borderRadius:12,backgroundColor:colors.surface},
+  vibeButton:{width:'94%',maxWidth:450,minHeight:44,marginBottom:6,borderRadius:16,backgroundColor:colors.brandPurple,alignItems:'center',justifyContent:'center'}
 })

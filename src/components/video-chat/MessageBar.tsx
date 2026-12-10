@@ -29,15 +29,16 @@ export default function MessageBar({
   onFocus,
   isDarkTheme = true,
 }: MessageBarProps) {
-  const bubblesEndRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (showBubbles && messages.length > 0) {
-      bubblesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+      const el = scrollRef.current
+      if (el) el.scrollTop = el.scrollHeight
     }
   }, [messages, showBubbles, isPeerTyping])
 
-  const recentMessages = messages.slice(-3)
+  const recentMessages = messages.slice(-50)
   const hasBubbles = showBubbles && (recentMessages.length > 0 || isPeerTyping)
 
   return (
@@ -45,7 +46,8 @@ export default function MessageBar({
       <AnimatePresence>
         {hasBubbles && (
           <motion.div
-            className="mb-2 space-y-1.5 max-h-36 overflow-y-auto pointer-events-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            ref={scrollRef}
+            className="mb-2 space-y-1.5 max-h-[min(30dvh,15rem)] overflow-y-auto pointer-events-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
@@ -59,7 +61,7 @@ export default function MessageBar({
                 <div
                   className={`max-w-[88%] px-3.5 py-2 rounded-[1.25rem] text-[15px] leading-snug shadow-md backdrop-blur-xl ${
                     message.sender === 'me'
-                      ? 'bg-[#0A84FF]/92 text-white rounded-br-[0.35rem]'
+                      ? 'bg-violet-600 text-white rounded-br-[0.35rem]'
                       : isDarkTheme
                         ? 'bg-white/18 text-white rounded-bl-[0.35rem]'
                         : 'bg-white/85 text-gray-900 rounded-bl-[0.35rem]'
@@ -78,7 +80,7 @@ export default function MessageBar({
                 </div>
               </div>
             )}
-            <div ref={bubblesEndRef} />
+
           </motion.div>
         )}
       </AnimatePresence>
@@ -109,7 +111,7 @@ export default function MessageBar({
           disabled={disabled || !value.trim()}
           className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-150 ${
             value.trim()
-              ? 'bg-[#0A84FF] hover:bg-[#0077ED] text-white scale-100'
+              ? 'bg-violet-600 hover:bg-violet-500 text-white scale-100'
               : isDarkTheme
                 ? 'bg-white/8 text-white/30 scale-95'
                 : 'bg-black/5 text-gray-400 scale-95'

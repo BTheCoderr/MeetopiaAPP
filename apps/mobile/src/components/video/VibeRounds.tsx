@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { VibeRoomState } from '@/types/vibeRoom'
 import { colors, displayFamily, radius } from '@/theme/theme'
 
 type Props = {
   room: VibeRoomState | null
+  docked?: boolean
+  expanded?: boolean
+  onExpandedChange?: (expanded:boolean)=>void
   roomError?: string | null
   onAnswer: (choice: string) => void
   onNext: () => void
@@ -17,18 +21,23 @@ export default function VibeRounds(props: Props) {
   return <RoomPanel key={props.room.sessionId} {...props} room={props.room} />
 }
 
-function RoomPanel({ room, roomError, onAnswer, onNext, onContribute, onApprove }: Props & { room: VibeRoomState }) {
-  const [expanded, setExpanded] = useState(true)
-  if (!expanded) return <View style={styles.position} pointerEvents="box-none"><Pressable accessibilityRole="button" onPress={() => setExpanded(true)} style={styles.compact}><Text style={styles.optionText}>Vibe activities · Open</Text></Pressable></View>
+function RoomPanel({ room, roomError, onAnswer, onNext, onContribute, onApprove, docked, expanded: controlledExpanded, onExpandedChange }: Props & { room: VibeRoomState }) {
+  const [localExpanded,setLocalExpanded] = useState(!docked)
+  const expanded = controlledExpanded ?? localExpanded
+  const setExpanded = (value:boolean) => {setLocalExpanded(value);onExpandedChange?.(value)}
+  const {height}=useWindowDimensions()
+  const insets=useSafeAreaInsets()
+  const position=docked ? [styles.docked,{bottom:Math.max(insets.bottom,12)+78}] : styles.position
+  if (!expanded) return <View style={position} pointerEvents="box-none"><Pressable accessibilityRole="button" onPress={() => setExpanded(true)} style={[styles.compact,docked && {alignSelf:'stretch',borderRadius:16,paddingVertical:10}]}><Text style={styles.kicker}>{room.themeTitle} · {room.index+1} of {room.total}</Text><Text style={styles.optionText}>{room.round?.title}  ⌃</Text></Pressable></View>
   const round = room.round
   const answerOptions = round?.options ?? []
   const labelFor = (id: string) => answerOptions.find(option => option.id === id)?.label || 'Answered'
   const bridge = room.bridge
 
-  return <View style={styles.position} pointerEvents="box-none">
-    <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent} nestedScrollEnabled>
-      <View style={styles.panelHeader}><Text style={styles.kicker}>Conversation activities</Text><Pressable accessibilityRole="button" accessibilityLabel="Hide Vibe activities" onPress={() => setExpanded(false)} style={styles.hideButton}><Text style={styles.optionText}>Hide</Text></Pressable></View>
-      <Text style={styles.hint}>You can keep talking while this panel is hidden.</Text>
+  return <View style={position} pointerEvents="box-none">
+    <View style={[styles.panel,docked && {maxHeight:Math.min(height*0.52,480),overflow:'hidden'}]}>
+      <View style={[styles.panelHeader,{paddingHorizontal:14,borderBottomWidth:1,borderBottomColor:colors.border}]}><Text style={styles.kicker}>Vibe activities</Text><Pressable accessibilityRole="button" accessibilityLabel="Hide Vibe activities" onPress={() => setExpanded(false)} style={styles.hideButton}><Text style={styles.optionText}>Close ×</Text></Pressable></View>
+    <ScrollView style={{flexGrow:0,flexShrink:1}} contentContainerStyle={styles.panelContent} nestedScrollEnabled>
       {roomError ? <Text accessibilityLiveRegion="polite" style={styles.hint}>{roomError}</Text> : null}
       <Text style={styles.kicker}>{room.themeTitle}  ·  {room.completed ? 'Shared' : `${room.index + 1} of ${room.total}`}</Text>
       {room.completed ? <>
@@ -75,10 +84,12 @@ function RoomPanel({ room, roomError, onAnswer, onNext, onContribute, onApprove 
         </>}
       </>}
     </ScrollView>
+    </View>
   </View>
 }
 
 const styles = StyleSheet.create({
+  docked: {position:'absolute',left:14,right:14,zIndex:39,maxWidth:450,alignSelf:'center'},
   position: { position: 'absolute', top: 94, left: 14, right: 14, bottom: 224, zIndex: 27 },
   panel: { backgroundColor: colors.bgElevated, borderColor: colors.borderStrong, borderWidth: 1, borderRadius: radius.lg, flexGrow: 0 },
   panelContent: { padding: 18 },

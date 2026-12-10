@@ -1,4 +1,4 @@
-import { View, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native'
+import { View, TextInput, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { layout } from './mobileLayout'
 import type { ChatMessage } from '@/types/videoChat'
@@ -11,6 +11,7 @@ interface Props {
   onSend: () => void
   disabled?: boolean
   isPeerTyping?: boolean
+  onClose?: () => void
 }
 
 export default function MessageBar({
@@ -20,14 +21,16 @@ export default function MessageBar({
   onSend,
   disabled,
   isPeerTyping,
+  onClose,
 }: Props) {
   const insets = useSafeAreaInsets()
-  const recent = messages.slice(-2)
+  const recent = messages.slice(-50)
 
   return (
-    <View style={[layout.messagePill, { bottom: Math.max(insets.bottom, 12) + 132 }]} pointerEvents="box-none">
+    <View style={[layout.messagePill, { bottom: Math.max(insets.bottom, 12) + 78,backgroundColor:colors.bgElevated,borderRadius:20,padding:12,borderWidth:1,borderColor:colors.borderStrong }]} pointerEvents="auto">
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={styles.bubbleText}>Chat</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close chat" onPress={onClose} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Text style={styles.bubbleText}>×</Text></TouchableOpacity></View>
       {(recent.length > 0 || isPeerTyping) && (
-        <View style={styles.bubbles}>
+        <ScrollView style={{maxHeight:180}} contentContainerStyle={styles.bubbles} ref={el=>{if(el)el.scrollToEnd({animated:false})}}>
           {recent.map(m => (
             <View
               key={m.id}
@@ -37,7 +40,7 @@ export default function MessageBar({
             </View>
           ))}
           {isPeerTyping && <Text style={styles.typing}>typing…</Text>}
-        </View>
+        </ScrollView>
       )}
       <View style={styles.pill}>
         <TextInput

@@ -33,6 +33,15 @@ export default function VideoChatPage() {
 function LegacyVideoChatPage() {
   const router = useRouter()
   const state = useVideoChatState()
+  const [panel, setPanel] = useState<'activity' | 'chat' | 'more' | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [dismissedError, setDismissedError] = useState<string | null>(null)
+  const togglePanel = (next: 'activity' | 'chat' | 'more') => setPanel(current => current === next ? null : next)
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
   const [themeId, setThemeId] = useState<VibeThemeId | null>(null)
   const [directConnectionId, setDirectConnectionId] = useState<string | null>(null)
   const [incomingCallId, setIncomingCallId] = useState<string | null>(null)
@@ -75,16 +84,20 @@ function LegacyVideoChatPage() {
     remoteVideoRef,
     bandwidthQuality: state.bandwidthQuality,
     isAdaptiveQuality: state.isAdaptiveQuality,
-    onError: state.setError,
+    onError: setNotice,
   })
 
   const messages = useVideoChatMessages({
     socket: chat.socket,
     currentPeer: chat.currentPeer,
-    chatOpen: state.isChatOpen,
+    chatOpen: panel === 'chat',
   })
 
   const { isReportModalOpen, handleReport, openReportModal, closeReportModal } = useReporting()
+  const connectionError = state.error || messages.error
+  useEffect(() => { setDismissedError(null) }, [connectionError])
+  useEffect(() => { setPanel(null); setNotice(null) }, [chat.currentPeer])
+  useEffect(() => { if (chat.room?.completed) setPanel(current => current === 'activity' ? null : current) }, [chat.room?.completed])
 
   useEffect(() => {
     document.body.classList.add('overflow-hidden', 'video-chat-active')
@@ -151,10 +164,10 @@ function LegacyVideoChatPage() {
         return
       }
 
-      state.setError('For true full-screen on iPhone, add Meetopia to your Home Screen and open it from there.')
+      setNotice('For true full-screen on iPhone, add Meetopia to your Home Screen and open it from there.')
     } catch (error) {
       console.error('Fullscreen request failed:', error)
-      state.setError('Full-screen mode is not available in this browser. Add Meetopia to your Home Screen for the FaceTime-style view.')
+      setNotice('Full-screen mode is not available in this browser. Add Meetopia to your Home Screen for the FaceTime-style view.')
     }
   }, [state.setError])
 
@@ -223,8 +236,7 @@ function LegacyVideoChatPage() {
       }
       if (e.code === 'KeyC' && !e.repeat) {
         e.preventDefault()
-        const input = document.querySelector('input[type="text"]')
-        if (input instanceof HTMLInputElement) input.focus()
+        if (chat.currentPeer) setPanel('chat')
       }
       if (e.code === 'KeyH' && !e.repeat) {
         e.preventDefault()
@@ -255,7 +267,7 @@ function LegacyVideoChatPage() {
 
 
 
-      <VibeRounds room={chat.room} roomError={chat.roomError} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} />
+
       {chat.introduction && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#090718]/95 p-5 text-white">
           <div className="w-full max-w-md bg-night-raised p-8">
@@ -279,16 +291,12 @@ function LegacyVideoChatPage() {
         </div>
       )}
 
-      {(state.error || messages.error) && (
-        <div className="absolute top-[calc(4.25rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-20 max-w-md w-full px-4">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-red-900/80 backdrop-blur-sm text-white text-sm">
-            <span role="alert">{state.error || messages.error}</span>
-            <button
-              onClick={() => state.setShowTroubleshooting(true)}
-              className="shrink-0 underline hover:no-underline text-red-200"
-            >
-              Get help
-            </button>
+      {(notice || (connectionError && dismissedError !== connectionError)) && (
+        <div className="absolute top-[calc(4.25rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[34] max-w-md w-full px-4">
+          <div className="flex items-center gap-3 px-4 py-2 rounded-2xl bg-night-raised/95 border border-white/15 shadow-lg text-white text-sm">
+            <span role={notice ? 'status' : 'alert'} className="flex-1">{notice || connectionError}</span>
+            {!notice && <button onClick={() => state.setShowTroubleshooting(true)} className="shrink-0 text-violet-200 underline">Help</button>}
+            <button type="button" aria-label="Dismiss notification" className="shrink-0 min-w-10 min-h-10 text-xl" onClick={() => notice ? setNotice(null) : setDismissedError(connectionError)}>×</button>
           </div>
         </div>
       )}
@@ -316,13 +324,16 @@ function LegacyVideoChatPage() {
         }}
         onToggleBlur={state.toggleBlurRemoteVideo}
         onReportExplicit={handleReportExplicit}
+        compactControls
         onControlsActivity={state.showControlsTemporarily}
         onToggleControls={state.toggleControlsVisibility}
       />
 
-      <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-3 px-2 pointer-events-none">
-      <ChatPanel
-        isChatOpen={state.isChatOpen}
+      <div className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-3 pointer-events-none">
+      {chat.room && !chat.room.completed && panel !== 'chat' && panel !== 'more' && <VibeRounds room={chat.room} roomError={chat.roomError} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} docked expanded={panel === 'activity'} onExpandedChange={value => setPanel(value ? 'activity' : null)} />}
+      {chat.currentPeer && panel === 'chat' && <ChatPanel
+        isChatOpen={true}
+        onClose={() => setPanel(null)}
         isDarkTheme={state.isDarkTheme}
         hasPeer={Boolean(chat.currentPeer)}
         updatedMessages={messages.updatedMessages}
@@ -331,11 +342,18 @@ function LegacyVideoChatPage() {
         markAllAsRead={messages.markAllAsRead}
         handleMessageChange={messages.handleMessageChange}
         handleSendMessage={messages.handleSendMessage}
-        onFocus={state.handleChatFocus}
-      />
+        onFocus={state.showControls}
+      />}
       <ControlBar
         // Never auto-hide the controls while a Vibe decision is pending.
-        areControlsVisible={state.areControlsVisible || (chat.room?.completed === true && !chat.hasVibed)}
+        areControlsVisible={true}
+        panel={panel}
+        onToggleChat={() => togglePanel('chat')}
+        onToggleMore={() => togglePanel('more')}
+        onCloseMore={() => setPanel(null)}
+        unreadCount={panel === 'chat' ? 0 : messages.updatedMessages.filter(m => m.sender === 'peer').length}
+        onToggleBlur={state.toggleBlurRemoteVideo}
+        blurRemoteVideo={state.blurRemoteVideo}
         isSocketConnected={chat.isSocketConnected}
         isSearching={state.isSearching}
         buttonCooldown={state.buttonCooldown}
