@@ -60,7 +60,7 @@ export default function ControlBar({
       <View style={styles.menuHeader}><Text style={styles.actionText}>Call options</Text>{menu('Close ×',()=>{})}</View>
       <View style={styles.menuGrid}>{menu('Flip camera',onFlipCamera)}{menu('Connection help',onHelp)}{hasPeer && menu('Keep exploring',onNext)}{hasPeer && menu('Report person',onReport,true)}{hasPeer && menu('Block person',onBlock,true)}</View>
     </View>}
-    {hasPeer && canVibe && !myVibeSent && <TouchableOpacity style={styles.vibeButton} onPress={onVibe} accessibilityRole="button"><Text style={styles.actionText}>♥ Send a Vibe</Text></TouchableOpacity>}
+    {hasPeer && canVibe && !myVibeSent && !panel && <TouchableOpacity style={styles.vibeButton} onPress={onVibe} accessibilityRole="button"><Text style={styles.actionText}>♥ Send a Vibe</Text></TouchableOpacity>}
     <View style={styles.row}>
       {action(isMuted?'Unmute':'Mute',onToggleMute,isMuted)}
       {action(isCameraOff?'Camera on':'Camera off',onToggleCamera,isCameraOff)}
