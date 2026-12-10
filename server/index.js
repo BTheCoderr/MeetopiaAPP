@@ -347,6 +347,8 @@ const vibeRooms = createVibeRoomSessions({
 // Invitations do NOT create a media pair. The server grants WebRTC relay access
 // only after two independently authenticated, adult participants both accept.
 const introductions = createConsentIntroductions({
+  // Counts only: no account IDs, names, preferences, tokens or SDP.
+  onDiagnostic: summary => console.log('[MatchQueue]', JSON.stringify(summary)),
   canIntroduce: (a, b) => (
     Boolean(a.connected && b.connected && a.data.adultConfirmed && b.data.adultConfirmed) &&
     Boolean(a.data.userId && b.data.userId && a.data.userId !== b.data.userId) &&
@@ -800,9 +802,9 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('disconnect', () => {
+  socket.on('disconnect', (reason) => {
     clearTimeout(accountTimer);
-    console.log('User disconnected:', socket.id);
+    console.log('User disconnected:', socket.id, 'reason:', reason);
     cancelPendingCallFromCaller(socket.id);
     clearActivePair(socket.id, true);
     removeFromMatchQueues(socket.id);
