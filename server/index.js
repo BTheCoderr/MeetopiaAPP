@@ -433,10 +433,15 @@ io.on('connection', (socket) => {
   };
   accountTimer = setTimeout(recheck, 15000);
 
-  socket.on('vibe-room-hello', ({ version, token } = {}, ack) => {
+  socket.on('vibe-room-hello', (payload, ack) => {
     if (typeof ack !== 'function') return;
+    const { version, token } = payload && typeof payload === 'object' ? payload : {};
+    const respond = (status) => {
+      console.log('[VibeHandshake]', status);
+      ack({ protocol: VIBE_ROOM_PROTOCOL, status });
+    };
     if (version !== VIBE_ROOM_PROTOCOL || !requireVibeRoomProtocol(socket)) {
-      ack({ protocol: VIBE_ROOM_PROTOCOL, status: 'update-required' });
+      respond('update-required');
       return;
     }
     // The token was JUST issued by the authenticated account API; checking it
@@ -444,13 +449,13 @@ io.on('connection', (socket) => {
     // using stale blocks, age confirmation or Chemistry Passport settings.
     const current = verifySocketToken(token);
     if (!current || current.sub !== socket.data.userId || (socket.data.accountVersion !== undefined && current.accountVersion !== socket.data.accountVersion)) {
-      ack({ protocol: VIBE_ROOM_PROTOCOL, status: 'reauthenticate' });
+      respond('reauthenticate');
       return;
     }
     socket.data.adultConfirmed = current.adultConfirmed === true;
     socket.data.blockedUserIds = new Set(Array.isArray(current.blocked) ? current.blocked : []);
     socket.data.passport = validatePassport(current.passport);
-    ack({ protocol: VIBE_ROOM_PROTOCOL, status: 'ready' });
+    respond('ready');
   });
 
   socket.on('find-user', ({ themeId } = {}) => {
