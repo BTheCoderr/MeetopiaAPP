@@ -34,7 +34,7 @@ function comparePassports(a, b) {
  * No WebRTC authorization is granted here. Only onApproved may call pairUsers,
  * after both authenticated sockets explicitly accept the same live invitation.
  */
-function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, searchTtlMs = 90000, now = Date.now }) {
+function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, searchTtlMs = 90000, now = Date.now, onDiagnostic = () => {} }) {
   const waiting = new Map()
   const pending = new Map()
   const bySocket = new Map()
@@ -86,19 +86,23 @@ function createConsentIntroductions({ canIntroduce, onApproved, ttlMs = 30000, s
       return false
     }
     let best = null
+    const rejected = { differentTheme: 0, unavailable: 0, incompatible: 0, policy: 0 }
     for (const entry of waiting.values()) {
       const candidate = entry.socket
-      if (entry.themeId !== theme.id) continue
-      if (!candidate.connected || candidate.id === socket.id || candidate.data.userId === socket.data.userId) continue
+      if (entry.themeId !== theme.id) { rejected.differentTheme++; continue }
+      if (!candidate.connected || candidate.id === socket.id || candidate.data.userId === socket.data.userId) { rejected.unavailable++; continue }
       const comparison = comparePassports(socket.data.passport, candidate.data.passport)
-      if (!comparison || !canIntroduce(socket, candidate)) continue
+      if (!comparison) { rejected.incompatible++; continue }
+      if (!canIntroduce(socket, candidate)) { rejected.policy++; continue }
       if (!best || comparison.score > best.comparison.score) best = { candidate, comparison }
     }
+    onDiagnostic({ outcome: best ? 'offered' : 'queued', waiting: waiting.size, ...rejected })
     if (!best) {
       const entry = { socket, themeId: theme.id, timer: null }
       entry.timer = setTimeout(() => {
         if (waiting.get(socket.id) !== entry) return
         removeWaiting(socket.id)
+        onDiagnostic({ outcome: 'timeout', waiting: waiting.size })
         if (socket.connected) socket.emit('match-error', { code: 'SEARCH_TIMEOUT', message: 'No compatible member is available in this Vibe Session right now. Try again or choose another session.' })
       }, searchTtlMs)
       entry.timer.unref?.()

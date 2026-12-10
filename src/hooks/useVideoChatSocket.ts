@@ -91,6 +91,14 @@ export function useVideoChatSocket({
   const directCallAttemptedRef = useRef<string | null>(null)
   const incomingCallAcceptedRef = useRef<string | null>(null)
   const searchGenerationRef = useRef(0)
+  // Retain only a user's explicit, still-pending search across brief transport loss.
+  // Never resume an offered/accepted introduction or a completed call.
+  const searchIntentRef = useRef<{themeId: VibeThemeId; expiresAt: number; retries: number} | null>(null)
+  const resumeSearchRef = useRef(false)
+  const clearSearchIntent = useCallback(() => {
+    searchIntentRef.current = null
+    resumeSearchRef.current = false
+  }, [])
 
   useEffect(() => {
     socketRef.current = socket
@@ -165,7 +173,7 @@ export function useVideoChatSocket({
         transports: ['polling', 'websocket'],
         reconnectionAttempts: 5,
         reconnectionDelay: 1000,
-        timeout: 10000,
+        timeout: 25000,
         auth: (callback) => {
           if (firstToken) {
             const value = firstToken
@@ -211,7 +219,10 @@ export function useVideoChatSocket({
       newSocket.on('connect_error', (err) => {
         console.error(LOG, 'connect_error', err.message)
         setIsSocketConnected(false)
-        setIsSearching(false)
+        if (err.message === 'AUTH_REQUIRED' || !resumeSearchRef.current) {
+          clearSearchIntent()
+          setIsSearching(false)
+        }
         setError(err.message === 'AUTH_REQUIRED'
           ? 'Meetopia video authentication was rejected. Please sign in again or contact support.'
           : 'Unable to connect to Meetopia right now. Please try again.')
@@ -219,16 +230,22 @@ export function useVideoChatSocket({
 
       newSocket.on('disconnect', (reason) => {
         searchGenerationRef.current += 1
-        console.log(LOG, 'socket disconnected')
+        console.log(LOG, 'socket disconnected', reason)
+        const intent = searchIntentRef.current
+        const canResume = ['transport close', 'transport error', 'ping timeout'].includes(reason)
+          && Boolean(intent && intent.expiresAt > Date.now() && intent.retries < 2)
+        resumeSearchRef.current = canResume
+        if (!canResume) clearSearchIntent()
         setIsSocketConnected(false)
         pendingNextRef.current = null
         resetCall()
-        setIsSearching(false)
-        setError(reason === 'io server disconnect' ? 'Video access ended. Sign in again or contact support.' : 'Connection lost. Attempting to reconnect...')
+        setIsSearching(canResume)
+        setError(canResume ? 'Connection interrupted. Rejoining your search when connected…' : reason === 'io server disconnect' ? 'Video access ended. Sign in again or contact support.' : 'Connection lost. Attempting to reconnect...')
       })
 
       newSocket.on('match-error', ({ code, message }: { code?: string; message?: string }) => {
         console.warn(LOG, 'match-error', code, message)
+        clearSearchIntent()
         setIsSearching(false)
         setError(message || 'Unable to find an introduction right now. Please try again.')
         if (code === 'AUTH_REQUIRED') {
@@ -241,12 +258,14 @@ export function useVideoChatSocket({
       })
 
       newSocket.on('search-cancelled', () => {
+        clearSearchIntent()
         setIsSearching(false); setIntroduction(null); setError(null)
       })
       newSocket.on('introduction-searching', () => {
         setIsSearching(true); setIntroduction(null); setError(null)
       })
       newSocket.on('introduction-offered', (invite: Omit<IntroductionState, 'accepted'>) => {
+        clearSearchIntent()
         setIntroduction({ ...invite, accepted: false })
         setIsSearching(false)
         setError(null)
@@ -255,13 +274,14 @@ export function useVideoChatSocket({
         setIntroduction(current => current?.invitationId === invitationId ? { ...current, accepted: true } : current)
       })
       const ended = ({ reason }: { reason?: string }) => {
+        clearSearchIntent()
         setIntroduction(null); setIsSearching(false)
         if (reason) setError(reason)
       }
       newSocket.on('introduction-declined', ended)
       newSocket.on('introduction-expired', ended)
       newSocket.on('introduction-cancelled', ended)
-      newSocket.on('introduction-approved', () => { setIntroduction(null); setError(null) })
+      newSocket.on('introduction-approved', () => { clearSearchIntent(); setIntroduction(null); setError(null) })
       newSocket.on('vibe-room-state', (next: VibeRoomState) => { setRoom(next); setRoomError(null) })
       newSocket.on('vibe-room-ended', () => { setRoom(null); setRoomError(null) })
       newSocket.on('vibe-room-error', ({ message }: { message?: string }) => {
@@ -358,11 +378,12 @@ export function useVideoChatSocket({
 
     return () => {
       disposed = true
+      clearSearchIntent()
       newSocket?.removeAllListeners()
       newSocket?.disconnect()
       socketRef.current = null
     }
-  }, [router, setError, setIsSearching, resetCall])
+  }, [router, setError, setIsSearching, resetCall, clearSearchIntent])
 
   // WebRTC handlers on the current peer connection (stable refs for ICE peer id)
   useEffect(() => {
@@ -585,6 +606,7 @@ export function useVideoChatSocket({
           setError(vibeReadinessMessage(readiness))
           return
         }
+        searchIntentRef.current = {themeId: pendingNext.themeId, expiresAt: Date.now() + 90000, retries: 0}
         sock.emit('find-next-user', { themeId: pendingNext.themeId })
         startCooldown()
       })
@@ -746,6 +768,34 @@ export function useVideoChatSocket({
     return () => clearInterval(interval)
   }, [remoteStream, peerConnection, isAdaptiveQuality, setBandwidthQuality])
 
+  useEffect(() => {
+    const intent = searchIntentRef.current
+    if (!resumeSearchRef.current || !intent || !isSocketConnected || !socket?.connected ||
+      !peerConnection || readyPcRef.current !== peerConnection || !isPeerConnectionUsable(peerConnection)) return
+    if (intent.expiresAt <= Date.now() || intent.retries >= 2) {
+      clearSearchIntent()
+      setIsSearching(false)
+      setError('Your search expired during reconnection. Please try again.')
+      return
+    }
+    resumeSearchRef.current = false
+    intent.retries += 1
+    const generation = ++searchGenerationRef.current
+    void checkVibeRoomServer(socket).then(readiness => {
+      if (generation !== searchGenerationRef.current || searchIntentRef.current !== intent) return
+      if (readiness !== 'ready' || !socket.connected || !readyPcRef.current || Date.now() >= intent.expiresAt) {
+        clearSearchIntent()
+        setIsSearching(false)
+        setError('Could not resume your introduction search. Please try again.')
+        return
+      }
+      console.log(LOG, 'resuming introduction after reconnect')
+      setIsSearching(true)
+      setError(null)
+      socket.emit('find-user', {themeId: intent.themeId})
+    })
+  }, [isSocketConnected, socket, peerConnection, stream, clearSearchIntent, setError, setIsSearching])
+
   const handleStartChat = useCallback(() => {
     if (buttonCooldown || !themeId) return
     if (!socket?.connected || !stream || !readyPcRef.current) {
@@ -753,12 +803,15 @@ export function useVideoChatSocket({
       return
     }
     const requestId = ++searchGenerationRef.current
+    searchIntentRef.current = {themeId, expiresAt: Date.now() + 90000, retries: 0}
+    resumeSearchRef.current = false
     setIsSearching(true)
     setError(null)
     setIntroduction(null)
     void checkVibeRoomServer(socket).then(readiness => {
       if (requestId !== searchGenerationRef.current) return
       if (readiness !== 'ready' || !socket.connected || !readyPcRef.current) {
+        clearSearchIntent()
         setIsSearching(false)
         console.warn(LOG, 'introduction readiness', readiness, { connected: socket.connected, peerReady: Boolean(readyPcRef.current) })
         setError(vibeReadinessMessage(readiness))
@@ -767,29 +820,32 @@ export function useVideoChatSocket({
       socket.emit('find-user', { themeId })
       startCooldown()
     })
-  }, [socket, stream, buttonCooldown, setIsSearching, setError, startCooldown, themeId])
+  }, [socket, stream, buttonCooldown, setIsSearching, setError, startCooldown, themeId, clearSearchIntent])
 
   const handleCancelSearch = useCallback(() => {
     searchGenerationRef.current += 1
+    clearSearchIntent()
     const pendingNext = pendingNextRef.current
     pendingNextRef.current = null
-    if (!socket?.connected) return
-    if (pendingNext) socket.emit('leave-chat')
-    socket.emit('cancel-search')
+    if (socket?.connected) {
+      if (pendingNext) socket.emit('leave-chat')
+      socket.emit('cancel-search')
+    }
     setIsSearching(false)
     setIntroduction(null)
     setError(null)
-  }, [socket, setIsSearching, setError])
+  }, [socket, setIsSearching, setError, clearSearchIntent])
 
   const handleNextPerson = useCallback(() => {
     if (!socket?.connected || !stream || buttonCooldown || !themeId) return
     const requestId = ++searchGenerationRef.current
+    clearSearchIntent()
     pendingNextRef.current = { requestId, themeId }
     resetCall()
     setIsSearching(true)
     setError(null)
     return 'next' as const
-  }, [socket, stream, buttonCooldown, themeId, resetCall, setIsSearching, setError])
+  }, [socket, stream, buttonCooldown, themeId, resetCall, setIsSearching, setError, clearSearchIntent])
 
   const acceptIntroduction = useCallback(() => {
     if (socket?.connected && introduction && !introduction.accepted) {
@@ -867,13 +923,14 @@ export function useVideoChatSocket({
     const confirmLeave = window.confirm('Are you sure you want to leave the chat?')
     if (!confirmLeave) return false
     searchGenerationRef.current += 1
+    clearSearchIntent()
     socket?.emit('leave-chat')
     pendingNextRef.current = null
     resetCall()
     setIsSearching(false)
     router.push('/')
     return true
-  }, [socket, router, resetCall, setIsSearching])
+  }, [socket, router, resetCall, setIsSearching, clearSearchIntent])
 
   const reportExplicitContent = useCallback(() => {
     socket?.emit('report-explicit-content', { timestamp: new Date().toISOString() })
