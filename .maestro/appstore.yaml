@@ -14,6 +14,7 @@ appId: com.meetopia.app
 - inputText: ${DEMO_USER}
 - tapOn: "Password"
 - inputText: ${DEMO_PASSWORD}
+- waitForAnimationToEnd
 - pressKey: Enter
 - extendedWaitUntil:
     visible: "Hey, Maya."
@@ -25,6 +26,9 @@ appId: com.meetopia.app
     commands:
       - stopApp
       - launchApp
+      - extendedWaitUntil:
+          visible: ".*(Welcome back|Hey, Maya).*"
+          timeout: 60000
       - runFlow:
           when:
             visible: "Welcome back"
@@ -33,6 +37,7 @@ appId: com.meetopia.app
             - inputText: ${DEMO_USER}
             - tapOn: "Password"
             - inputText: ${DEMO_PASSWORD}
+            - waitForAnimationToEnd
             - pressKey: Enter
       - extendedWaitUntil:
           visible: "Hey, Maya."
