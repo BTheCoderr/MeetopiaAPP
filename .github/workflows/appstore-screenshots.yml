@@ -58,9 +58,10 @@ jobs:
 
       - name: Disposable secrets
         run: |
-          for k in SOCKET_AUTH_SECRET MODERATION_ADMIN_TOKEN DEMO_PASSWORD; do
+          for k in SOCKET_AUTH_SECRET MODERATION_ADMIN_TOKEN; do
             v="$(openssl rand -hex 24)"; echo "::add-mask::$v"; echo "$k=$v" >> "$GITHUB_ENV"
           done
+          v="$(openssl rand -hex 9)"; echo "::add-mask::$v"; echo "DEMO_PASSWORD=$v" >> "$GITHUB_ENV"
 
       - name: Local PostgreSQL 16 (disposable)
         run: |
@@ -81,7 +82,7 @@ jobs:
       - name: Start local Next.js and Socket.IO
         run: |
           nohup npm run dev:next -- --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/next.log" 2>&1 &
-          nohup env PORT=3103 node server/index.js > "$RUNNER_TEMP/signal.log" 2>&1 &
+          nohup env PORT=3103 node --require ./scripts/appstore/fetch-trace.cjs server/index.js > "$RUNNER_TEMP/signal.log" 2>&1 &
           for i in $(seq 1 90); do curl -sf http://127.0.0.1:3103/health >/dev/null && curl -sf -o /dev/null http://127.0.0.1:3100/ && break; sleep 2; done
           # Warm the dev-mode routes the app will call.
           for p in /api/auth/me /api/chemistry/passport /api/connections /api/auth/socket-token /api/auth/turn /api/notifications; do curl -s -o /dev/null "http://127.0.0.1:3100$p" || true; done
@@ -202,6 +203,6 @@ jobs:
       - name: Service logs
         if: always()
         run: |
-          tail -n 60 "$RUNNER_TEMP/next.log" || true
-          tail -n 60 "$RUNNER_TEMP/signal.log" || true
-          tail -n 40 "$RUNNER_TEMP"/bot-*.log || true
+          echo "=== next (internal/auth routes) ==="; grep -E "internal/signaling|socket-token|signin|Error|⨯" "$RUNNER_TEMP/next.log" | tail -n 80 || true
+          echo "=== signaling (no MatchQueue) ==="; grep -v MatchQueue "$RUNNER_TEMP/signal.log" | tail -n 200 || true
+          echo "=== bot ==="; tail -n 80 "$RUNNER_TEMP"/bot-*.log || true
