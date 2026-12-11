@@ -19,9 +19,11 @@ async function main() {
   let partnerId = null, inRoom = false
   const done = new Set()
   const once = (key, ms, fn) => { if (done.has(key)) return; done.add(key); later(ms, fn) }
-  s.on('disconnect', reason => log('disconnected', reason))
+  s.on('disconnect', reason => { log('disconnected', reason); if (reason === 'io server disconnect') setTimeout(async () => { try { const t = await (await fetch(API + '/api/auth/socket-token', { headers: { Cookie: 'meetopia_session=' + cookie } })).json(); s.auth.token = t.token; s.connect() } catch (e) { log('reconnect failed', e.message) } }, 2000) })
   s.on('account-restricted', m => log('account-restricted', JSON.stringify(m)))
-  s.on('connect', async () => { await s.timeout(5000).emitWithAck('vibe-room-hello', { version: 3, token }).catch(() => {}); log('connected as', USER) })
+  s.on('connect', async () => {
+    inRoom = false; partnerId = null; done.clear()
+    await s.timeout(5000).emitWithAck('vibe-room-hello', { version: 3, token: s.auth.token }).catch(() => {}); log('connected as', USER) })
   s.on('introduction-offered', invite => { log('introduction offered'); later(1500, () => s.emit('introduction-response', { invitationId: invite.invitationId, accept: true })) })
   s.on('user-found', p => { partnerId = p.partnerId; inRoom = true; log('paired') })
   s.on('vibe-room-state', st => {
