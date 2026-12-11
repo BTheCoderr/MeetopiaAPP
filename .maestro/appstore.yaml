@@ -70,11 +70,11 @@ appId: com.meetopia.app
     element: "Your Connections"
 - tapOn: "Your Connections"
 - extendedWaitUntil:
-    visible: "Sam"
+    visible: ".*Sam.*"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 11-connections
-- tapOn: "Sam"
+- tapOn: ".*Sam.*"
 - extendedWaitUntil:
     visible: ".*pick a song.*"
     timeout: 20000
@@ -163,7 +163,7 @@ appId: com.meetopia.app
 - takeScreenshot: 10-its-a-vibe
 - tapOn: "Open Connection"
 - extendedWaitUntil:
-    visible: "Jordan"
+    visible: ".*Jordan.*"
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 13-new-connection
