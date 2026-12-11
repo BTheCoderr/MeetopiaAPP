@@ -1,3 +1,4 @@
+# v7
 # Walks the real Meetopia iOS app (build 18 source) in the Simulator and
 # captures App Store screenshots. Values come from `maestro test -e ...`.
 appId: com.meetopia.app
