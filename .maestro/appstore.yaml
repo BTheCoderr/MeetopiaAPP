@@ -71,6 +71,34 @@ appId: com.meetopia.app
     visible: "Hey, Maya."
     timeout: 120000
 
+# Saved Connections list and a seeded conversation with a shared plan
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hey, Maya."
+    timeout: 120000
+# Saved Connections (seeded through the real flow)
+- scrollUntilVisible:
+    element: "Your Connections"
+- tapOn: "Your Connections"
+- extendedWaitUntil:
+    visible: ".*Sam.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 11-connections
+- tapOn: ".*Sam.*"
+- extendedWaitUntil:
+    visible: ".*pick a song.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 12-connection-detail
+
+# Live call screens need a camera (unavailable in the Simulator); attempted last.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hey, Maya."
+    timeout: 120000
 # Introduction with mutual consent (Jordan, a fictional demo member)
 - tapOn: ".*Music & Memories.*"
 - extendedWaitUntil:
@@ -152,26 +180,4 @@ appId: com.meetopia.app
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 13-new-connection
-
-# Saved Connections list and a seeded conversation with a shared plan
-- stopApp
-- launchApp
-- extendedWaitUntil:
-    visible: "Hey, Maya."
-    timeout: 120000
-# Saved Connections (seeded through the real flow)
-- scrollUntilVisible:
-    element: "Your Connections"
-- tapOn: "Your Connections"
-- extendedWaitUntil:
-    visible: ".*Sam.*"
-    timeout: 20000
-- waitForAnimationToEnd
-- takeScreenshot: 11-connections
-- tapOn: ".*Sam.*"
-- extendedWaitUntil:
-    visible: ".*pick a song.*"
-    timeout: 20000
-- waitForAnimationToEnd
-- takeScreenshot: 12-connection-detail
 
