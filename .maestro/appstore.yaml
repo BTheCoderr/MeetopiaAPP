@@ -40,7 +40,7 @@ appId: com.meetopia.app
 - takeScreenshot: 01-home
 
 # Chemistry Passport
-- tapOn: "Edit your Passport ↗"
+- tapOn: ".*Edit your Passport.*"
 - extendedWaitUntil:
     visible: "Your Chemistry Passport"
     timeout: 20000
@@ -66,9 +66,9 @@ appId: com.meetopia.app
     timeout: 120000
 
 # Introduction with mutual consent (Jordan, a fictional demo member)
-- tapOn: "Music & Memories"
+- tapOn: ".*Music & Memories.*"
 - extendedWaitUntil:
-    visible: "Meet in the Vibe Room"
+    visible: "Accept this introduction"
     timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: 04-introduction
@@ -81,26 +81,26 @@ appId: com.meetopia.app
 - waitForAnimationToEnd
 - takeScreenshot: 06-spark
 - tapOn:
-    text: "Close ×"
+    text: "Hide Vibe activities"
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 05-video
 - tapOn:
     text: ".*THE SPARK.*"
     optional: true
-- tapOn: "Ready for next round"
+- tapOn: ".*Ready for next round.*"
 
 # The Curveball
 - extendedWaitUntil:
     visible: ".*THE CURVEBALL.*"
     timeout: 120000
-- tapOn: "Find a cozy spot and talk for hours"
+- tapOn: ".*Find a cozy spot and talk for hours.*"
 - extendedWaitUntil:
     visible: "The reveal"
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 07-curveball
-- tapOn: "Ready for next round"
+- tapOn: ".*Ready for next round.*"
 
 # The Real Talk
 - extendedWaitUntil:
@@ -108,22 +108,22 @@ appId: com.meetopia.app
     timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: 08-real-talk
-- tapOn: "Create something together"
+- tapOn: ".*Create something together.*"
 
 # The Bridge
 - extendedWaitUntil:
     visible: ".*THE BRIDGE.*"
     timeout: 120000
 - tapOn:
-    text: "Trade favorite songs at a listening spot"
+    text: ".*Trade favorite songs at a listening spot.*"
     optional: true
 - tapOn:
-    text: "An outdoor park"
+    text: ".*An outdoor park.*"
     optional: true
 - extendedWaitUntil:
     visible: "What you made together"
     timeout: 30000
-- tapOn: "Approve & share if we both Vibe"
+- tapOn: ".*Approve & share if we both Vibe.*"
 - extendedWaitUntil:
     visible: "You made something together."
     timeout: 30000
@@ -132,7 +132,7 @@ appId: com.meetopia.app
 
 # Mutual Vibe → Connection
 - tapOn:
-    text: "Close ×"
+    text: "Hide Vibe activities"
     optional: true
 - tapOn: ".*Send a Vibe"
 - extendedWaitUntil:
@@ -140,7 +140,7 @@ appId: com.meetopia.app
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 10-its-a-vibe
-- tapOn: "Open Connection"
+- tapOn: ".*Open Connection.*"
 - extendedWaitUntil:
     visible: ".*Jordan.*"
     timeout: 30000
