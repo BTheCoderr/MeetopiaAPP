@@ -99,7 +99,20 @@ jobs:
           done
           CID=$(curl -s -b "$J" http://127.0.0.1:3100/api/connections | python3 -c "import json,sys;d=json.load(sys.stdin);c=d.get('connections') or [];print(c[0]['id'] if c else '')" || true)
           [ -n "$CID" ] && for p in "" /messages /creation /encore; do curl -s -b "$J" -o /dev/null -w "conn$p %{http_code}\n" "http://127.0.0.1:3100/api/connections/$CID$p"; done
-          curl -s -b "$J" -X POST -o /dev/null http://127.0.0.1:3100/api/auth/signout || true
+          # Keep routes compiled: Next dev unloads idle routes (~60 s) and a recompile can stall the
+          # signaling server's account check long enough to end a call. Ping them every 20 s.
+          cat > "$RUNNER_TEMP/keepwarm.sh" <<'SH'
+          while true; do
+            for p in /api/auth/me /api/chemistry/passport /api/connections /api/auth/socket-token /api/auth/turn /api/notifications /api/presence /api/blocks; do
+              curl -s -m 30 -b "$J" -o /dev/null "http://127.0.0.1:3100$p"
+            done
+            curl -s -m 30 -o /dev/null -X POST -H "Authorization: Bearer $SOCKET_AUTH_SECRET" -H 'Content-Type: application/json' \
+              -d '{"userId":"warm","version":0}' http://127.0.0.1:3100/api/internal/signaling/account
+            [ -n "$CID" ] && for q in "" /messages /creation /encore; do curl -s -m 30 -b "$J" -o /dev/null "http://127.0.0.1:3100/api/connections/$CID$q"; done
+            sleep 20
+          done
+          SH
+          J="$J" CID="$CID" nohup bash "$RUNNER_TEMP/keepwarm.sh" > /dev/null 2>&1 &
 
       - name: Build the real iOS app for the Simulator (unsigned Release)
         working-directory: apps/mobile
