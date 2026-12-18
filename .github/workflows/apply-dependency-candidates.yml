@@ -1,0 +1,38 @@
+name: Apply reviewed dependency candidates
+on:
+  push:
+    branches: [fix/production-dependency-audit]
+    paths: ['.github/workflows/apply-dependency-candidates.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  apply:
+    if: github.repository == 'BTheCoderr/MeetopiaAPP' && github.ref == 'refs/heads/fix/production-dependency-audit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependency-candidate-web
+          run-id: 50340470417
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-web
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependency-candidate-signaling
+          run-id: 50340470417
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-signaling
+      - name: Apply only reviewed dependency files
+        run: |
+          set -eu
+          cp "$RUNNER_TEMP/candidate-web/package.json" package.json
+          cp "$RUNNER_TEMP/candidate-web/package-lock.json" package-lock.json
+          cp "$RUNNER_TEMP/candidate-signaling/package.json" server/package.json
+          cp "$RUNNER_TEMP/candidate-signaling/package-lock.json" server/package-lock.json
+          git diff --stat
+          git add -- package.json package-lock.json server/package.json server/package-lock.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Apply validated production dependency repairs'
+          git push origin HEAD:refs/heads/fix/production-dependency-audit
