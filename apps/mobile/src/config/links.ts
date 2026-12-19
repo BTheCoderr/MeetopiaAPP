@@ -7,4 +7,5 @@ export const PUBLIC_LINKS = {
   terms: `${PUBLIC_WEB_URL}/terms`,
   communityGuidelines: `${PUBLIC_WEB_URL}/community-guidelines`,
   safety: `${PUBLIC_WEB_URL}/safety`,
+  forgotPassword: `${PUBLIC_WEB_URL}/auth/forgot-password`,
 } as const

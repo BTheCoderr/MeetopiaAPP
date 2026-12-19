@@ -14,6 +14,9 @@ interface UseVideoChatMessagesOptions {
 export function useVideoChatMessages({ socket, currentPeer, chatOpen }: UseVideoChatMessagesOptions) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [newMessage, setNewMessage] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const sending = useRef(false)
+  const epoch = useRef(0)
   const [isPeerTyping, setIsPeerTyping] = useState(false)
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const isLocalTypingRef = useRef(false)
@@ -59,6 +62,10 @@ export function useVideoChatMessages({ socket, currentPeer, chatOpen }: UseVideo
   }, [socket, currentPeer])
 
   useEffect(() => {
+    epoch.current += 1
+    sending.current = false
+    setError(null)
+    setNewMessage('')
     setMessages([])
     setIsPeerTyping(false)
     isLocalTypingRef.current = false
@@ -67,6 +74,7 @@ export function useVideoChatMessages({ socket, currentPeer, chatOpen }: UseVideo
 
   const handleMessageChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setNewMessage(e.target.value)
+    setError(null)
     if (!socket || !currentPeer) return
 
     if (!isLocalTypingRef.current) {
@@ -82,35 +90,34 @@ export function useVideoChatMessages({ socket, currentPeer, chatOpen }: UseVideo
 
   const handleSendMessage = useCallback((e: React.FormEvent) => {
     e.preventDefault()
-    if (!newMessage.trim() || !socket || !currentPeer) return
+    if (!newMessage.trim() || !socket?.connected || !currentPeer || sending.current) return
 
     const messageId = `${socket.id}-${Date.now()}`
     const messageText = newMessage.trim()
 
-    socket.emit('chat-message', {
-      id: messageId,
-      text: messageText,
-      to: currentPeer,
-      from: socket.id,
-      timestamp: Date.now(),
-    })
-
-    setMessages(prev => [...prev, {
-      id: messageId,
-      text: messageText,
-      sender: 'me',
-      timestamp: Date.now(),
-    }])
-    setNewMessage('')
-
-    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
-    isLocalTypingRef.current = false
-    socket.emit('typing-stop', { to: currentPeer })
+    sending.current = true
+    setError(null)
+    const generation = epoch.current
+    socket.timeout(8000).emit('chat-message', { id: messageId, text: messageText, to: currentPeer },
+      (err: Error | null, result?: { ok: boolean; error?: string; timestamp?: number }) => {
+        if (generation !== epoch.current) return
+        sending.current = false
+        if (err || !result?.ok) {
+          setError(result?.error || 'Message not confirmed. Please check your connection.')
+          return
+        }
+        setMessages(prev => [...prev, { id: messageId, text: messageText, sender: 'me', timestamp: result.timestamp || Date.now() }])
+        setNewMessage(value => value.trim() === messageText ? '' : value)
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+        isLocalTypingRef.current = false
+        socket.emit('typing-stop', { to: currentPeer })
+      })
   }, [newMessage, socket, currentPeer])
 
   return {
     messages,
     updatedMessages,
+    error,
     newMessage,
     isPeerTyping,
     markAllAsRead,

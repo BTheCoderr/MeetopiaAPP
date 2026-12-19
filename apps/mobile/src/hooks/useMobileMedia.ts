@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { mediaDevices, MediaStream } from 'react-native-webrtc'
+import { mediaDevices, MediaStream } from '@/lib/webrtc'
 
 export function useMobileMedia() {
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -28,7 +28,7 @@ export function useMobileMedia() {
         setStream(s)
         setError(null)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Camera/mic permission denied')
+        if (active) setError(e instanceof Error ? e.message : 'Camera/mic permission denied')
       }
     }
 

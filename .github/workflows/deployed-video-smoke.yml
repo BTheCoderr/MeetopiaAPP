@@ -1,0 +1,28 @@
+name: Meetopia deployed browser connectivity smoke
+on:
+  push:
+    branches: [migration/cloudflare-production-candidate]
+    paths:
+      - 'scripts/deployed-video-smoke.cjs'
+      - '.github/workflows/deployed-video-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: meetopia-deployed-preview-smoke
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.3'
+      - run: |
+          mkdir -p /tmp/meetopia-pw
+          npm --prefix /tmp/meetopia-pw install --no-fund --no-save playwright@1.49.1
+          cd /tmp/meetopia-pw
+          npx playwright install --with-deps chromium
+      - run: NODE_PATH=/tmp/meetopia-pw/node_modules node scripts/deployed-video-smoke.cjs

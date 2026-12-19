@@ -36,7 +36,9 @@ export function useMediaControls({
   useEffect(() => {
     setCanScreenShare(
       typeof navigator !== 'undefined' &&
-      Boolean(navigator.mediaDevices?.getDisplayMedia)
+      Boolean(navigator.mediaDevices?.getDisplayMedia) &&
+      !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) &&
+      !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     )
   }, [])
 
@@ -100,6 +102,7 @@ export function useMediaControls({
   }, [stream, peerConnection, facingMode, isCameraOff])
 
   const toggleScreenShare = useCallback(async () => {
+    if (!canScreenShare && !isScreenSharing) return
     try {
       if (isScreenSharing) {
         screenStream?.getTracks().forEach(track => track.stop())
@@ -138,7 +141,7 @@ export function useMediaControls({
           : 'Screen sharing is not available right now.'
       onError?.(message)
     }
-  }, [isScreenSharing, screenStream, peerConnection, stream, currentPeer, onError])
+  }, [isScreenSharing, screenStream, peerConnection, stream, currentPeer, onError, canScreenShare])
 
   useEffect(() => {
     if (!currentPeer && screenStream) {

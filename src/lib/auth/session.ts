@@ -16,10 +16,11 @@ export async function createSession(userId: string) {
   return session
 }
 
-export async function getSession(sessionId: string) {
+export async function getSession(sessionId: string, options: { allowRestricted?: boolean } = {}) {
   const session = await prisma.session.findFirst({
     where: {
       id: sessionId,
+      ...(options.allowRestricted ? {} : { user: { moderationStatus: 'ACTIVE' } }),
       expiresAt: {
         gt: new Date()
       }

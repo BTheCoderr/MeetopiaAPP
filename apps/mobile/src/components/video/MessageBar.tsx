@@ -1,6 +1,9 @@
-import { View, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native'
+import { useRef, type ComponentRef } from 'react'
+import { View, TextInput, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { layout } from './mobileLayout'
 import type { ChatMessage } from '@/types/videoChat'
+import { colors } from '@/theme/theme'
 
 interface Props {
   messages: ChatMessage[]
@@ -9,6 +12,7 @@ interface Props {
   onSend: () => void
   disabled?: boolean
   isPeerTyping?: boolean
+  onClose?: () => void
 }
 
 export default function MessageBar({
@@ -18,13 +22,17 @@ export default function MessageBar({
   onSend,
   disabled,
   isPeerTyping,
+  onClose,
 }: Props) {
-  const recent = messages.slice(-2)
+  const insets = useSafeAreaInsets()
+  const recent = messages.slice(-50)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
 
   return (
-    <View style={layout.messagePill} pointerEvents="box-none">
+    <View style={[layout.messagePill, { bottom: Math.max(insets.bottom, 12) + 78,backgroundColor:colors.bgElevated,borderRadius:20,padding:12,borderWidth:1,borderColor:colors.borderStrong }]} pointerEvents="auto">
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={styles.bubbleText}>Chat</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close chat" onPress={onClose} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Text style={styles.bubbleText}>×</Text></TouchableOpacity></View>
       {(recent.length > 0 || isPeerTyping) && (
-        <View style={styles.bubbles}>
+        <ScrollView style={{maxHeight:180}} contentContainerStyle={styles.bubbles} ref={scrollRef} onContentSizeChange={()=>scrollRef.current?.scrollToEnd({animated:false})}>
           {recent.map(m => (
             <View
               key={m.id}
@@ -34,14 +42,14 @@ export default function MessageBar({
             </View>
           ))}
           {isPeerTyping && <Text style={styles.typing}>typing…</Text>}
-        </View>
+        </ScrollView>
       )}
       <View style={styles.pill}>
         <TextInput
           style={styles.input}
           value={value}
           onChangeText={onChange}
-          placeholder={disabled ? 'Mutual ✨ unlocks chat…' : 'Type a message…'}
+          placeholder={disabled ? 'Connect to chat…' : 'Type a message…'}
           placeholderTextColor="rgba(255,255,255,0.45)"
           editable={!disabled}
         />
@@ -66,8 +74,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 18,
   },
-  bubbleMe: { alignSelf: 'flex-end', backgroundColor: 'rgba(10,132,255,0.92)' },
-  bubblePeer: { backgroundColor: 'rgba(255,255,255,0.18)' },
+  bubbleMe: { alignSelf: 'flex-end', backgroundColor: colors.brandPurple },
+  bubblePeer: { backgroundColor: colors.bgElevated, borderWidth: 1, borderColor: colors.border },
   bubbleText: { color: '#fff', fontSize: 15 },
   typing: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
   pill: {
@@ -86,7 +94,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#0A84FF',
+    backgroundColor: colors.brandPurple,
     alignItems: 'center',
     justifyContent: 'center',
   },

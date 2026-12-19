@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth/session'
 import { createConnectionRealtimeProof, verifyConnectionProof } from '@/lib/socketToken'
+import { validateCreation } from '@/lib/sharedCreation'
 
 async function currentUserId(request: NextRequest) {
   const sessionId = request.cookies.get('meetopia_session')?.value
@@ -23,6 +24,8 @@ export async function GET(request: NextRequest) {
 
   const connections = await prisma.connection.findMany({
     where: {
+      userA: { moderationStatus: 'ACTIVE' },
+      userB: { moderationStatus: 'ACTIVE' },
       OR: [{ userAId: userId }, { userBId: userId }],
     },
     include: {
@@ -105,6 +108,9 @@ export async function POST(request: NextRequest) {
     const [userAId, userBId] = [...proof.users].sort()
     const partnerId = userAId === userId ? userBId : userAId
 
+    const active = await prisma.user.count({ where: { id: { in: [userAId, userBId] }, moderationStatus: 'ACTIVE' } })
+    if (active !== 2) return NextResponse.json({ error: 'Connection unavailable.' }, { status: 403 })
+
     const blocked = await prisma.block.findFirst({
       where: {
         OR: [
@@ -139,6 +145,17 @@ export async function POST(request: NextRequest) {
         userB: { select: personSelect },
       },
     })
+
+    // A final creation was jointly approved during the in-memory live session
+    // and cryptographically signed by signaling. The client cannot invent it.
+    const creation = validateCreation(proof.creation)
+    if (creation) {
+      await prisma.sharedCreation.upsert({
+        where: { connectionId: connection.id },
+        create: { connectionId: connection.id, ...creation },
+        update: {}, // Preserve an existing Connection's previous jointly shared artifact.
+      })
+    }
 
     return NextResponse.json({
       connection: {
