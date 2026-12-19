@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import Screen from '@/components/ui/Screen'
 import Brandmark from '@/components/ui/Brandmark'
 import { accountAuth, accountStatus } from '@/lib/auth'
+import { PUBLIC_LINKS } from '@/config/links'
 import { colors, displayFamily, radius, spacing } from '@/theme/theme'
 
 export default function SignInScreen() {
@@ -40,6 +41,8 @@ export default function SignInScreen() {
     <Pressable accessibilityRole="button" disabled={working || !identifier.trim() || !password} onPress={() => void signIn()} style={[styles.button, working && styles.dimmed]}>
       {working ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Sign in</Text>}
     </Pressable>
+    {/* Recovery runs on the web so the reset link works from any device's email app. */}
+    <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(PUBLIC_LINKS.forgotPassword).catch(() => {}) }} style={styles.forgot} hitSlop={6}><Text style={styles.forgotText}>Forgot password?</Text></Pressable>
     <Pressable onPress={() => router.push('/auth/signup')} style={styles.link}><Text style={styles.linkText}>New to Meetopia? Create an account</Text></Pressable>
   </Screen>
 }
@@ -53,6 +56,8 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.65 },
   buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
   error: { color: colors.danger, fontSize: 14, marginTop: spacing.sm },
+  forgot: { alignSelf: 'center', paddingVertical: 12, marginTop: spacing.sm },
+  forgotText: { color: colors.textSecondary, fontWeight: '600', fontSize: 14, textDecorationLine: 'underline' },
   link: { padding: 16, marginTop: spacing.md, alignItems: 'center' },
   linkText: { color: colors.brandBlueLight, fontWeight: '700', fontSize: 15 },
 })

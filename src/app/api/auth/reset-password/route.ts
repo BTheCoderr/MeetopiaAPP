@@ -2,6 +2,7 @@ import { createHash } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { clearSigninFailures } from '@/lib/signinThrottle'
 
 export async function POST(request: NextRequest) {
   try {
@@ -43,6 +44,8 @@ export async function POST(request: NextRequest) {
       return true
     })
     if (!consumed) return NextResponse.json({ error: 'This password reset link is invalid or has expired.' }, { status: 400 })
+    // A successful reset proves control of the mailbox, so lift any sign-in lock.
+    await clearSigninFailures(user.id).catch(() => {})
 
     return NextResponse.json({ message: 'Password updated. You can sign in now.' })
   } catch (error) {

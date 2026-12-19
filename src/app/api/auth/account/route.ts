@@ -6,7 +6,7 @@ import { getSession } from '@/lib/auth/session'
 export async function DELETE(request: NextRequest) {
   try {
     const sessionId = request.cookies.get('meetopia_session')?.value
-    const session = sessionId ? await getSession(sessionId) : null
+    const session = sessionId ? await getSession(sessionId, { allowRestricted: true }) : null
     if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
 
     const payload = await request.json().catch(() => null)

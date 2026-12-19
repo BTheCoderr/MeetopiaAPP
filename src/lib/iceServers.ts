@@ -13,41 +13,14 @@ const STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.voipstunt.com' },
 ];
 
-export function getIceServers(): RTCIceServer[] {
-  const servers: RTCIceServer[] = [...STUN_SERVERS];
-
-  const turnUrls = (process.env.NEXT_PUBLIC_TURN_URL ?? '').split(',').map(url => url.trim()).filter(url => /^turns?:/i.test(url));
-  const turnUser = process.env.NEXT_PUBLIC_TURN_USERNAME;
-  const turnCred = process.env.NEXT_PUBLIC_TURN_CREDENTIAL;
-
-  if (turnUrls.length && turnUser && turnCred) {
-    servers.push({
-      urls: turnUrls,
-      username: turnUser,
-      credential: turnCred,
-    });
-  }
-
-  if (process.env.NODE_ENV === 'production' && !(turnUrls.length && turnUser && turnCred)) {
-    console.warn('[WebRTC:ICE] TURN not configured; restricted networks may fail')
-  }
-  return servers;
+// Credentials are fetched per peer connection, never from public build variables.
+export async function getIceConfiguration(): Promise<RTCConfiguration> {
+  try {
+    const response = await fetch('/api/auth/turn', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    if (response.ok) {
+      const data = await response.json()
+      if (Array.isArray(data.iceServers) && data.iceServers.length) return { iceServers: [...STUN_SERVERS.slice(0, 2), ...data.iceServers], iceCandidatePoolSize: 0 }
+    }
+  } catch { /* Direct connectivity is still possible without relay. */ }
+  return { iceServers: STUN_SERVERS.slice(0, 2), iceCandidatePoolSize: 0 }
 }
-
-export const fallbackConfigurations: RTCConfiguration[] = [
-  {
-    iceServers: getIceServers(),
-    iceCandidatePoolSize: 10,
-  },
-  {
-    iceServers: getIceServers().filter((server, index) => index < 5 || Boolean(server.credential)),
-    iceCandidatePoolSize: 5,
-    iceTransportPolicy: 'all' as RTCIceTransportPolicy,
-    bundlePolicy: 'max-bundle' as RTCBundlePolicy,
-    rtcpMuxPolicy: 'require' as RTCRtcpMuxPolicy,
-  },
-  {
-    iceServers: getIceServers().filter((server, index) => index === 0 || Boolean(server.credential)),
-    iceCandidatePoolSize: 0,
-  },
-];

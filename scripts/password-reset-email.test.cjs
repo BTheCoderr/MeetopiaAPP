@@ -35,3 +35,23 @@ test('Resend is explicitly selected only; no automatic fallback',async()=>{
   const ok=await sendPasswordResetEmail(c,{to:'recipient@example.invalid',subject:'test',text:'body'},async(url)=>{calls++;assert.equal(url,'https://api.resend.com/emails');return new Response('{}',{status:403})})
   assert.equal(ok,false);assert.equal(calls,1)
 })
+test('Brevo uses the transactional API with api-key header and sender object', async () => {
+  const c = passwordResetConfig({ ...env, PASSWORD_RESET_EMAIL_PROVIDER: 'brevo', BREVO_API_KEY: 'test-only', PASSWORD_RESET_FROM_EMAIL: 'Meetopia <noreply@example.invalid>' })
+  assert.equal(c.provider, 'brevo')
+  const msg = { to: 'recipient@example.invalid', subject: 'test', text: 'body' }
+  assert.equal(await sendPasswordResetEmail(c, msg, async (url, init) => {
+    assert.equal(url, 'https://api.brevo.com/v3/smtp/email')
+    assert.equal(init.headers['api-key'], 'test-only')
+    assert.equal(init.redirect, 'error')
+    const body = JSON.parse(init.body)
+    assert.equal(JSON.stringify(body.sender), JSON.stringify({ name: 'Meetopia', email: 'noreply@example.invalid' }))
+    assert.equal(JSON.stringify(body.to), JSON.stringify([{ email: 'recipient@example.invalid' }]))
+    assert.equal(body.textContent, 'body')
+    return new Response(JSON.stringify({ messageId: '<abc@smtp-relay.mailin.fr>' }), { status: 201 })
+  }), true)
+  assert.equal(await sendPasswordResetEmail(c, msg, async () => new Response('{"code":"unauthorized"}', { status: 401 })), false)
+  assert.equal(await sendPasswordResetEmail(c, msg, async () => new Response('{}', { status: 201 })), false)
+  assert.equal(passwordResetConfig({ ...env, PASSWORD_RESET_EMAIL_PROVIDER: 'brevo', BREVO_API_KEY: '' }), null)
+  // A Brevo key never satisfies another provider, and vice versa.
+  assert.equal(passwordResetConfig({ ...env, PASSWORD_RESET_EMAIL_PROVIDER: 'brevo', SMTP2GO_API_KEY: 'x' }), null)
+})

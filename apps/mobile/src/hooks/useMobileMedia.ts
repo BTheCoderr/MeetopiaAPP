@@ -28,7 +28,7 @@ export function useMobileMedia() {
         setStream(s)
         setError(null)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Camera/mic permission denied')
+        if (active) setError(e instanceof Error ? e.message : 'Camera/mic permission denied')
       }
     }
 
