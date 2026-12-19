@@ -1,6 +1,5 @@
 import { Text, StyleSheet, Pressable, View, ActivityIndicator, type StyleProp, type ViewStyle } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
-import { brandGradient, colors, radius } from '@/theme/theme'
+import { colors, radius } from '@/theme/theme'
 
 type Variant = 'gradient' | 'solid' | 'outline' | 'ghost'
 
@@ -35,16 +34,9 @@ export default function GradientButton({
       <Pressable
         onPress={onPress}
         disabled={isDisabled}
-        style={({ pressed }) => [styles.base, isDisabled && styles.disabled, pressed && styles.pressed, style]}
+        style={({ pressed }) => [styles.base, styles.brand, isDisabled && styles.disabled, pressed && styles.pressed, style]}
       >
-        <LinearGradient
-          colors={brandGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.gradient}
-        >
-          {content}
-        </LinearGradient>
+        <View style={styles.gradient}>{content}</View>
       </Pressable>
     )
   }
@@ -70,8 +62,9 @@ export default function GradientButton({
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: radius.md, overflow: 'hidden' },
-  gradient: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
+  base: { borderRadius: radius.md, overflow: 'hidden', minHeight: 48 },
+  brand: { backgroundColor: colors.brandPurple },
+  gradient: { minHeight: 48, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   flat: {},
   flatInner: { paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
   solid: { backgroundColor: colors.surfaceStrong },
@@ -79,7 +72,7 @@ const styles = StyleSheet.create({
   ghost: { backgroundColor: 'transparent' },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.85 },
-  label: { color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  label: { color: '#fff', fontSize: 16, fontWeight: '600', textAlign: 'center' },
   labelOutline: { color: colors.textPrimary, fontWeight: '600' },
   labelGhost: { color: colors.textSecondary, fontWeight: '600', fontSize: 16 },
 })

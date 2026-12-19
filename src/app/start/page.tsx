@@ -37,9 +37,19 @@ export default function StartPage() {
     void load()
   }, [router])
 
+  const enterIntroductions = async () => {
+    const res = await fetch('/api/chemistry/passport', { credentials: 'same-origin', cache: 'no-store' })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Could not verify your Chemistry Passport.')
+    router.push(data.complete ? '/sessions' : '/chemistry/passport')
+  }
+
   const begin = async () => {
     if (alreadyConfirmed) {
-      router.push('/chat/video')
+      setIsSaving(true); setError(null)
+      try { await enterIntroductions() }
+      catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not begin.') }
+      finally { setIsSaving(false) }
       return
     }
 
@@ -60,7 +70,7 @@ export default function StartPage() {
       if (!response.ok) {
         throw new Error(data?.error || `Could not save confirmation (HTTP ${response.status}).`)
       }
-      window.location.assign('/chat/video')
+      await enterIntroductions()
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save confirmation.')
     } finally {
@@ -69,16 +79,16 @@ export default function StartPage() {
   }
 
   if (isLoading) {
-    return <div className="min-h-screen bg-black text-white flex items-center justify-center">Getting Meetopia ready…</div>
+    return <div className="flex min-h-screen items-center justify-center bg-night text-white">Getting Meetopia ready…</div>
   }
 
   return (
-    <main className="min-h-screen bg-black text-white flex items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-7">
-        <p className="text-sm font-bold uppercase tracking-[0.22em] text-blue-400">Meetopia</p>
-        <h1 className="mt-2 text-3xl font-black">Talk first.</h1>
-        <p className="mt-3 text-white/65">
-          No swiping through bios. No compatibility score. No fake partner. Meetopia puts two real people on video and lets the conversation decide.
+    <main className="flex min-h-screen items-center justify-center bg-night px-5 text-white">
+      <div className="w-full max-w-md">
+        <p className="font-display text-lg tracking-[-0.03em]"><span className="text-signal">Meet</span>opia</p>
+        <h1 className="font-display mt-6 text-5xl tracking-[-0.03em]">Talk first.</h1>
+        <p className="mt-4 text-white/70">
+          Create a Chemistry Passport, then both agree before a video introduction begins.
         </p>
 
         {error && (
@@ -88,7 +98,7 @@ export default function StartPage() {
         )}
 
         {!alreadyConfirmed && (
-          <label className="mt-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+          <label className="mt-6 flex items-start gap-3 border-y border-white/15 py-4">
             <input
               type="checkbox"
               checked={confirmed}
@@ -104,9 +114,9 @@ export default function StartPage() {
         <button
           onClick={() => void begin()}
           disabled={isSaving}
-          className="mt-6 w-full rounded-2xl bg-white py-4 font-black text-black disabled:opacity-50"
+          className="btn mt-6 w-full"
         >
-          {alreadyConfirmed ? 'Start Chemistry Check' : isSaving ? 'Starting…' : 'I’m 18+ — Start Chemistry Check'}
+          {alreadyConfirmed ? 'Continue to Chemistry Passport' : isSaving ? 'Starting…' : 'I’m 18+ — Continue'}
         </button>
 
         <div className="mt-5 flex justify-center gap-4 text-xs text-white/50">

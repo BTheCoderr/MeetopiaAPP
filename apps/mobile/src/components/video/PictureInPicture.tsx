@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native'
-import { RTCView, MediaStream } from 'react-native-webrtc'
+import { RTCView, MediaStream } from '@/lib/webrtc'
 import { layout } from './mobileLayout'
 
 interface Props {
@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   },
   hidden: { opacity: 0 },
   paused: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#1c1c1e',

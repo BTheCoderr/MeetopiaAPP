@@ -65,7 +65,7 @@ export default function CommunityGuidelinesPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>
                 <strong>Report</strong> — flag behavior for review. See{' '}
-                <Link href="/safety" className="text-blue-600 hover:underline">
+                <Link href="/safety" className="text-violet-300 hover:underline">
                   Safety &amp; Reporting
                 </Link>
                 .
@@ -74,7 +74,7 @@ export default function CommunityGuidelinesPage() {
                 <strong>Block</strong> — stop matching with that person on your device.
               </li>
               <li>
-                <strong>Leave</strong> — exit any Chemistry Check at any time.
+                <strong>Leave</strong> — exit any Vibe Room at any time.
               </li>
             </ul>
           ),

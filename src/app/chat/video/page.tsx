@@ -13,11 +13,16 @@ import VideoChatHeader from '@/components/video-chat/VideoChatHeader'
 import ControlBar from '@/components/video-chat/ControlBar'
 import VideoStage from '@/components/video-chat/VideoStage'
 import ChatPanel from '@/components/video-chat/ChatPanel'
+import VibeRounds from '@/components/video-chat/VibeRounds'
 import VideoChatModals from '@/components/video-chat/VideoChatModals'
 import { videoChatLayout } from '@/components/video-chat/videoChatLayout'
+import { isVibeThemeId, type VibeThemeId } from '@/lib/vibeThemes'
+import { useRouter } from 'next/navigation'
 
 export default function VideoChatPage() {
+  const router = useRouter()
   const state = useVideoChatState()
+  const [themeId, setThemeId] = useState<VibeThemeId | null>(null)
   const [directConnectionId, setDirectConnectionId] = useState<string | null>(null)
   const [incomingCallId, setIncomingCallId] = useState<string | null>(null)
   const localVideoRef = useRef<HTMLVideoElement>(null)
@@ -31,7 +36,10 @@ export default function VideoChatPage() {
     const params = new URLSearchParams(window.location.search)
     setDirectConnectionId(params.get('connection'))
     setIncomingCallId(params.get('incomingCall'))
-  }, [])
+    const value = params.get('themeId')
+    if (isVibeThemeId(value)) setThemeId(value)
+    else if (!params.get('connection') && !params.get('incomingCall')) router.replace('/sessions')
+  }, [router])
 
   const chat = useVideoChatSocket({
     stream,
@@ -45,6 +53,7 @@ export default function VideoChatPage() {
     isAdaptiveQuality: state.isAdaptiveQuality,
     directConnectionId,
     incomingCallId,
+    themeId,
   })
 
   const media = useMediaControls({
@@ -147,15 +156,16 @@ export default function VideoChatPage() {
     chat.handleNextPerson()
   }, [chat])
 
-  const handleSubmitLegacyReport = useCallback(() => {
-    if (!state.reportReason || !chat.socket) return
+  const handleSubmitLegacyReport = useCallback(async () => {
+    if (!state.reportReason || !chat.currentPeerUserId || state.isReporting) return
     state.setIsReporting(true)
-    chat.socket.emit('report-user', {
-      reason: state.reportReason,
-      timestamp: new Date().toISOString(),
-    })
-    setTimeout(() => {
-      state.setIsReporting(false)
+    try {
+      const result = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reportedUserId: chat.currentPeerUserId, reason: state.reportReason }),
+      })
+      if (!result.ok) throw new Error('Report could not be saved.')
       state.setReportSuccess(true)
       setTimeout(() => {
         state.setShowReportPanel(false)
@@ -163,8 +173,12 @@ export default function VideoChatPage() {
         state.setReportReason('')
         handleNextPerson()
       }, 2000)
-    }, 1000)
-  }, [state, chat.socket, handleNextPerson])
+    } catch {
+      alert('Your report could not be submitted. Please retry or contact support.')
+    } finally {
+      state.setIsReporting(false)
+    }
+  }, [state, chat.currentPeerUserId, handleNextPerson])
 
   const handleReportExplicit = useCallback(() => {
     state.setHasExplicitContent(true)
@@ -180,8 +194,9 @@ export default function VideoChatPage() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault()
-        if (chat.currentPeer) handleNextPerson()
-        else chat.handleStartChat()
+        // Space never skips someone mid-session: leaving a shared Vibe Room
+        // should always be a deliberate button press, not a stray keystroke.
+        if (!chat.currentPeer) chat.handleStartChat()
       }
       if (e.code === 'Escape' && !e.repeat) {
         e.preventDefault()
@@ -228,12 +243,14 @@ export default function VideoChatPage() {
       />
 
       <ControlBar
-        areControlsVisible={state.areControlsVisible}
+        // Never auto-hide the controls while a Vibe decision is pending.
+        areControlsVisible={state.areControlsVisible || (chat.room?.completed === true && !chat.hasVibed)}
         isSocketConnected={chat.isSocketConnected}
         isSearching={state.isSearching}
         buttonCooldown={state.buttonCooldown}
         hasPeer={Boolean(chat.currentPeer)}
         hasVibed={chat.hasVibed}
+        canVibe={chat.room?.completed === true}
         isMuted={media.isMuted}
         isCameraOff={media.isCameraOff}
         isScreenSharing={media.isScreenSharing}
@@ -254,6 +271,22 @@ export default function VideoChatPage() {
         onControlsActivity={chat.currentPeer ? state.showControlsTemporarily : state.showControls}
       />
 
+      <VibeRounds room={chat.room} onAnswer={chat.answerRound} onNext={chat.nextRound} onContribute={chat.contribute} onApprove={chat.approveCreation} />
+      {chat.introduction && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#090718]/95 p-5 text-white">
+          <div className="w-full max-w-md bg-night-raised p-8">
+            <p className="text-sm text-white/60">Introduction</p>
+            <h2 className="font-display mt-3 text-4xl tracking-[-0.03em]">Common ground.</h2>
+            <p className="mt-6 text-lg text-white/90">{chat.introduction.themeTitle}: Meet {chat.introduction.person.displayName}</p>
+            <p className="mt-4 text-sm text-white/60">You share these interests:</p>
+            <div className="mt-3 flex flex-wrap gap-2">{chat.introduction.person.sharedInterests.map(interest => <span key={interest} className="border border-white/20 px-3 py-2 text-sm capitalize">{interest}</span>)}</div>
+            <p className="mt-5 text-sm text-white/70">Their conversation style: {chat.introduction.person.conversationStyle}.</p>
+            <p className="mt-5 text-sm text-white/50">Your camera will only connect after you both agree to meet. Either person may decline.</p>
+            <button type="button" disabled={chat.introduction.accepted} onClick={chat.acceptIntroduction} className="btn mt-7 w-full">{chat.introduction.accepted ? 'Accepted · waiting for them…' : 'Meet in the Vibe Room'}</button>
+            <button type="button" onClick={chat.declineIntroduction} className="mt-3 min-h-12 w-full border border-white/20 p-4 font-medium">Not this introduction</button>
+          </div>
+        </div>
+      )}
       {chat.callStatus && !state.error && (
         <div className="absolute top-[calc(4.25rem+env(safe-area-inset-top))] left-1/2 z-20 w-full max-w-md -translate-x-1/2 px-4">
           <div className="rounded-2xl bg-black/65 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-md">
@@ -319,11 +352,11 @@ export default function VideoChatPage() {
       {chat.mutualVibe && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-md px-4">
           <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#161618] p-7 text-center text-white shadow-2xl">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 text-3xl">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center bg-brand text-2xl text-white">
               ♥
             </div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-pink-300">Chemistry confirmed</p>
-            <h2 className="text-3xl font-black">It&apos;s a Vibe!</h2>
+            <p className="mb-2 text-sm text-white/60">Mutual Vibe</p>
+            <h2 className="font-display text-4xl tracking-[-0.03em]">It&apos;s a Vibe.</h2>
             <p className="mt-3 text-white/70">
               You and {chat.mutualVibe.partnerDisplayName || 'your match'} both sent a Vibe.
             </p>

@@ -4,7 +4,7 @@ import { useState } from 'react'
 interface ReportModalProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (type: 'report' | 'improvement', reason: string, details: string) => void
+  onSubmit: (type: 'report' | 'improvement', reason: string, details: string) => void | Promise<void>
   reportedUserId?: string
 }
 
@@ -17,22 +17,34 @@ export default function ReportModal({
   const [type, setType] = useState<'report' | 'improvement'>('report')
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
   if (!isOpen) return null
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    onSubmit(type, reason, details)
-    setReason('')
-    setDetails('')
-    setType('report')
+    if (submitting) return
+    setSubmitting(true)
+    setError('')
+    try {
+      await onSubmit(type, reason, details)
+      setReason('')
+      setDetails('')
+      setType('report')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not submit. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const reportReasons = [
-    'Inappropriate behavior',
+    'Nudity or sexual content',
     'Harassment',
-    'Spam',
-    'Offensive content',
+    'Hate or threats',
+    'Spam or scam',
+    'Underage user',
     'Other'
   ]
 
@@ -46,23 +58,24 @@ export default function ReportModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-md w-full p-6">
+      <div className="bg-night-raised rounded-lg max-w-md w-full p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-semibold text-ink">
             {reportedUserId ? 'Report User' : 'Send Feedback'}
           </h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-500"
+            className="text-ink-soft hover:text-ink-soft"
           >
             ✕
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
           {!reportedUserId && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Type
               </label>
               <div className="flex gap-4">
@@ -72,7 +85,7 @@ export default function ReportModal({
                   className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium ${
                     type === 'report'
                       ? 'bg-red-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      : 'bg-night text-ink hover:bg-night'
                   }`}
                 >
                   Report Issue
@@ -82,8 +95,8 @@ export default function ReportModal({
                   onClick={() => setType('improvement')}
                   className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium ${
                     type === 'improvement'
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-brand text-white'
+                      : 'bg-paper text-ink-soft hover:bg-paper'
                   }`}
                 >
                   Suggest Improvement
@@ -93,14 +106,14 @@ export default function ReportModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               {type === 'report' ? 'Reason for report' : 'Type of improvement'}
             </label>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Select a reason</option>
               {(type === 'report' ? reportReasons : improvementReasons).map((r) => (
@@ -110,15 +123,15 @@ export default function ReportModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-ink mb-1">
               Additional details
             </label>
             <textarea
               value={details}
               onChange={(e) => setDetails(e.target.value)}
-              required
+              maxLength={2000}
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-line rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               placeholder="Please provide more information..."
             />
           </div>
@@ -127,19 +140,16 @@ export default function ReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg"
+              className="btn-quiet"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className={`px-4 py-2 text-sm font-medium text-white rounded-lg ${
-                type === 'report'
-                  ? 'bg-red-500 hover:bg-red-600'
-                  : 'bg-blue-500 hover:bg-blue-600'
-              }`}
+              disabled={submitting}
+              className={type === 'report' ? 'btn bg-danger hover:bg-danger' : 'btn'}
             >
-              Submit
+              {submitting ? 'Submitting…' : 'Submit report'}
             </button>
           </div>
         </form>

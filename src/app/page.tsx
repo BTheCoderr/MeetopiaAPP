@@ -4,96 +4,98 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import MainLayout from '@/components/Layout/MainLayout'
 import CommunityGuidelines from '@/components/CommunityGuidelines'
+import { VIBE_THEMES } from '@/lib/vibeThemes'
+
+const STEPS = [
+  {
+    title: 'Start with common ground',
+    body: 'A Chemistry Passport holds a few interests and what you are looking for. Introductions come from that, not from a random queue.',
+  },
+  {
+    title: 'Both say yes before video',
+    body: 'You both see why you were introduced. Video starts only after both of you accept, and either of you can decline privately.',
+  },
+  {
+    title: 'Do something together',
+    body: 'Four interactive rounds lead to The Bridge: you each contribute to a shared adventure and approve the same idea together.',
+  },
+  {
+    title: 'Keep it only if it is mutual',
+    body: 'A Connection, and anything you made together, is saved only when you both choose it.',
+  },
+]
+
+const THEME_FIELD: Record<string, string> = {
+  'music-memories': 'bg-[#3A2C55]',
+  'weekend-adventures': 'bg-[#2C4034]',
+  'curious-minds': 'bg-[#243352]',
+}
 
 export default function Home() {
   const [showGuidelines, setShowGuidelines] = useState(false)
 
   return (
     <MainLayout>
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-        <section className="mx-auto max-w-3xl text-center">
-          <p className="mb-3 text-xs font-black uppercase tracking-[0.24em] text-blue-600 sm:text-sm">
-            Talk first
-          </p>
-          <h1 className="text-3xl font-black leading-[1.05] text-gray-950 sm:text-5xl lg:text-6xl">
-            Real chemistry starts with a real conversation.
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-gray-600 sm:text-xl sm:leading-8">
-            No swiping through bios. No compatibility score. Meetopia connects two real adults on live video.
-            Talk, decide for yourself, then Vibe or move on.
-          </p>
+      <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 sm:py-16">
+        <section className="grid items-end gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+          <div>
+            <p className="text-sm text-ink-soft">Adults 18+. Both people agree before the camera turns on.</p>
+            <h1 className="font-display mt-4 max-w-xl text-[3.1rem] leading-[0.95] tracking-[-0.03em] text-ink sm:text-7xl">
+              Talk first.<br />Vibe after.
+            </h1>
+            <p className="mt-6 max-w-md text-lg leading-7 text-ink-soft">
+              Build a Chemistry Passport, choose a themed Vibe Session and create something together in The Bridge. Both people accept before video.
+            </p>
+            <div className="mt-8 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+              <Link href="/start" className="btn">Create your Chemistry Passport</Link>
+              <Link href="/sessions" className="btn-quiet">Explore Vibe Sessions</Link>
+            </div>
+          </div>
 
-          <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
-            <Link
-              href="/start"
-              className="rounded-2xl bg-blue-600 px-6 py-3.5 text-center text-base font-bold text-white shadow-sm transition hover:bg-blue-700 sm:px-8 sm:text-lg"
-            >
-              Start a Chemistry Check
-            </Link>
-            <button
-              onClick={() => setShowGuidelines(true)}
-              className="rounded-2xl px-6 py-3.5 text-base font-semibold text-blue-700 transition hover:bg-blue-50"
-            >
+          <ol className="divide-y divide-line border-y border-line" aria-label="Vibe Sessions">
+            {VIBE_THEMES.map((theme, index) => (
+              <li key={theme.id}>
+                <Link href={`/sessions`} className="group grid grid-cols-[auto_1fr] items-center gap-4 py-4">
+                  <span className={`flex h-14 w-14 items-center justify-center rounded-lg text-2xl text-white ${THEME_FIELD[theme.id]}`} aria-hidden="true">{theme.icon}</span>
+                  <span>
+                    <span className="block text-xs text-mist">0{index + 1}</span>
+                    <span className="font-display block text-2xl tracking-[-0.02em] text-ink">{theme.title}</span>
+                    <span className="mt-1 block text-sm text-ink-soft">{theme.tagline}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="mt-16 border-t border-line pt-10 sm:mt-24">
+          <h2 className="font-display text-3xl tracking-[-0.02em] sm:text-4xl">How an introduction works</h2>
+          <ol className="mt-8 divide-y divide-line">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className="grid gap-2 py-6 sm:grid-cols-[4rem_1fr] sm:gap-8">
+                <span className="font-display text-2xl text-signal">0{index + 1}</span>
+                <div>
+                  <h3 className="text-lg font-semibold text-ink">{step.title}</h3>
+                  <p className="mt-1 max-w-2xl text-base leading-7 text-ink-soft">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="mt-8 grid gap-10 border-t border-line py-10 md:grid-cols-2">
+          <div>
+            <h2 className="font-display text-3xl tracking-[-0.02em]">You stay in control</h2>
+            <p className="mt-3 max-w-md text-ink-soft">
+              Confirm you are 18, set a Passport, and accept or decline each introduction. Nothing starts without both of you.
+            </p>
+          </div>
+          <div className="text-ink-soft">
+            <p>In the Vibe Room you move through Spark Cards at your own pace, send a Vibe only if you mean it, and can report, block, or leave at any time.</p>
+            <button type="button" onClick={() => setShowGuidelines(true)} className="btn-quiet mt-2 px-0">
               Community guidelines
             </button>
           </div>
-        </section>
-
-        <section className="mt-12 grid grid-cols-1 gap-4 sm:mt-16 md:grid-cols-3 md:gap-6">
-          {[
-            {
-              title: 'Talk first',
-              body: 'Meetopia does not decide who is compatible for you. You learn about the other person by actually talking to them.',
-            },
-            {
-              title: 'Vibe after',
-              body: 'If the conversation feels right, send a private Vibe. A Connection is created only when both people Vibe.',
-            },
-            {
-              title: 'Stay in control',
-              body: 'Next, leave, report, or block at any time. Blocked people are kept out of your future matching queue.',
-            },
-          ].map(item => (
-            <article key={item.title} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 sm:p-6">
-              <h2 className="text-lg font-black text-gray-950 sm:text-xl">{item.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-gray-600 sm:text-base">{item.body}</p>
-            </article>
-          ))}
-        </section>
-
-        <section className="mt-6 rounded-3xl bg-blue-50 p-5 sm:mt-8 sm:p-8">
-          <h2 className="text-center text-2xl font-black text-gray-950">Simple on purpose</h2>
-          <div className="mt-6 grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-10">
-            <div>
-              <h3 className="text-lg font-bold text-gray-950">Before the call</h3>
-              <ul className="mt-3 space-y-2 text-sm leading-6 text-gray-700 sm:text-base">
-                <li>✓ Create an account so safety actions and Connections can persist.</li>
-                <li>✓ Confirm that you are 18 or older.</li>
-                <li>✓ Allow camera and microphone access.</li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-gray-950">During the call</h3>
-              <ul className="mt-3 space-y-2 text-sm leading-6 text-gray-700 sm:text-base">
-                <li>✓ Talk and learn about each other naturally.</li>
-                <li>✓ Tap Vibe only if you actually feel one.</li>
-                <li>✓ Next, report, block, or leave whenever you want.</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <section className="mt-6 rounded-3xl bg-gray-950 px-5 py-8 text-center text-white sm:mt-8 sm:p-10">
-          <h2 className="text-2xl font-black sm:text-3xl">The conversation is the profile.</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-gray-300 sm:text-base">
-            Meet someone live first. Everything else comes after.
-          </p>
-          <Link
-            href="/start"
-            className="mt-6 inline-flex w-full justify-center rounded-2xl bg-white px-7 py-3.5 font-black text-gray-950 transition hover:bg-gray-100 sm:w-auto"
-          >
-            Start Talking
-          </Link>
         </section>
       </div>
 

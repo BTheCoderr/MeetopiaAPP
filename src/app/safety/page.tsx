@@ -15,8 +15,7 @@ export default function SafetyPage() {
       lastUpdated="June 2026"
       intro={
         <p>
-          Meetopia is for adults 18+. We provide tools to report, block, and leave any Chemistry
-          Check. Reports are logged and reviewed by our team.
+          Meetopia is for adults 18+. We provide tools to report, block, and leave any Vibe Room. Reports are submitted for moderation review.
         </p>
       }
       sections={[
@@ -25,11 +24,11 @@ export default function SafetyPage() {
           body: (
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong>Report</strong> — choose a category and submit during a live Chemistry Check.
+                <strong>Report</strong> — choose a category and submit during a live Vibe Room.
               </li>
               <li>
                 <strong>Block</strong> — immediately end the relationship, remove the saved Connection
-                and private messages, and prevent future Chemistry Check matching.
+                and private messages, and prevent future introductions.
               </li>
               <li>
                 <strong>Leave</strong> — exit any call at any time.
@@ -54,9 +53,9 @@ export default function SafetyPage() {
           title: 'What happens after you report',
           body: (
             <ul className="list-disc pl-5 space-y-2">
-              <li>Your report is stored in our database (Supabase) with category, timestamp, and session info.</li>
-              <li>Our team is notified by email for review.</li>
-              <li>Underage reports are prioritized when triaged.</li>
+              <li>Account reports include the reporting account, reported account, category and any details you provide.</li>
+              <li>Reports are intended for review by Meetopia moderation. Email delivery is not guaranteed.</li>
+              <li>Report suspected underage use promptly. Do not continue an unsafe call.</li>
               <li>Leave the chat if you feel unsafe — you are not required to stay.</li>
             </ul>
           ),
@@ -67,7 +66,7 @@ export default function SafetyPage() {
             <p>
               Blocks are tied to your authenticated Meetopia account. Blocking removes the saved
               Connection and conversation between the two accounts and keeps that person out of your
-              future Chemistry Check matching. You can review and unblock people later from Profile
+              future introductions. You can review and unblock people later from Profile
               → Blocked users.
             </p>
           ),
@@ -97,7 +96,7 @@ export default function SafetyPage() {
           body: (
             <p>
               See our{' '}
-              <Link href="/community-guidelines" className="text-blue-600 hover:underline">
+              <Link href="/community-guidelines" className="text-signal hover:underline">
                 Community Guidelines
               </Link>{' '}
               for full rules.

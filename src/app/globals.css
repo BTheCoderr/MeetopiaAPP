@@ -2,26 +2,113 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: white;
-  color: black;
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
+:root {
+  --ink: #ffffff;
+  --ink-soft: #c4bdcf;
+  --paper: #121018;
+  --paper-raised: #1c1826;
+  --line: #40394c;
+  --violet: #5b34d6;
+  --violet-deep: #3e1fa8;
+  --blue: #2c4bd6;
+  --night: #121018;
+  --night-raised: #1c1826;
+  --danger: #b42318;
+  --success: #1b7a45;
+  color-scheme: dark;
 }
 
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
 
 body.video-chat-active {
   margin: 0;
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #000;
+  background: var(--night);
+  color: white;
   touch-action: manipulation;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+}
+
+.btn,
+.btn-quiet,
+.field {
+  font: inherit;
+}
+
+.btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--violet);
+  padding: 0 22px;
+  color: white;
+  font-weight: 600;
+  transition: background-color 180ms ease;
+}
+
+.btn:hover {
+  background: var(--violet-deep);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+}
+
+.btn-quiet {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.field {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  padding: 0 14px;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.field:focus {
+  outline: 2px solid #baa7ff;
+  outline-offset: 2px;
+}
+
+.btn:focus-visible,
+.btn-quiet:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
