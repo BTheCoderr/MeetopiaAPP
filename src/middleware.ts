@@ -12,6 +12,7 @@ const PUBLIC_PATHS = [
   '/community-guidelines',
   '/support',
   '/safety',
+  '/moderation', // UI shell only; API requires a separate server-only administrator token.
   '/sessions',
 ]
 

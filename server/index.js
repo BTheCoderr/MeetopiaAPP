@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const { checkContent, CONTENT_REJECTED } = require('./contentPolicy');
 const { validateConnection } = require('./connectionAccess');
 const { isActivePeerRelay } = require('./activePeerRelay');
 const { validatePassport, comparePassports, createConsentIntroductions } = require('./consentIntroductions');
@@ -736,16 +737,17 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('chat-message', ({ id, text, to } = {}) => {
-    if (!isActivePeerRelay(activePairs, socket.id, to)) return;
-    if (typeof id !== 'string' || !id || id.length > 128) return;
-    if (typeof text !== 'string' || !text.trim() || text.length > 2000) return;
-    socket.to(to).emit('chat-message', {
-      id,
-      text: text.trim(),
-      from: socket.id,
-      timestamp: Date.now(),
-    });
+  socket.on('chat-message', (payload = {}, ack) => {
+    const { id, text, to } = payload || {};
+    const reply = result => { if (typeof ack === 'function') ack(result); };
+    if (!isActivePeerRelay(activePairs, socket.id, to)) return reply({ ok: false, error: 'This conversation is unavailable.' });
+    if (typeof id !== 'string' || !id || id.length > 128 || typeof text !== 'string' || !text.trim() || text.length > 2000) {
+      return reply({ ok: false, error: 'Enter a message of up to 2000 characters.' });
+    }
+    if (!checkContent(text).allowed) return reply({ ok: false, code: 'CONTENT_REJECTED', error: CONTENT_REJECTED });
+    const timestamp = Date.now();
+    socket.to(to).emit('chat-message', { id, text: text.trim(), from: socket.id, timestamp });
+    reply({ ok: true, timestamp });
   });
 
   socket.on('stream-state-change', ({ type, state, to } = {}) => {
