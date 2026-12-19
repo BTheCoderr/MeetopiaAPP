@@ -2,7 +2,7 @@ name: Meetopia ephemeral full-stack staging smoke
 
 on:
   push:
-    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement]
+    branches: [meetopia-staging-preflight, design/meetopia-v3-refinement, design/meetopia-editorial-experience]
   workflow_dispatch:
 
 permissions:
@@ -85,7 +85,6 @@ jobs:
           mkdir -p /tmp/pw && npm --prefix /tmp/pw install --no-fund --no-save playwright@1.49.1
           (cd /tmp/pw && npx playwright install --with-deps chromium)
           NODE_PATH=/tmp/pw/node_modules SCREENSHOT_DIR=review-screenshots node scripts/review-screenshots.cjs
-          cat review-screenshots/INDEX.txt || true
       - name: Upload review screenshots
         if: always()
         continue-on-error: true
